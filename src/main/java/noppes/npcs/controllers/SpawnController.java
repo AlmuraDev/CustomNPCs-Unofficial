@@ -11,7 +11,7 @@ import java.util.zip.GZIPInputStream;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedRandom;
 import noppes.npcs.CustomNpcs;
@@ -20,7 +20,7 @@ import noppes.npcs.shared.common.util.LogWriter;
 
 public class SpawnController {
 
-   public final TreeMap<ResourceLocation, List<SpawnData>> biomes = new TreeMap<>();
+   public final TreeMap<Identifier, List<SpawnData>> biomes = new TreeMap<>();
    public final ArrayList<SpawnData> data = new ArrayList<>();
    public RandomSource random = RandomSource.create();
    public static SpawnController instance;
@@ -57,11 +57,11 @@ public class SpawnController {
 
    public void loadData(DataInputStream stream) throws IOException {
       data.clear();
-      CompoundTag compound = NbtIo.read(stream);
-      ListTag nbtList = compound.getList("NPCSpawnData", 10);
+      CompoundTag compound = noppes.npcs.util.Compat.readNbt(stream);
+      ListTag nbtList = compound.getListOrEmpty("NPCSpawnData");
       for(int i = 0; i < nbtList.size(); ++i) {
          SpawnData spawn = new SpawnData();
-         spawn.load(nbtList.getCompound(i));
+         spawn.load(nbtList.getCompoundOrEmpty(i));
          data.add(spawn);
       }
       fillBiomeData();
@@ -85,7 +85,7 @@ public class SpawnController {
          File file = new File(saveDir, "spawns.dat_new");
          File file1 = new File(saveDir, "spawns.dat_old");
          File file2 = new File(saveDir, "spawns.dat");
-         NbtIo.writeCompressed(getNBT(), new FileOutputStream(file));
+         noppes.npcs.util.Compat.writeCompressed(getNBT(), new FileOutputStream(file));
          if (file1.exists() && !file1.delete()) { LogWriter.debug("Error delete \"" + file1.getName() + "\" file"); }
          if (!file2.renameTo(file1) || (file2.exists() && !file2.delete())) { LogWriter.debug("Error delete or rename \"" + file2.getName() + "\" file"); }
          if (!file.renameTo(file2) || (file.exists() && !file.delete())) { LogWriter.debug("Error delete or rename \"" + file.getName() + "\" file"); }
@@ -115,8 +115,8 @@ public class SpawnController {
       biomes.clear();
       for (SpawnData spawn : data) {
          List<SpawnData> list;
-         for (Iterator<ResourceLocation> location = spawn.biomes.iterator(); location.hasNext(); list.add(spawn)) {
-            ResourceLocation s = location.next();
+         for (Iterator<Identifier> location = spawn.biomes.iterator(); location.hasNext(); list.add(spawn)) {
+            Identifier s = location.next();
             list = biomes.computeIfAbsent(s, k -> new ArrayList<>());
          }
       }
@@ -141,14 +141,14 @@ public class SpawnController {
       saveData();
    }
 
-   public List<SpawnData> getSpawnList(ResourceLocation biome) { return biomes.get(biome); }
+   public List<SpawnData> getSpawnList(Identifier biome) { return biomes.get(biome); }
 
-   public SpawnData getRandomSpawnData(ResourceLocation biome) {
+   public SpawnData getRandomSpawnData(Identifier biome) {
       List<SpawnData> list = getSpawnList(biome);
-      return list != null && !list.isEmpty() ? WeightedRandom.getRandomItem(random, list).orElse(null) : null;
+      return list != null && !list.isEmpty() ? WeightedRandom.getRandomItem(random, list, SpawnData::getWeight).orElse(null) : null;
    }
 
-   public boolean hasSpawnList(ResourceLocation biome) { return biomes.containsKey(biome) && !(biomes.get(biome)).isEmpty(); }
+   public boolean hasSpawnList(Identifier biome) { return biomes.containsKey(biome) && !(biomes.get(biome)).isEmpty(); }
 
    public Map<String, Integer> getScroll() {
       Map<String, Integer> map = new TreeMap<>();

@@ -3,8 +3,7 @@ package noppes.npcs.packets.client;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.wrapper.ItemStackWrapper;
@@ -33,7 +32,6 @@ public class PacketItemUpdate extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       ItemStack stack = player.getInventory().getItem(id);

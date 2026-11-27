@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -62,10 +62,10 @@ public class CustomGuiSlider extends GuiSliderNop implements IComponentCustomGui
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       isHovered = false;
       if (!visible) { return; }
-      super.render(graphics, mouseX, mouseY, partialTicks);
+      super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
       if (textfield != null) {
          textfield.render(graphics, mouseX, mouseY, partialTicks);
          if (!textfield.isFocused()) { closeTextfield(); }
@@ -88,40 +88,38 @@ public class CustomGuiSlider extends GuiSliderNop implements IComponentCustomGui
       }
    }
 
-   @Override
    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       if (textfield != null && (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER)) {
          closeTextfield();
       }
-      return textfield != null ? textfield.keyPressed(keyCode, scanCode, modifiers) : super.keyPressed(keyCode, scanCode, modifiers);
+      return textfield != null ? textfield.keyPressed(keyCode, scanCode, modifiers) : super.keyPressed(noppes.npcs.client.util.InputCompat.key(keyCode, scanCode, modifiers));
    }
+
+   @Override
+   public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return keyPressed(event.key(), event.keycode(), event.modifiers()); }
 
    private void closeTextfield() {
       setValue((tfComponent.getFloat() + component.getMin()) / total);
       textfield = null;
    }
 
-   @Override
    public boolean charTyped(char c, int i) {
-      return textfield != null ? textfield.charTyped(c, i) : super.charTyped(c, i);
+      return textfield != null ? textfield.charTyped(c, i) : super.charTyped(noppes.npcs.client.util.InputCompat.character(c, i));
    }
 
    @Override
-   protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public boolean charTyped(net.minecraft.client.input.CharacterEvent event) { return charTyped(noppes.npcs.client.util.InputCompat.toChar(event), noppes.npcs.client.util.InputCompat.modifiers()); }
+
+   @Override
+   protected void renderWidget(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!visible) { return; }
       Minecraft minecraft = Minecraft.getInstance();
       Font font = minecraft.font;
-      RenderSystem.setShader(GameRenderer::getPositionTexShader);
-      RenderSystem.setShaderTexture(0, WIDGETS_LOCATION);
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-      RenderSystem.enableBlend();
-      RenderSystem.defaultBlendFunc();
-      RenderSystem.enableDepthTest();
-      graphics.blit(WIDGETS_LOCATION, getX(), getY(), 0, 46, width / 2, height);
-      graphics.blit(WIDGETS_LOCATION, getX() + width / 2, getY(), 200 - width / 2, 46, width / 2, height);
+      graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, isHoveredOrFocused() ? noppes.npcs.shared.client.gui.components.GuiSliderNop.SLIDER_HIGHLIGHTED_SPRITE : noppes.npcs.shared.client.gui.components.GuiSliderNop.SLIDER_SPRITE,
+              getX(), getY(), width, height, net.minecraft.util.ARGB.white(alpha));
       renderBg(graphics);
       int j = getFGColor();
-      graphics.drawCenteredString(font, getMessage(), getX() + width / 2, getY() + (height - 8) / 2, j | Mth.ceil(alpha * 255.0F) << 24);
+      graphics.centeredText(font, getMessage(), getX() + width / 2, getY() + (height - 8) / 2, noppes.npcs.client.util.GuiDraw.argb(j | Mth.ceil(alpha * 255.0F) << 24));
    }
 
    @Override
@@ -141,10 +139,12 @@ public class CustomGuiSlider extends GuiSliderNop implements IComponentCustomGui
       setValue((float)(x - (double)(getX() + 4)) / (float)(width - 8));
    }
 
-   @Override
    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
-      return textfield != null ? textfield.mouseClicked(mouseX, mouseY, mouseButton) : super.mouseClicked(mouseX, mouseY, mouseButton);
+      return textfield != null ? textfield.mouseClicked(mouseX, mouseY, mouseButton) : super.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false);
    }
+
+   @Override
+   public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseClicked(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
 
    @Override
    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double dx, double dy) {
@@ -153,7 +153,7 @@ public class CustomGuiSlider extends GuiSliderNop implements IComponentCustomGui
    }
 
    public void tick() {
-      if (textfield != null) { textfield.tick(); }
+      // 26.3 edit boxes blink by time
    }
 
    @Override
@@ -165,19 +165,10 @@ public class CustomGuiSlider extends GuiSliderNop implements IComponentCustomGui
    }
 
    @Override
-   public void renderBg(GuiGraphics graphics) {
+   public void renderBg(GuiGraphicsExtractor graphics) {
       if (visible) {
-         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderSystem.setShaderTexture(0, WIDGETS_LOCATION);
-         int lvt_4_1_ = (isHovered ? 2 : 1) * 20;
-         graphics.pose().pushPose();
-         graphics.pose().translate(0.0F, 0.0F, id * 0.01F);
-         graphics.blit(WIDGETS_LOCATION, getX() + (int)((double)sliderValue * (double)(width - 8)), getY(), 0, 46 + lvt_4_1_, 4, height / 2);
-         graphics.blit(WIDGETS_LOCATION, getX() + (int)((double)sliderValue * (double)(width - 8)), getY() + height / 2, 0, 46 + lvt_4_1_ + 20 - height / 2, 4, height / 2);
-         graphics.blit(WIDGETS_LOCATION, getX() + (int)((double)sliderValue * (double)(width - 8)) + 4, getY(), 196, 46 + lvt_4_1_, 4, height / 2);
-         graphics.blit(WIDGETS_LOCATION, getX() + (int)((double)sliderValue * (double)(width - 8)) + 4, getY() + height / 2, 196, 46 + lvt_4_1_ + 20 - height / 2, 4, height / 2);
-         graphics.pose().popPose();
+         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, isHovered ? noppes.npcs.shared.client.gui.components.GuiSliderNop.SLIDER_HANDLE_HIGHLIGHTED_SPRITE : noppes.npcs.shared.client.gui.components.GuiSliderNop.SLIDER_HANDLE_SPRITE,
+                 getX() + (int)((double)sliderValue * (double)(width - 8)), getY(), 8, height);
       }
    }
 

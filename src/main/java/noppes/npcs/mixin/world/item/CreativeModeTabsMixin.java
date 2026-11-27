@@ -26,10 +26,7 @@ public class CreativeModeTabsMixin {
     )
     private static <T extends Holder.Reference<Potion>> Stream<T> filterStream(Stream<T> stream, Predicate<? super T> predicate) {
         return stream.filter(holder -> {
-            if (!holder.is(Potions.EMPTY_ID)) {
-                return !(holder.value() instanceof CustomPotion) && !CustomPotions.CUSTOMS.containsKey(holder.value().getName(""));
-            }
-            return false;
+            return !(holder.value() instanceof CustomPotion) && !CustomPotions.CUSTOMS.containsKey(holder.key().identifier().getPath());
         });
     }
 

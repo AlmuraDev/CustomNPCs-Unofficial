@@ -1,5 +1,7 @@
 package noppes.npcs.api.wrapper;
 
+import net.minecraft.world.entity.EntityTypes;
+
 import com.google.common.collect.Lists;
 
 import java.lang.reflect.Field;
@@ -12,7 +14,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -26,9 +28,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -40,7 +42,7 @@ import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.entity.LevelEntityGetter;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.EventHooks;
 import noppes.npcs.api.CustomNPCsException;
 import noppes.npcs.api.IDimension;
@@ -78,7 +80,7 @@ public class WorldWrapper implements IWorld {
 
    private WorldWrapper(Level levelIn) {
       level = levelIn;
-      dimension = new DimensionWrapper(levelIn.dimension().location(), levelIn.dimensionType());
+      dimension = new DimensionWrapper(levelIn.dimension().identifier(), levelIn.dimensionType());
    }
 
    public static void clearTempdata() { tempdata.clear(); }
@@ -159,7 +161,7 @@ public class WorldWrapper implements IWorld {
    }
 
    public IEntity<?> createEntityFromNBT(INbt nbt) {
-      Entity entity = EntityType.create(nbt.getMCNBT(), level).orElse(null);
+      Entity entity = noppes.npcs.util.Compat.createEntity(nbt.getMCNBT(), level);
       if (entity == null) {
          throw new CustomNPCsException("Failed to create an entity from given NBT");
       } else {
@@ -168,9 +170,9 @@ public class WorldWrapper implements IWorld {
    }
 
    public IEntity<?> createEntity(String id) {
-      EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryParse(id));
+      EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.tryParse(id));
       if (type == null) { return null; }
-      Entity entity = type.create(level);
+      Entity entity = type.create(level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.COMMAND, true));
       if (entity == null) {
          throw new CustomNPCsException("Failed to create an entity from given id: " + id);
       } else {
@@ -209,12 +211,13 @@ public class WorldWrapper implements IWorld {
    }
 
    public long getTime() {
-      return level.getDayTime();
+      return level.getOverworldClockTime();
    }
 
    public void setTime(long time) {
-      if (level instanceof ServerLevel) {
-         ((ServerLevel) level).setDayTime(time);
+      if (level instanceof ServerLevel serverLevel) {
+         // 26.3 time is a clock: set the dimension's default clock
+         serverLevel.dimensionType().defaultClock().ifPresent(clock -> serverLevel.clockManager().setTotalTicks(clock, time));
       }
       else if (level != null) { // ClientLevel
          Method setDayTime = null;
@@ -253,7 +256,7 @@ public class WorldWrapper implements IWorld {
    }
 
    public IBlock setBlock(IPos pos, String name) {
-      Block block = ForgeRegistries.BLOCKS.getValue(ResourceLocation.tryParse(name));
+      Block block = BuiltInRegistries.BLOCK.getValue(Identifier.tryParse(name));
       if (block == null) {
          throw new CustomNPCsException("There is no such block: %s", name);
       } else {
@@ -275,45 +278,42 @@ public class WorldWrapper implements IWorld {
    }
 
    public IBlock getSpawnPoint() {
-      return Objects.requireNonNull(NpcAPI.Instance()).getIBlock(level, level.getSharedSpawnPos());
+      return Objects.requireNonNull(NpcAPI.Instance()).getIBlock(level, noppes.npcs.util.Compat.getSharedSpawnPos(level));
    }
 
    public void setSpawnPoint(IBlock block) {
       ServerLevelData info = (ServerLevelData)level.getLevelData();
-      info.setSpawn(new BlockPos(block.getX(), block.getY(), block.getZ()), 0.0F);
+      info.setSpawn(new net.minecraft.world.level.storage.LevelData.RespawnData(
+              net.minecraft.core.GlobalPos.of(level.dimension(), new BlockPos(block.getX(), block.getY(), block.getZ())), 0.0F, 0.0F));
    }
 
    public boolean isDay() {
-      return level.getDayTime() % 24000L < 12000L;
+      return level.getOverworldClockTime() % 24000L < 12000L;
    }
 
    public boolean isRaining() {
-      return level.getLevelData().isRaining();
+      return level.isRaining();
    }
 
    public void setRaining(boolean bo) {
-      ServerLevelData data = (ServerLevelData)level.getLevelData();
-      if (bo) {
-         data.setRaining(true);
-         data.setRainTime(120000000);
-      } else {
-         data.setRaining(false);
-         data.setRainTime(0);
+      if (level instanceof ServerLevel serverLevel) {
+         if (bo) { serverLevel.getServer().setWeatherParameters(0, 120000000, true, false); }
+         else { serverLevel.getServer().setWeatherParameters(0, 0, false, false); }
       }
 
    }
 
    public void thunderStrike(double x, double y, double z) {
-      LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+      LightningBolt bolt = EntityTypes.LIGHTNING_BOLT.create(level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.COMMAND, true));
       if (bolt != null) {
-         bolt.moveTo(x, y, z);
+         bolt.snapTo(x, y, z);
          bolt.setVisualOnly(false);
          level.addFreshEntity(bolt);
       }
    }
 
    public void spawnParticle(String particle, double x, double y, double z, double dx, double dy, double dz, double speed, int count) {
-      ParticleType<?> type = ForgeRegistries.PARTICLE_TYPES.getValue(ResourceLocation.tryParse(particle));
+      ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.getValue(Identifier.tryParse(particle));
       if (type == null) {
          throw new CustomNPCsException("Unknown particle type: " + particle);
       } else {
@@ -326,7 +326,7 @@ public class WorldWrapper implements IWorld {
                double d2 = speed * dy;
                double d4 = speed * dz;
                try {
-                  level.addParticle((ParticleOptions) type, false, x, y, z, d0, d2, d4);
+                  level.addParticle((ParticleOptions) type, false, false, x, y, z, d0, d2, d4);
                }
                catch (Throwable t) { LogWriter.warn("Could not spawn particle effect " + type); }
             } else {
@@ -338,7 +338,7 @@ public class WorldWrapper implements IWorld {
                   double d7 = rnd.nextGaussian() * speed;
                   double d8 = rnd.nextGaussian() * speed;
                   try {
-                     level.addParticle((ParticleOptions) type, false, x + d1, y + d3, z + d5, d6, d7, d8);
+                     level.addParticle((ParticleOptions) type, false, false, x + d1, y + d3, z + d5, d6, d7, d8);
                   }
                   catch (Throwable t) { LogWriter.warn("Could not spawn particle effect " + type); }
                }
@@ -356,7 +356,7 @@ public class WorldWrapper implements IWorld {
    public static IData getStoredData() { return storeddata; }
 
    public IItemStack createItem(String name, int size) {
-      Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(name));
+      Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(name));
       if (item == null) {
          throw new CustomNPCsException("Unknown item id: " + name);
       } else {
@@ -365,7 +365,7 @@ public class WorldWrapper implements IWorld {
    }
 
    public IItemStack createItemFromNbt(INbt nbt) {
-      ItemStack item = ItemStack.of(nbt.getMCNBT());
+      ItemStack item = noppes.npcs.util.Compat.loadStack(nbt.getMCNBT());
       if (item.isEmpty()) {
          throw new CustomNPCsException("Failed to create an item from given NBT");
       } else {
@@ -390,7 +390,7 @@ public class WorldWrapper implements IWorld {
    public String getBiomeName(int x, int z) {
       try {
          Optional<ResourceKey<Biome>> t = level.getBiome(new BlockPos(x, 0, z)).unwrapKey();
-         if (t.isPresent()) { return t.get().location().toString(); }
+         if (t.isPresent()) { return t.get().identifier().toString(); }
       }
       catch (Exception ignored) {}
       return "";

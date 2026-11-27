@@ -1,5 +1,7 @@
 package noppes.npcs.controllers;
 
+import noppes.npcs.NBTTags;
+
 import java.io.File;
 import java.nio.file.Files;
 import java.util.*;
@@ -34,11 +36,11 @@ public class PlayerDataController {
             try {
                CompoundTag nbt = NBTJsonUtil.LoadFile(playerDir);
                String uuid = "nouuidplayer", name = "nonameplayer";
-               if (nbt.contains("PlayerName", 8) && !nbt.getString("PlayerName").isEmpty()) {
-                  name = nbt.getString("PlayerName");
+               if (NBTTags.has(nbt, "PlayerName", 8) && !nbt.getStringOr("PlayerName", "").isEmpty()) {
+                  name = nbt.getStringOr("PlayerName", "");
                }
-               if (nbt.contains("UUID", 8) && !nbt.getString("UUID").isEmpty()) {
-                  uuid = nbt.getString("UUID");
+               if (NBTTags.has(nbt, "UUID", 8) && !nbt.getStringOr("UUID", "").isEmpty()) {
+                  uuid = nbt.getStringOr("UUID", "");
                }
                // banks
                File banksDirTemp = CustomNpcs.getLevelSaveDirectory("playerdata/" + uuid + "/banks");
@@ -46,31 +48,31 @@ public class PlayerDataController {
                   CustomNpcs.debugData.end(null);
                   return;
                }
-               if ((banksDirTemp.exists() || banksDirTemp.mkdirs()) && nbt.contains("BankData", 9)) {
-                  for (int i = 0; i < nbt.getList("BankData", 10).size(); i++) {
-                     CompoundTag nbtOldBank = nbt.getList("BankData", 10).getCompound(i);
+               if ((banksDirTemp.exists() || banksDirTemp.mkdirs()) && NBTTags.has(nbt, "BankData", 9)) {
+                  for (int i = 0; i < nbt.getListOrEmpty("BankData").size(); i++) {
+                     CompoundTag nbtOldBank = nbt.getListOrEmpty("BankData").getCompoundOrEmpty(i);
                      CompoundTag nbtBD = new CompoundTag();
-                     int bankID = nbtOldBank.getInt("DataBankId");
+                     int bankID = nbtOldBank.getIntOr("DataBankId", 0);
                      nbtBD.putInt("id", bankID);
-                     int maxCells = nbtOldBank.getInt("UnlockedSlots");
+                     int maxCells = nbtOldBank.getIntOr("UnlockedSlots", 0);
                      ListTag list = new ListTag();
-                     for (int c = 0; c < nbtOldBank.getList("BankInv", 10).size(); c++) {
-                        CompoundTag nbtOldCeil = nbtOldBank.getList("BankInv", 10).getCompound(c);
-                        int ceilID = nbtOldCeil.getInt("Slot");
+                     for (int c = 0; c < nbtOldBank.getListOrEmpty("BankInv").size(); c++) {
+                        CompoundTag nbtOldCeil = nbtOldBank.getListOrEmpty("BankInv").getCompoundOrEmpty(c);
+                        int ceilID = nbtOldCeil.getIntOr("Slot", 0);
                         if (ceilID >= maxCells) { continue; }
                         CompoundTag nbtCeil = new CompoundTag();
                         int slots = 27;
-                        for (int u = 0; u < nbtOldBank.getList("UpdatedSlots", 10).size(); u++) {
-                           if (nbtOldBank.getList("UpdatedSlots", 10).getCompound(u).getInt("Slot") == ceilID) {
-                              if (nbtOldBank.getList("UpdatedSlots", 10).getCompound(u)
-                                      .getBoolean("Boolean")) {
+                        for (int u = 0; u < nbtOldBank.getListOrEmpty("UpdatedSlots").size(); u++) {
+                           if (nbtOldBank.getListOrEmpty("UpdatedSlots").getCompoundOrEmpty(u).getIntOr("Slot", 0) == ceilID) {
+                              if (nbtOldBank.getListOrEmpty("UpdatedSlots").getCompoundOrEmpty(u)
+                                      .getBooleanOr("Boolean", false)) {
                                  slots = 54;
                               }
                               break;
                            }
                         }
                         NpcMiscInventory inv = new NpcMiscInventory(slots);
-                        inv.load(nbtOldCeil.getCompound("BankItems"));
+                        inv.load(nbtOldCeil.getCompoundOrEmpty("BankItems"));
                         nbtCeil.putInt("ceil", ceilID);
                         nbtCeil.putInt("slots", slots);
                         CompoundTag invNbt = inv.save();
@@ -82,7 +84,7 @@ public class PlayerDataController {
                      if (!bankFile.exists() && !bankFile.createNewFile()) {
                         LogWriter.error("Not create player bank data ");
                      }
-                     NbtIo.writeCompressed(nbtBD, Files.newOutputStream(bankFile.toPath()));
+                     noppes.npcs.util.Compat.writeCompressed(nbtBD, Files.newOutputStream(bankFile.toPath()));
                   }
                }
                // main

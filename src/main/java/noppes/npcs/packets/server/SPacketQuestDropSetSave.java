@@ -3,7 +3,7 @@ package noppes.npcs.packets.server;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.controllers.QuestController;
@@ -53,7 +53,7 @@ public class SPacketQuestDropSetSave extends PacketServerBasic {
         CustomNpcs.debugData.start("Packets");
         Quest quest = QuestController.instance.get(questId);
         if (quest != null) {
-            int pos = compound.getInt("Slot");
+            int pos = compound.getIntOr("Slot", 0);
             if (pos < 0 || !quest.rewardItems.containsKey(pos)) {
                 pos = quest.rewardItems.size();
                 DropSet ds = new DropSet(quest);

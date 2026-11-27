@@ -2,7 +2,7 @@ package noppes.npcs.shared.client.gui.components.custom;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import noppes.npcs.api.gui.ICustomGuiComponent;
 import noppes.npcs.api.wrapper.gui.CustomGuiButtonWrapper;
@@ -65,27 +65,34 @@ public class CustomGuiButton extends GuiButtonNop implements IComponentCustomGui
    public int getId() { return id; }
 
    @Override
-   public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!active || !visible) { return; }
-      super.render(graphics, mouseX, mouseY, partialTicks);
+      super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
       if (isHovered && component.hasHoverText() && !hoverText.isEmpty() && listener != null) {
          listener.setHoverText(component.getHoverTextList());
       }
    }
 
    @Override
-   public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       isHovered = false;
       if (!visible) { return; }
       isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       matrixStack.pushPose();
       matrixStack.translate((float)getX(), (float)getY(), (float) id * 0.01F);
       int i;
       if (component.getTexture().equals("textures/gui/widgets.png")) { i = !active ? 0 : (isHovered ? 2 : 1); }
       else { i = isHovered ? 1 : 0; }
-      background.textureY = component.getTextureY() + i * component.getTextureHoverOffset();
-      background.render(graphics, mouseX - getX(), mouseY - getY(), partialTicks);
+      if (component.getTexture().equals("textures/gui/widgets.png") && component.getTextureY() == 46) {
+         // 1.20's default button strip in widgets.png; 26.3 draws buttons from nine-slice sprites
+         String sprite = i == 0 ? "widget/button_disabled" : i == 2 ? "widget/button_highlighted" : "widget/button";
+         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace(sprite), 0, 0, width, height);
+      }
+      else {
+         background.textureY = component.getTextureY() + i * component.getTextureHoverOffset();
+         background.render(graphics, mouseX - getX(), mouseY - getY(), partialTicks);
+      }
       renderLabel(graphics);
       if (!component.getDisplayItem().isEmpty()) {
          GuiBasic.renderStackInGUI(graphics, component.getDisplayItem().getMCItemStack(),
@@ -96,15 +103,15 @@ public class CustomGuiButton extends GuiButtonNop implements IComponentCustomGui
       matrixStack.popPose();
    }
 
-   public void renderLabel(GuiGraphics graphics) {
+   public void renderLabel(GuiGraphicsExtractor graphics) {
       if (!component.getLabel().isEmpty()) {
          int j = 0xE0E0E0;
          if (colour != 0) { j = colour; }
          else if (!active) { j = 0xA0A0A0; }
          else if (isHovered) { j = 0xFFFFA0; }
          Minecraft mc = Minecraft.getInstance();
-         graphics.pose().translate(0.0F, 0.0F, (float)id);
-         graphics.drawCenteredString(mc.font, getMessage(), width / 2, (height - 8) / 2, j);
+         noppes.npcs.client.util.GuiPose.of(graphics).translate(0.0F, 0.0F, (float)id);
+         graphics.centeredText(mc.font, getMessage(), width / 2, (height - 8) / 2, noppes.npcs.client.util.GuiDraw.argb(j));
       }
    }
 

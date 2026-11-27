@@ -1,5 +1,7 @@
 package noppes.npcs.items.custom;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -14,45 +16,25 @@ import javax.annotation.Nonnull;
 public class CustomShield extends ShieldItem implements ICustomElement {
 
     protected final @Nonnull CompoundTag nbtData;
-    protected final ItemStack repairItemStack;
-    protected final int enchantability;
 
     public CustomShield(@Nonnull Item.Properties properties, @Nonnull CompoundTag nbtItem) {
-        super(properties);
+        super(CustomItem.applyCommon(properties, nbtItem, 0));
         nbtData = nbtItem;
-        if (nbtItem.contains("Enchantability", 3) && nbtItem.getInt("Enchantability") > 0) {
-            enchantability = nbtItem.getInt("Enchantability");
-        }
-        else { enchantability = 0; }
-        if (nbtItem.contains("RepairItem", 10)) { repairItemStack = ItemStack.of(nbtItem.getCompound("RepairItem")); }
-        else { repairItemStack = null; }
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public int getEnchantmentValue() { return enchantability; }
-
-    @Override
-    public boolean isValidRepairItem(@Nonnull ItemStack armorStack, @Nonnull ItemStack repairStack) {
-        if (repairItemStack != null) {
-            return NoppesUtilPlayer.compareItems(repairItemStack, repairStack, false, false);
-        }
-        return super.isValidRepairItem(armorStack, repairStack);
-    }
-
-    @Override
-    public String getCustomName() { return nbtData.getString("RegistryName"); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", ""); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
     public int getElementType() {
-        if (nbtData.contains("ItemType", 1)) { return nbtData.getByte("ItemType"); }
+        if (NBTTags.has(nbtData, "ItemType", 1)) { return nbtData.getByteOr("ItemType", (byte) 0); }
         return 4;
     }
 
     @Override
-    public boolean showInCreative() { return !nbtData.contains("ShowInCreative", 1) || nbtData.getBoolean("ShowInCreative"); }
+    public boolean showInCreative() { return !NBTTags.has(nbtData, "ShowInCreative", 1) || nbtData.getBooleanOr("ShowInCreative", false); }
 
 }

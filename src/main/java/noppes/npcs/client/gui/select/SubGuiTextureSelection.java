@@ -5,9 +5,9 @@ import java.awt.*;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.util.GuiNpcUtil;
@@ -44,10 +44,10 @@ public class SubGuiTextureSelection extends ResourceSelection {
       type = typeIn;
       if (textureIn.isEmpty() && selectDir == null) {
          switch (type) {
-            case 1: selectDir = new ResourceLocation(CustomNpcs.MODID, "textures/cloak"); break;
-            case 2: selectDir = new ResourceLocation(CustomNpcs.MODID, "textures/overlays"); break;
-            case 3: selectDir = new ResourceLocation(CustomNpcs.MODID, "textures/gui"); break;
-            default: selectDir = new ResourceLocation(CustomNpcs.MODID, "textures/entity/humanmale"); break;
+            case 1: selectDir = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/cloak"); break;
+            case 2: selectDir = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/overlays"); break;
+            case 3: selectDir = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui"); break;
+            default: selectDir = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/entity/humanmale"); break;
          }
       }
    }
@@ -61,7 +61,7 @@ public class SubGuiTextureSelection extends ResourceSelection {
    public void init() {
       super.init();
       addCheckBox(3, guiLeft + scrollWidth - 7, guiTop + 5, null, null, dark)
-              .setSize(12, 12)
+              .setSizes(12, 12)
               .setHoverTexts("texture.hover.dark");
    }
 
@@ -79,18 +79,18 @@ public class SubGuiTextureSelection extends ResourceSelection {
       if (button.id != 1 && button.id != 2 && button.id != 66) { onClose(); }
       if (wrapper.parent instanceof Screen screen) {
          if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-         screen.init(minecraft, screen.width, screen.height);
+         screen.init(screen.width, screen.height);
       }
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       super.render(graphics, mouseX, mouseY, partialTicks);
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       // background
       matrixStack.pushPose();
-      RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
       int x = guiLeft + 266;
       int y = guiTop + 6;
       int w = 80;
@@ -119,10 +119,10 @@ public class SubGuiTextureSelection extends ResourceSelection {
       if (resource != null) {
          float scale = 80.0f / 256.0f;
          matrixStack.pushPose();
-         RenderSystem.enableBlend();
+         // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
          matrixStack.translate(x, y, 0.0f);
          matrixStack.scale(scale, scale, 1.0f);
-         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
          try {
             int tX = 0;
             int tY = 0;
@@ -139,7 +139,7 @@ public class SubGuiTextureSelection extends ResourceSelection {
             }
             GuiNpcUtil.drawTexturedModalRect(graphics, resource, tX, tY, tW, tH, tS);
          } catch (Exception e) { LogWriter.error("Error:", e); }
-         RenderSystem.disableBlend();
+         // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
          matrixStack.popPose();
       }
       if (npc != null && displayEntity != null && type >= 0 && type <= 2) {

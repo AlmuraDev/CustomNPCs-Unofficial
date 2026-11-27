@@ -1,5 +1,7 @@
 package noppes.npcs.roles;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,8 +41,8 @@ public class RoleAuctioneer extends RoleInterface {
     public void load(CompoundTag compound) {
         super.load(compound);
         type = RoleType.AUCTIONEER;
-        if (compound.contains("AuctionId", 3)) {
-            auctionId = compound.getInt("AuctionId");
+        if (NBTTags.has(compound, "AuctionId", 3)) {
+            auctionId = compound.getIntOr("AuctionId", 0);
         }
     }
 

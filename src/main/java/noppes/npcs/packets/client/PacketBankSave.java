@@ -2,8 +2,7 @@ package noppes.npcs.packets.client;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.controllers.BankController;
 import noppes.npcs.controllers.data.Bank;
@@ -24,10 +23,9 @@ public class PacketBankSave extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        int id = data.getInt("BankID");
+        int id = data.getIntOr("BankID", 0);
         if (id >= 0) {
             Bank bank = BankController.getInstance().getBank(id);
             if (bank == null) { bank = BankController.getInstance().addNewBank(); }

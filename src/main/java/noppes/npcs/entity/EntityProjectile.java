@@ -1,5 +1,7 @@
 package noppes.npcs.entity;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 
 import net.minecraft.core.BlockPos;
@@ -25,7 +27,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
@@ -33,7 +35,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.Level.ExplosionInteraction;
 import net.minecraft.world.level.block.Block;
@@ -45,8 +47,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomEntities;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
@@ -105,20 +106,19 @@ public class EntityProjectile extends ThrowableProjectile {
       super((EntityType<? extends ThrowableProjectile>) type, levelIn);
    }
 
-   protected void defineSynchedData() {
-      entityData.define(ItemStackThrown, ItemStack.EMPTY);
-      entityData.define(Velocity, 10);
-      entityData.define(Size, 10);
-      entityData.define(Particle, 0);
-      entityData.define(Gravity, false);
-      entityData.define(Glows, false);
-      entityData.define(Arrow, false);
-      entityData.define(Is3d, false);
-      entityData.define(Rotating, false);
-      entityData.define(Sticks, false);
+   protected void defineSynchedData(@javax.annotation.Nonnull net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+      builder.define(ItemStackThrown, ItemStack.EMPTY);
+      builder.define(Velocity, 10);
+      builder.define(Size, 10);
+      builder.define(Particle, 0);
+      builder.define(Gravity, false);
+      builder.define(Glows, false);
+      builder.define(Arrow, false);
+      builder.define(Is3d, false);
+      builder.define(Rotating, false);
+      builder.define(Sticks, false);
    }
 
-   @OnlyIn(Dist.CLIENT)
    public boolean shouldRenderAtSqrDistance(double par1) {
       double d1 = getBoundingBox().getSize() * 4.0D;
       d1 *= 64.0D;
@@ -132,7 +132,7 @@ public class EntityProjectile extends ThrowableProjectile {
       setThrownItem(item);
       entityData.set(Arrow, getItem() == Items.ARROW);
       if (limbSwingAmountEntityLiving != null) {
-         moveTo(limbSwingAmountEntityLiving.getX(), limbSwingAmountEntityLiving.getY() + (double)limbSwingAmountEntityLiving.getEyeHeight(), limbSwingAmountEntityLiving.getZ(), limbSwingAmountEntityLiving.getYRot(), limbSwingAmountEntityLiving.getXRot());
+         snapTo(limbSwingAmountEntityLiving.getX(), limbSwingAmountEntityLiving.getY() + (double)limbSwingAmountEntityLiving.getEyeHeight(), limbSwingAmountEntityLiving.getZ(), limbSwingAmountEntityLiving.getYRot(), limbSwingAmountEntityLiving.getXRot());
       }
       double posX = getX() - (double)(Mth.cos(getYRot() / 180.0F * 3.1415927F) * 0.1F);
       double posY = getY() - 0.10000000149011612D;
@@ -156,7 +156,7 @@ public class EntityProjectile extends ThrowableProjectile {
    }
 
    public @NotNull EntityDimensions getDimensions(@NotNull Pose pose) {
-      return new EntityDimensions((float)getSize() / 10.0F, (float)getSize() / 10.0F, false);
+      return EntityDimensions.scalable((float)getSize() / 10.0F, (float)getSize() / 10.0F);
    }
 
    public void shoot(double par1, double par3, double par5, float par7, float par8) {
@@ -177,7 +177,7 @@ public class EntityProjectile extends ThrowableProjectile {
    }
 
    public float getAngleForXYZ(double ignoredVarX, double varY, double ignoredVarZ, float horizontalDist, boolean arc) {
-      float g = getGravity();
+      float g = (float) getGravity();
       float var1 = getSpeed() * getSpeed();
       float var2 = g * horizontalDist;
       float var3 = (float)((double)(g * horizontalDist * horizontalDist) + 2.0D * varY * (double)var1);
@@ -197,9 +197,8 @@ public class EntityProjectile extends ThrowableProjectile {
       shoot(varX, varY, varZ, -getXRot(), speed);
    }
 
-   @OnlyIn(Dist.CLIENT)
    public void lerpTo(double par1, double par3, double par5, float par7, float par8, int par9, boolean bo) {
-      if (!level().isClientSide || !inGround) {
+      if (!level().isClientSide() || !inGround) {
          setPos(par1, par3, par5);
          setRot(par7, par8);
       }
@@ -274,17 +273,17 @@ public class EntityProjectile extends ThrowableProjectile {
          if (accelerate) {
             motion = motion.add(accelerationX, accelerationY, accelerationZ);
          }
-         if (level().isClientSide && entityData.get(Particle) > 0) {
+         if (level().isClientSide() && entityData.get(Particle) > 0) {
             level().addParticle(Objects.requireNonNull(ParticleType.getMCType(entityData.get(Particle))), getX(), getY(), getZ(), 0.0D, 0.0D, 0.0D);
          }
          setDeltaMovement(motion);
          setPos(nextPos.x, nextPos.y, nextPos.z);
-         checkInsideBlocks();
+         applyEffectsFromBlocks();
       }
    }
 
    protected boolean canHit(Entity entity) {
-      if (super.canHitEntity(entity) && entity != thrower && (npc == null || entity != npc && !npc.isAlliedTo(entity))) {
+      if (super.canHitEntity(entity) && entity != thrower && (npc == null || entity != npc && !npc.isAlliedToNpc(entity))) {
          if (entity instanceof Player entityplayer) {
             return !entityplayer.getAbilities().invulnerable && (!(thrower instanceof Player) || ((Player) thrower).canHarmPlayer(entityplayer));
          }
@@ -308,7 +307,7 @@ public class EntityProjectile extends ThrowableProjectile {
    }
 
    protected void onHit(@NotNull HitResult movingObjectPosition) {
-      if (!level().isClientSide) {
+      if (!level().isClientSide()) {
          BlockPos pos;
          Entity e = null;
          ProjectileEvent.ImpactEvent event;
@@ -328,22 +327,22 @@ public class EntityProjectile extends ThrowableProjectile {
          }
          EventHooks.onProjectileImpact(this, event);
       }
-      MobEffect p;
+      net.minecraft.core.Holder<MobEffect> p;
       if (movingObjectPosition.getType() == Type.ENTITY) {
          Entity e = ((EntityHitResult)movingObjectPosition).getEntity();
          float d = damage;
          if (d == 0.0F) { d = 0.001F; }
-         if (e.hurt(damageSources().thrown(this, getOwner()), d)) {
+         if (level() instanceof net.minecraft.server.level.ServerLevel sl && e.hurtServer(sl, damageSources().thrown(this, getOwner()), d)) {
             if (e instanceof LivingEntity entityLiving) {
-               if (!level().isClientSide && (isArrow() || sticksToWalls())) {
+               if (!level().isClientSide() && (isArrow() || sticksToWalls())) {
                   entityLiving.setArrowCount(entityLiving.getArrowCount() + 1);
                }
-               if (destroyedOnEntityHit && !(e instanceof EnderMan)) {
+               if (destroyedOnEntityHit && !(e instanceof Enderman)) {
                   remove(RemovalReason.DISCARDED);
                }
                if (effect != 0) {
                   if (effect != 666) {
-                     p = PotionEffectType.getMCType(effect);
+                     p = PotionEffectType.getMCHolder(effect);
                      if (p != null) { entityLiving.addEffect(new MobEffectInstance(p, duration * 20, amplify)); }
                   } else {
                      entityLiving.setRemainingFireTicks(duration * 20);
@@ -355,7 +354,7 @@ public class EntityProjectile extends ThrowableProjectile {
                level().levelEvent(null, 2001, e.blockPosition(), Block.getId(((BlockItem)getItem()).getBlock().defaultBlockState()));
             } else if (!isArrow() && !sticksToWalls()) {
                for(int i = 0; i < 8; ++i) {
-                  level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, getItemDisplay()), getX(), getY(), getZ(), random.nextGaussian() * 0.15D, random.nextGaussian() * 0.2D, random.nextGaussian() * 0.15D);
+                  level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(getItemDisplay())), getX(), getY(), getZ(), random.nextGaussian() * 0.15D, random.nextGaussian() * 0.2D, random.nextGaussian() * 0.15D);
                }
             }
 
@@ -378,7 +377,7 @@ public class EntityProjectile extends ThrowableProjectile {
             level().levelEvent(null, 2001, blockPosition(), Block.getId(((BlockItem)getItem()).getBlock().defaultBlockState()));
          } else {
             for(int i = 0; i < 8; ++i) {
-               level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, getItemDisplay()), getX(), getY(), getZ(), random.nextGaussian() * 0.15D, random.nextGaussian() * 0.2D, random.nextGaussian() * 0.15D);
+               level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(getItemDisplay())), getX(), getY(), getZ(), random.nextGaussian() * 0.15D, random.nextGaussian() * 0.2D, random.nextGaussian() * 0.15D);
             }
          }
       }
@@ -392,15 +391,15 @@ public class EntityProjectile extends ThrowableProjectile {
          inGround = true;
          arrowShake = 7;
          if (!hasGravity()) { entityData.set(Gravity, true); }
-         if (inBlock != null) { inBlock.entityInside(level(), tilePos, this); }
+         if (inBlock != null) { inBlock.entityInside(level(), tilePos, this, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, true); }
       }
       if (explosiveRadius > 0) {
-         boolean terrainDamage = level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && explosiveDamage;
+         boolean terrainDamage = (level() instanceof net.minecraft.server.level.ServerLevel gl && gl.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)) && explosiveDamage;
          level().explode(getOwner() == null ? this : getOwner(), getX(), getY(), getZ(), (float)explosiveRadius, effect == 666, terrainDamage ? ExplosionInteraction.TNT : ExplosionInteraction.NONE);
          if (effect != 0) {
             AABB axisAlignedBB = getBoundingBox().inflate(explosiveRadius * 2.0D, explosiveRadius * 2.0D, explosiveRadius * 2.0D);
             List<LivingEntity> list1 = level().getEntitiesOfClass(LivingEntity.class, axisAlignedBB);
-            p = PotionEffectType.getMCType(effect);
+            p = PotionEffectType.getMCHolder(effect);
             for (LivingEntity entity : list1) {
                if (effect != 666) {
                   if (p != null) { entity.addEffect(new MobEffectInstance(p, duration * 20, amplify)); }
@@ -412,7 +411,7 @@ public class EntityProjectile extends ThrowableProjectile {
          }
          remove(RemovalReason.DISCARDED);
       }
-      if (!level().isClientSide && !isArrow() && !sticksToWalls()) { remove(RemovalReason.DISCARDED); }
+      if (!level().isClientSide() && !isArrow() && !sticksToWalls()) { remove(RemovalReason.DISCARDED); }
    }
 
    public void addAdditionalSaveData(CompoundTag compound) {
@@ -426,13 +425,13 @@ public class EntityProjectile extends ThrowableProjectile {
       compound.putBoolean("inGround", inGround);
       compound.putBoolean("isArrow", isArrow());
       Vec3 m = getDeltaMovement();
-      compound.put("direction", newDoubleList(m.x, m.y, m.z));
+      compound.put("direction", noppes.npcs.util.Compat.doubleList(m.x, m.y, m.z));
       compound.putBoolean("canBePickedUp", canBePickedUp);
       if ((throwerName == null || throwerName.isEmpty()) && thrower != null && thrower instanceof Player) {
          throwerName = thrower.getUUID().toString();
       }
       compound.putString("ownerName", throwerName == null ? "" : throwerName);
-      compound.put("Item", getItemDisplay().save(new CompoundTag()));
+      compound.put("Item", noppes.npcs.util.Compat.saveStack(getItemDisplay()));
       compound.putFloat("damagev2", damage);
       compound.putInt("punch", punch);
       compound.putInt("size", entityData.get(Size));
@@ -451,37 +450,37 @@ public class EntityProjectile extends ThrowableProjectile {
    }
 
    public void readAdditionalSaveData(CompoundTag compound) {
-      tilePos = new BlockPos(compound.getShort("xTile"), compound.getShort("yTile"), compound.getShort("zTile"));
-      if (compound.contains("inBlockState", 10)) {
-         inBlock = NbtUtils.readBlockState(level().holderLookup(Registries.BLOCK), compound.getCompound("inBlockState"));
+      tilePos = new BlockPos(compound.getShortOr("xTile", (short) 0), compound.getShortOr("yTile", (short) 0), compound.getShortOr("zTile", (short) 0));
+      if (NBTTags.has(compound, "inBlockState", 10)) {
+         inBlock = NbtUtils.readBlockState(level().holderLookup(Registries.BLOCK), compound.getCompoundOrEmpty("inBlockState"));
       }
-      throwableShake = compound.getByte("shake") & 255;
-      inGround = compound.getByte("inGround") == 1;
-      entityData.set(Arrow, compound.getBoolean("isArrow"));
-      throwerName = compound.getString("ownerName");
-      canBePickedUp = compound.getBoolean("canBePickedUp");
-      damage = compound.getFloat("damagev2");
-      punch = compound.getInt("punch");
-      explosiveRadius = compound.getInt("explosiveRadius");
-      duration = compound.getInt("effectDuration");
-      accelerate = compound.getBoolean("accelerate");
-      effect = compound.getInt("PotionEffect");
-      accuracy = compound.getInt("accuracy");
-      entityData.set(Particle, compound.getInt("trailenum"));
-      entityData.set(Size, compound.getInt("size"));
-      entityData.set(Glows, compound.getBoolean("glows"));
-      entityData.set(Velocity, compound.getInt("velocity"));
-      entityData.set(Gravity, compound.getBoolean("gravity"));
-      entityData.set(Is3d, compound.getBoolean("Render3D"));
-      entityData.set(Rotating, compound.getBoolean("Spins"));
-      entityData.set(Sticks, compound.getBoolean("Sticks"));
+      throwableShake = compound.getByteOr("shake", (byte) 0) & 255;
+      inGround = compound.getByteOr("inGround", (byte) 0) == 1;
+      entityData.set(Arrow, compound.getBooleanOr("isArrow", false));
+      throwerName = compound.getStringOr("ownerName", "");
+      canBePickedUp = compound.getBooleanOr("canBePickedUp", false);
+      damage = compound.getFloatOr("damagev2", 0.0F);
+      punch = compound.getIntOr("punch", 0);
+      explosiveRadius = compound.getIntOr("explosiveRadius", 0);
+      duration = compound.getIntOr("effectDuration", 0);
+      accelerate = compound.getBooleanOr("accelerate", false);
+      effect = compound.getIntOr("PotionEffect", 0);
+      accuracy = compound.getIntOr("accuracy", 0);
+      entityData.set(Particle, compound.getIntOr("trailenum", 0));
+      entityData.set(Size, compound.getIntOr("size", 0));
+      entityData.set(Glows, compound.getBooleanOr("glows", false));
+      entityData.set(Velocity, compound.getIntOr("velocity", 0));
+      entityData.set(Gravity, compound.getBooleanOr("gravity", false));
+      entityData.set(Is3d, compound.getBooleanOr("Render3D", false));
+      entityData.set(Rotating, compound.getBooleanOr("Spins", false));
+      entityData.set(Sticks, compound.getBooleanOr("Sticks", false));
       if (throwerName != null && throwerName.isEmpty()) { throwerName = null; }
       if (compound.contains("direction")) {
-         ListTag tagList = compound.getList("direction", 6);
-         setDeltaMovement(new Vec3(tagList.getDouble(0), tagList.getDouble(1), tagList.getDouble(2)));
+         ListTag tagList = compound.getListOrEmpty("direction");
+         setDeltaMovement(new Vec3(tagList.getDoubleOr(0, 0.0D), tagList.getDoubleOr(1, 0.0D), tagList.getDoubleOr(2, 0.0D)));
       }
-      CompoundTag var2 = compound.getCompound("Item");
-      ItemStack item = ItemStack.of(var2);
+      CompoundTag var2 = compound.getCompoundOrEmpty("Item");
+      ItemStack item = noppes.npcs.util.Compat.loadStack(var2);
       if (item.isEmpty()) { discard(); }
       else { entityData.set(ItemStackThrown, item); }
    }
@@ -593,7 +592,7 @@ public class EntityProjectile extends ThrowableProjectile {
    }
 
    public void playerTouch(@NotNull Player playerIn) {
-      if (!level().isClientSide && canBePickedUp && inGround && arrowShake <= 0) {
+      if (!level().isClientSide() && canBePickedUp && inGround && arrowShake <= 0) {
          if (playerIn.getInventory().add(getItemDisplay())) {
             inGround = false;
             playSound(SoundEvents.ITEM_PICKUP, 0.2F, ((random.nextFloat() - random.nextFloat()) * 0.7F + 1.0F) * 2.0F);
@@ -609,11 +608,6 @@ public class EntityProjectile extends ThrowableProjectile {
 
    public @NotNull Component getDisplayName() {
       return !getItemDisplay().isEmpty() ? getItemDisplay().getDisplayName() : super.getDisplayName();
-   }
-
-   public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-      Entity entity = getOwner();
-      return new ClientboundAddEntityPacket(this, entity == null ? 0 : entity.getId());
    }
 
    public interface IProjectileCallback {

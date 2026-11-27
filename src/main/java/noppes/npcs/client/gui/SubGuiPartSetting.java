@@ -4,14 +4,13 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.gui.subgui.IPartSetting;
 import noppes.npcs.client.gui.model.GuiCreationParts;
@@ -36,7 +35,7 @@ import java.awt.*;
 
 public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, IPartSetting {
 
-    protected static final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "textures/gui/components.png");
+    protected static final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/components.png");
 
     protected final MpmPart part;
     protected final MpmPartData data;
@@ -135,23 +134,21 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
 
     @SuppressWarnings("all")
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-        PoseStack matrixStack = graphics.pose();
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         if (part instanceof MpmPartEyes eyeData) {
             matrixStack.pushPose();
             matrixStack.translate(guiLeft + 10, guiTop + 11, 1.0f);
 
             matrixStack.scale(1.0F, 1.0F, -1.0F);
-            RenderSystem.applyModelViewMatrix();
+            // 26.3: GUI pipelines set this state: RenderSystem.applyModelViewMatrix();
 
             matrixStack.pushPose();
             EntityRenderDispatcher entityRendererManager = minecraft.getEntityRenderDispatcher();
-            entityRendererManager.setRenderShadow(false);
-            MultiBufferSource.BufferSource iRenderTypeBuffer = minecraft.renderBuffers().bufferSource();
-            VertexConsumer iVertex = iRenderTypeBuffer.getBuffer(RenderType.entityCutoutNoCull(parent.npc.textureLocation));
+            noppes.npcs.client.util.NopBufferSource iRenderTypeBuffer = new noppes.npcs.client.util.NopBufferSource();
+            VertexConsumer iVertex = iRenderTypeBuffer.getBuffer(RenderTypes.entityCutout(parent.npc.textureLocation));
 
-            Lighting.setupForFlatItems();
-            RenderSystem.runAsFancy(() -> {
+            {
                 GuiModelPart.biped.body.visible = !part.hiddenParts.contains(BodyPart.BODY);
                 GuiModelPart.biped.jacket.visible = GuiModelPart.biped.jacket.visible && GuiModelPart.biped.body.visible;
                 GuiModelPart.biped.head.visible = !part.hiddenParts.contains(BodyPart.HEAD);
@@ -161,14 +158,13 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
                 GuiModelPart.biped.head.render(matrixStack, iVertex, 15728880, OverlayTexture.NO_OVERLAY);
                 eyeData.pos = NopVector3f.ZERO;
                 eyeData.rot = NopVector3f.ZERO;
-                LayerParts.renderPart(data, eyeData, matrixStack, iRenderTypeBuffer, LightTexture.FULL_BRIGHT, (EntityCustomNpc) parent.npc, GuiModelPart.biped, partGui.renderData);
-            });
-            iRenderTypeBuffer.endBatch();
+                LayerParts.renderPart(data, eyeData, matrixStack, iRenderTypeBuffer, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, (EntityCustomNpc) parent.npc, GuiModelPart.biped, partGui.renderData);
+            }
+            noppes.npcs.client.util.GuiPip.drawRecorded(graphics, iRenderTypeBuffer);
             matrixStack.popPose();
 
             matrixStack.popPose();
-            entityRendererManager.setRenderShadow(true);
-            RenderSystem.applyModelViewMatrix();
+            // 26.3: GUI pipelines set this state: RenderSystem.applyModelViewMatrix();
             super.render(graphics, mouseX, mouseY, partialTicks);
             return;
         }
@@ -178,7 +174,7 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
         partGui.isHovered = false;
 
         partGui.customRender(graphics, mouseX, mouseY, partialTicks);;
-        ResourceLocation location;
+        Identifier location;
         if (data.usePlayerSkin) { location = parent.npc.textureLocation; }
         else { location = data.getDefaultTexture() == null ? data.getUrlTexture() : data.getDefaultTexture(); }
         if (location == null) { return; }
@@ -206,7 +202,7 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
         matrixStack.pushPose();
         float s = (float) size / 256.0f;
         matrixStack.scale(s, s, 1.0f);
-        graphics.blit(location, 0, 0, 0, 0, 256, 256);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, location, 0, 0, 0, 0, 256, 256);
         matrixStack.popPose();
 
         matrixStack.popPose();
@@ -227,7 +223,7 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
         int x1 = guiLeft + w + 8;
         int y = guiTop + 5;
         addButton(66, guiLeft + imageWidth - 24, y, "x")
-                .setSize(20, 20)
+                .setSizes(20, 20)
                 .setHoverTexts("hover.back");
         if (data instanceof ModelEyeData eyeData) {
             int x2 = guiLeft + 56;
@@ -252,7 +248,7 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
                             @Override
                             public void preColor(int colorIn) {  }
                         })))
-                        .setSize(50, 20)
+                        .setSizes(50, 20)
                         .setColor(color));
                 y += 50;
             }
@@ -265,7 +261,7 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
                                 save();
                                 init();
                             }
-                        }))).setSize(50, 20));
+                        }))).setSizes(50, 20));
                 addLabel(lId++, x2, (y += 25) + 5, "config.skinurl")
                         .setSize(52, 10);
                 addTextField(25, x2 + 54, y, 195, 20, eyeData.url);
@@ -275,7 +271,7 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
             addLabel(lId++, x0, y + 5, "eye.pupil").setSize(48, 10);
             addButton(26, x2, y, true, eyeData.eyeSize, "gui.normal", "gui.big").setSize(100, 20);
             addButton(27, x3, y, true, eyeData.mirror ? 1 : 0, "gui.normal", "gui.mirror")
-                    .setSize(100, 20)
+                    .setSizes(100, 20)
                     .setIsVisible(eyeData.glint || eyeData.skinType == 1 || eyeData.skinType == 2);
             addLabel(lId++, x0, (y += 25) + 5, "gui.position").setSize(48, 10);
             addButton(29, x2, y, true, eyeData.eyePos.y + 2,
@@ -303,14 +299,14 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
                         @Override
                         public void preColor(int colorIn) {  }
                     })))
-                    .setSize(50, 20)
+                    .setSizes(50, 20)
                     .setColor(browColor));
             addButton(35, x3 + 55, y, true, (int) (eyeData.browThickness.y * 10.0f), "gui.disabled", "1", "2", "3", "4", "5", "6", "7", "8")
                     .setSize(70, 20);
             addLabel(lId++, x0, (y += 25) + 5, "eye.blink").setSize(48, 10);
             addYesNo(37, x2, y, eyeData.disableBlink).setSize(50, 20);
             addLabel(lId, x3 - 50, y + 5, "eye.lid")
-                    .setSize(48, 10)
+                    .setSizes(48, 10)
                     .setIsVisible(!eyeData.disableBlink);
             int lidColor = ColorUtil.rgbToColor(eyeData.lidColor);
             StringBuilder str2 = new StringBuilder(Integer.toHexString(lidColor));
@@ -328,13 +324,13 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
                         @Override
                         public void preColor(int colorIn) {  }
                     })))
-                    .setSize(50, 20)
+                    .setSizes(50, 20)
                     .setColor(lidColor)
                     .setIsVisible(!eyeData.disableBlink));
             return;
         }
         addCheckBox(3, guiLeft + 118, y, null, null, SubGuiTextureSelection.dark)
-                .setSize(10, 10)
+                .setSizes(10, 10)
                 .setHoverTexts("texture.hover.dark");
         if (part.disableCustomTextures) { return; }
         y = guiTop + 112;
@@ -344,7 +340,7 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
             partGui.modelData.refreshParts();
             save();
             init();
-        }).setSize(50, 18));
+        }).setSizes(50, 18));
         if (data.usePlayerSkin) { return; }
         addLabel(lId++, x0, y += 20, "gui.texture").setSize(100, 10);
         addTextField(24, x0, y += 12, w, 18, data.getDefaultTexture());
@@ -356,7 +352,7 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
                         save();
                         init();
                     }
-                }))).setSize(50, 18));
+                }))).setSizes(50, 18));
         addLabel(lId, x0, y += 20, "config.skinurl").setSize(100, 10);
         addTextField(27, x0, y += 12, w, 18, data.getUrlTexture());
         add(new GuiButtonNop(this, 26, "gui.select", x1, y, (button) ->
@@ -367,7 +363,7 @@ public class SubGuiPartSetting extends GuiBasic implements ITextfieldListener, I
                         save();
                         init();
                     }
-                }))).setSize(50, 18));
+                }))).setSizes(50, 18));
     }
 
     public void onClose() {

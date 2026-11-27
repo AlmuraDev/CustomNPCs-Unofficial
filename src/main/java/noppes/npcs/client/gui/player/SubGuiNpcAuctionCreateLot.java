@@ -4,11 +4,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -36,7 +36,7 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
         implements ISliderListener, ITextfieldListener {
 
     public static GuiNpcAuction parent;
-    protected final ResourceLocation slots;
+    protected final Identifier slots;
     protected ItemStack lastStack = ItemStack.EMPTY;
     protected int commission = 0;
     protected boolean canCreate;
@@ -49,13 +49,13 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
 
     public SubGuiNpcAuctionCreateLot(ContainerAuctionCreateLot container, Inventory inv, Component ignoredTitle) {
         super(container, inv, Component.empty());
-        background = new ResourceLocation(CustomNpcs.MODID, "textures/gui/auctions/background_" + container.auction.getTextureType() + ".png");
+        background = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/auctions/background_" + container.auction.getTextureType() + ".png");
         widthTexture = 256;
         heightTexture = 256;
         imageWidth = 256;
         imageHeight = 203;
 
-        slots = new ResourceLocation(CustomNpcs.MODID, "textures/gui/auctions/inventory_" + container.auction.getTextureType() + ".png");
+        slots = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/auctions/inventory_" + container.auction.getTextureType() + ".png");
     }
 
     @Override
@@ -74,11 +74,11 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
                                 Util.instance.getOldFormattedText(Component.translatable(menu.auction.name).withStyle(ChatFormatting.RESET)))
                         .withStyle(ChatFormatting.YELLOW));
         addLabel(lId++, x0 + (imageWidth - font.width(title.getString())) / 2, y, title)
-                .setSize(imageWidth - 10, 10)
+                .setSizes(imageWidth - 10, 10)
                 .setColor(color);
         // price
         addLabel(lId++, x0, y += 11, Component.translatable("auction.buyout.price").append(":"))
-                .setSize(w0, 10)
+                .setSizes(w0, 10)
                 .setColor(color);
         prise = addTextField(0, x1 + 1, y, w0, 12, menu.lot.getBuyoutPrice())
                 .setMinMaxDefault(0, Integer.MAX_VALUE, menu.lot.getBuyoutPrice())
@@ -86,7 +86,7 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
         // duration
         addLabel(lId++, x0, y += 16, Component.translatable("gui.time").append(" (")
                 .append(Component.translatable("mailbox.minutes")).append("):"))
-                .setSize(w0, 10)
+                .setSizes(w0, 10)
                 .setColor(color);
         long duration = menu.lot.getDuration() / 60000L;
         float a = -1.0f / (float) ((menu.auction.getDelays()[0] - menu.auction.getDelays()[1]) / 60000L);
@@ -96,12 +96,12 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
                 .setMaxStringLength(12)
                 .setHoverTexts("auction.manage.hover.duration");
         addSlider(0, x1 + 54, y + 1, a * duration - b)
-                .setSize(110, 10)
+                .setSizes(110, 10)
                 .setHoverTexts("auction.manage.hover.duration");
         commission = menu.auction.calculateCommission(menu.lot.getBuyoutPrice(), menu.lot.getDuration());
         // can buyout
         addCheckBox(0, x0, y += 15, "auction.can.buyout.true", "auction.can.buyout.false", menu.lot.canBuyout())
-                .setSize(w0, 14)
+                .setSizes(w0, 14)
                 .setColor(color)
                 .setHoverTexts("auction.hover.can.buyout");
         // currency type
@@ -116,37 +116,37 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
                 .setColor(color);
         // description
         addLabel(lId++, x0, y += 15, Component.translatable("auction.description").append(":"))
-                .setSize(imageWidth - 10, 10)
+                .setSizes(imageWidth - 10, 10)
                 .setColor(color);
         addTextField(2, x0 + 1, y += 12, imageWidth - 12, 12, menu.lot.getDescription())
                 .setHoverTexts("auction.hover.description")
                 .setMaxStringLength(1000);
         // inventory
         addLabel(lId++, x0, y += 16, "container.inventory")
-                .setSize(imageWidth - 10, 10)
+                .setSizes(imageWidth - 10, 10)
                 .setColor(color);
         // commission
         addLabel(lId, x0 + 167, y + 32, Component.translatable("auction.manage.commission").append(":"))
-                .setSize(imageWidth - 10, 10)
+                .setSizes(imageWidth - 10, 10)
                 .setColor(color);
         // max count
         int x = guiLeft + imageWidth - 65;
         y = guiTop + imageHeight - 22;
         addCheckBox(3, x - 52, y + 1, "gui.max", null, false)
-                .setSize(50, 14)
+                .setSizes(50, 14)
                 .setColor(color)
                 .setIsVisible(!menu.lot.getStack().isEmpty())
                 .setHoverTexts(Component.translatable("auction.hover.create.max", count));
         /* TODO: addTextField Count */
         // done
-        ResourceLocation bt = new ResourceLocation(CustomNpcs.MODID, "textures/gui/auctions/buttons_" + menu.auction.getTextureType() + ".png");
+        Identifier bt = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/auctions/buttons_" + menu.auction.getTextureType() + ".png");
         addButton(2, x, y, "gui.done")
-                .setSize(60, 16)
+                .setSizes(60, 16)
                 .setTexture(bt)
                 .setUV(0, 0, 256, 28)
                 .setIsAnim(true);
         addButton(66, x0, y, "gui.cancel")
-                .setSize(60, 16)
+                .setSizes(60, 16)
                 .setTexture(bt)
                 .setUV(0, 0, 256, 28)
                 .setIsAnim(true)
@@ -184,7 +184,7 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
         super.renderBg(graphics, partialTicks, mouseX, mouseY);
         // slots
@@ -202,17 +202,17 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
                 resetCount();
             }
         }
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         Slot slot = menu.getSlot(0);
         matrixStack.translate( guiLeft + slot.x - 2, guiTop + slot.y - 2, 0);
-        graphics.blit(slots, 0, 0, 0, 0, 164, 78);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, slots, 0, 0, 0, 0, 164, 78);
         matrixStack.popPose();
         matrixStack.pushPose();
         // price slot
         matrixStack.translate(slotPos[0], slotPos[1], 0);
-        graphics.blit(slots, 0, 0, 0, 58, 18, 20);
-        graphics.blit(slots, 18, 0, 162, 58, 2, 20);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, slots, 0, 0, 0, 58, 18, 20);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, slots, 18, 0, 162, 58, 2, 20);
         matrixStack.popPose();
         // forbidden items:
         IForbiddenItem[] fis = menu.auction.getForbiddenItems();
@@ -224,7 +224,7 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
                         if (NoppesUtilPlayer.compareItems(s.getItem(), fi.getItem().getMCItemStack(), fi.isIgnoreDamage(), fi.isIgnoreNBT())) {
                             matrixStack.pushPose();
                             matrixStack.translate( guiLeft + s.x - 1.0f, guiTop + s.y - 1.0f, 300.0f);
-                            graphics.blit(slots, 0, 0, 164, 0, 18, 18);
+                            noppes.npcs.client.util.GuiDraw.blit(graphics, slots, 0, 0, 164, 0, 18, 18);
                             matrixStack.popPose();
                         }
                     }
@@ -237,12 +237,12 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
                         // held
                         matrixStack.pushPose();
                         matrixStack.translate(mouseX - 8.0f, mouseY - 8.0f, 400.0f);
-                        graphics.blit(slots, 0, 0, 164, 0, 18, 18);
+                        noppes.npcs.client.util.GuiDraw.blit(graphics, slots, 0, 0, 164, 0, 18, 18);
                         matrixStack.popPose();
                         // slot
                         matrixStack.pushPose();
                         matrixStack.translate(slotPos[0] + 1.0f, slotPos[1] + 1.0f, 300.0f);
-                        graphics.blit(slots, 0, 0, 164, 0, 18, 18);
+                        noppes.npcs.client.util.GuiDraw.blit(graphics, slots, 0, 0, 164, 0, 18, 18);
                         matrixStack.popPose();
                         heldIsForbidden = true;
                         break;
@@ -257,7 +257,7 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
             matrixStack.popPose();
             if (heldIsForbidden) { setHoverText("auction.hover.err.item"); }
             else if (!menu.lot.getStack().isEmpty()) {
-                setHoverText(menu.lot.getStack().getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL));
+                setHoverText(menu.lot.getStack().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL));
             }
         }
         if (!menu.lot.getStack().isEmpty()) {
@@ -266,7 +266,7 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
         // done + currency
         GuiButtonNop button = getButton(2);
         String currency = menu.lot.getCurrencyType() ? CustomNpcs.displayCurrencies : CustomNpcs.displayDonation;
-        ResourceLocation resource = menu.lot.getCurrencyType() ? GuiBasic.MONEY : GuiBasic.DONAT;
+        Identifier resource = menu.lot.getCurrencyType() ? GuiBasic.MONEY : GuiBasic.DONAT;
         if (button != null && prise != null) {
             MutableComponent hover = Component.translatable("auction.hover.create",
                     Util.instance.getOldFormattedText(Component.translatable(menu.auction.getName())));
@@ -297,13 +297,13 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
             // currency
             matrixStack.pushPose();
             matrixStack.translate(prise.getX() + prise.getWidth() + 12, prise.getY() + 1, 0);
-            graphics.drawString(font, currency, 0, 0, CustomNpcs.MainColor.getRGB());
+            graphics.text(font, currency, 0, 0, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.MainColor.getRGB()));
             matrixStack.pushPose();
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
             matrixStack.translate( 4.5f, -1.5f, 0.0f);
             float scale = 12.0f / 256.0f;
             matrixStack.scale(scale, scale, scale);
-            graphics.blit(resource, 0, 0, 0, 0, 256, 256);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, 0, 0, 0, 256, 256);
             matrixStack.popPose();
             matrixStack.popPose();
         }
@@ -311,13 +311,13 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
         currency = commission + " " + currency;
         matrixStack.pushPose();
         matrixStack.translate(guiLeft + 172.0f, guiTop + 132.0f, 0.0f);
-        graphics.drawString(font, currency, 0, 0, CustomNpcs.MainColor.getRGB());
+        graphics.text(font, currency, 0, 0, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.MainColor.getRGB()));
         matrixStack.pushPose();
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
         matrixStack.translate(font.width(currency), -1.5f, 0.0f);
         float scale = 12.0f / 256.0f;
         matrixStack.scale(scale, scale, scale);
-        graphics.blit(resource, 0, 0, 0, 0, 256, 256);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, 0, 0, 0, 256, 256);
         matrixStack.popPose();
         matrixStack.popPose();
     }
@@ -343,8 +343,8 @@ public class SubGuiNpcAuctionCreateLot extends GuiBasicContainer<ContainerAuctio
                 else if (mouseButton == 2 && !stack.isEmpty()) { menu.lot.getStack().setCount(1); }
                 return true;
             }
-            if (Screen.hasShiftDown()) {
-                Slot hoveredSlot = getSlotUnderMouse();
+            if (net.minecraft.client.Minecraft.getInstance().hasShiftDown()) {
+                Slot hoveredSlot = this.hoveredSlot;
                 if (hoveredSlot != null && !hoveredSlot.getItem().isEmpty()) {
                     menu.lot.setStack(hoveredSlot.getItem().copy());
                 }

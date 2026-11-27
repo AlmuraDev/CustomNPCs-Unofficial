@@ -1,5 +1,7 @@
 package noppes.npcs.roles.data;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.entity.Entity;
@@ -112,17 +114,17 @@ public class NPCSpawnerSetting implements IJobSpawner.IJobSpawnerSettings {
 
     public void load(CompoundTag compound) {
         clear();
-        if (compound.contains("SpawnMaximum", 3)) { maximum = compound.getInt("SpawnMaximum"); }
+        if (NBTTags.has(compound, "SpawnMaximum", 3)) { maximum = compound.getIntOr("SpawnMaximum", 0); }
         else { maximum = 10; }
-        spawnType = compound.getInt("SpawnType");
-        despawnOnTargetLost = compound.getBoolean("DespawnOnTargetLost");
-        int[] array = compound.getIntArray("Offset");
+        spawnType = compound.getIntOr("SpawnType", 0);
+        despawnOnTargetLost = compound.getBooleanOr("DespawnOnTargetLost", false);
+        int[] array = compound.getIntArray("Offset").orElse(new int[0]);
         for (int k = 0; k < 3 && k < array.length; k++) { offset[k] = array[k]; }
-        ListTag list = compound.getList("DataEntitys", 10);
+        ListTag list = compound.getListOrEmpty("DataEntitys");
         for (int slot = 0; slot < list.size(); slot++) {
-            CompoundTag nbt = list.getCompound(slot);
+            CompoundTag nbt = list.getCompoundOrEmpty(slot);
             IJobSpawner.IJobSpawnerData sd;
-            if (nbt.contains("tab", 3) && nbt.contains("name", 8)) {
+            if (NBTTags.has(nbt, "tab", 3) && NBTTags.has(nbt, "name", 8)) {
                 sd = new JobSpawnerCloneData(parent);
                 ((JobSpawnerCloneData) sd).load(nbt);
             }

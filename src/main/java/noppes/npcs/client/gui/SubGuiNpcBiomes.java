@@ -6,7 +6,7 @@ import java.util.stream.Collectors;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 import noppes.npcs.controllers.data.SpawnData;
 import noppes.npcs.shared.client.gui.GuiBasic;
@@ -35,9 +35,9 @@ public class SubGuiNpcBiomes extends GuiBasic implements ICustomScrollListener {
       if (availableBiomes == null) { availableBiomes = addScroll(0).setSize(140, 180); }
       if (spawningBiomes == null) { spawningBiomes = addScroll(1).setSize(140, 180); }
       List<Component> biomes = new ArrayList<>();
-      Registry<Biome> biomeRegistry = player.level().registryAccess().registryOrThrow(Registries.BIOME);
+      Registry<Biome> biomeRegistry = player.level().registryAccess().lookupOrThrow(Registries.BIOME);
       for (Biome base : biomeRegistry) {
-         ResourceLocation registryName = biomeRegistry.getKey(base);
+         Identifier registryName = biomeRegistry.getKey(base);
          if (registryName != null && !data.biomes.contains(registryName)) { biomes.add(Component.translatable(registryName.toString())); }
       }
       int x0 = guiLeft + 4;
@@ -56,7 +56,7 @@ public class SubGuiNpcBiomes extends GuiBasic implements ICustomScrollListener {
       addButton(3, x0, y += 28, ">>").setSize(55, 20);
       addButton(4, x0, y + 22, "<<").setSize(55, 20);
       addButton(66, guiLeft + 260, guiTop + 194, "gui.done")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setHoverTexts("hover.back");
    }
 
@@ -65,7 +65,7 @@ public class SubGuiNpcBiomes extends GuiBasic implements ICustomScrollListener {
       switch (button.id) {
          case 1: {
             if (availableBiomes.hasSelected()) {
-               data.biomes.add(ResourceLocation.tryParse(availableBiomes.getSelected()));
+               data.biomes.add(Identifier.tryParse(availableBiomes.getSelected()));
                availableBiomes.clearSelection();
                spawningBiomes.clearSelection();
                init();
@@ -74,7 +74,7 @@ public class SubGuiNpcBiomes extends GuiBasic implements ICustomScrollListener {
          }
          case 2: {
             if (spawningBiomes.hasSelected()) {
-               data.biomes.remove(ResourceLocation.tryParse(spawningBiomes.getSelected()));
+               data.biomes.remove(Identifier.tryParse(spawningBiomes.getSelected()));
                spawningBiomes.clearSelection();
                init();
             }
@@ -82,7 +82,7 @@ public class SubGuiNpcBiomes extends GuiBasic implements ICustomScrollListener {
          }
          case 3: {
             data.biomes.clear();
-            Registry<Biome> biomeRegistry = player.level().registryAccess().registryOrThrow(Registries.BIOME);
+            Registry<Biome> biomeRegistry = player.level().registryAccess().lookupOrThrow(Registries.BIOME);
             for (Biome base : biomeRegistry) {
                if (base != null) {
                   data.biomes.add(biomeRegistry.getKey(base));
@@ -111,12 +111,12 @@ public class SubGuiNpcBiomes extends GuiBasic implements ICustomScrollListener {
    public void scrollDoubleClicked(GuiCustomScrollNop scroll) {
       if (scroll.hasSelected()) {
          if (scroll.id == 1) {
-            data.biomes.add(ResourceLocation.tryParse(scroll.getSelected()));
+            data.biomes.add(Identifier.tryParse(scroll.getSelected()));
             scroll.setSelected(-1);
             init();
          }
          if (scroll.id == 2) {
-            data.biomes.remove(ResourceLocation.tryParse(scroll.getSelected()));
+            data.biomes.remove(Identifier.tryParse(scroll.getSelected()));
             scroll.setSelected(-1);
             init();
          }

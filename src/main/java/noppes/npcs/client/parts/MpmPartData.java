@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.shared.client.util.ImageDownloadAlt;
 import noppes.npcs.shared.client.gui.util.NoppesStringUtils;
 import noppes.npcs.shared.client.util.ResourceDownloader;
@@ -17,32 +17,31 @@ public class MpmPartData {
 
    public static final NopVector3f WHITE = new NopVector3f(1.0F, 1.0F, 1.0F);
 
-   protected ResourceLocation textureUrl = null;
+   protected Identifier textureUrl = null;
 
-   public ResourceLocation partId;
-   public ResourceLocation texture = null;
+   public Identifier partId;
+   public Identifier texture = null;
    public boolean usePlayerSkin = false;
    public NopVector3f color = WHITE;
    public String url = "";
 
    public MpmPart getPart() { return MpmPartReader.PARTS.get(partId); }
 
-   public ResourceLocation getTexture() {
+   public Identifier getTexture() {
       if (getUrlTexture() != null) { return getUrlTexture(); }
       if (texture != null) { return texture; }
       MpmPart part = getPart();
       return part != null && part.texture != null ? getPart().texture : MissingTextureAtlasSprite.getLocation();
    }
 
-   public ResourceLocation getUrlTexture() {
+   public Identifier getUrlTexture() {
        if (textureUrl == null) {
           if (!url.isEmpty()) {
-             ResourceLocation resource = ResourceDownloader.getUrlResourceLocation(url, false);
+             Identifier resource = ResourceDownloader.getUrlResourceLocation(url, false);
              File file = ResourceDownloader.getUrlFile(url, false);
-             TextureManager texturemanager = Minecraft.getInstance().getTextureManager();
-             SimpleTexture empty = new SimpleTexture(resource);
-             AbstractTexture object = texturemanager.getTexture(resource, empty);
-             if (object == empty) {
+             // 26.3: a downloaded texture is a dynamic texture registered at the location; anything else isn't loaded yet
+             AbstractTexture object = ((noppes.npcs.mixin.client.renderer.texture.ITextureManagerMixin) Minecraft.getInstance().getTextureManager()).getByPath().get(resource);
+             if (!(object instanceof net.minecraft.client.renderer.texture.DynamicTexture)) {
                 textureUrl = getDefaultTexture();
                 ResourceDownloader.load(new ImageDownloadAlt(file, url, resource, getDefaultTexture(), false, () -> textureUrl = resource));
              } else {
@@ -54,7 +53,7 @@ public class MpmPartData {
    }
 
    public void setTexture(String s) {
-      texture = s != null && !s.isEmpty() ? ResourceLocation.tryParse(s) : null;
+      texture = s != null && !s.isEmpty() ? Identifier.tryParse(s) : null;
    }
 
    public void setUrl(String urlIn) {
@@ -64,7 +63,7 @@ public class MpmPartData {
       }
    }
 
-   public ResourceLocation getDefaultTexture() { return texture != null ? texture : getPart().texture; }
+   public Identifier getDefaultTexture() { return texture != null ? texture : getPart().texture; }
 
    public int getColor() {
       int r = (int)(color.x * 255.0F) << 16;
@@ -90,11 +89,11 @@ public class MpmPartData {
    }
 
    public void setNbt(CompoundTag compound) {
-      partId = ResourceLocation.tryParse(compound.getString("Id"));
-      usePlayerSkin = compound.getBoolean("UsePlayerSkin");
-      setUrl(compound.getString("Url"));
-      setTexture(compound.getString("Texture"));
-      color = new NopVector3f(compound.getFloat("ColorR"), compound.getFloat("ColorG"), compound.getFloat("ColorB"));
+      partId = Identifier.tryParse(compound.getStringOr("Id", ""));
+      usePlayerSkin = compound.getBooleanOr("UsePlayerSkin", false);
+      setUrl(compound.getStringOr("Url", ""));
+      setTexture(compound.getStringOr("Texture", ""));
+      color = new NopVector3f(compound.getFloatOr("ColorR", 0.0F), compound.getFloatOr("ColorG", 0.0F), compound.getFloatOr("ColorB", 0.0F));
    }
 
 }

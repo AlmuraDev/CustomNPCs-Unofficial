@@ -18,15 +18,20 @@ public class TileNpcEntity extends BlockEntity {
       super(type, pos, state);
    }
 
-   public void load(@Nonnull CompoundTag compound) {
-      super.load(compound);
-      CompoundTag extraData = compound.getCompound("CustomNPCsData");
+   protected void loadAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput input) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(input);
+      super.loadAdditional(input);
+      CompoundTag extraData = compound.getCompoundOrEmpty("CustomNPCsData");
       if (!extraData.isEmpty()) { storedData.setNbt(extraData); }
    }
 
-   public void saveAdditional(@Nonnull CompoundTag compound) {
-      super.saveAdditional(compound);
+   protected void saveAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueOutput output) {
+      CompoundTag compound = new CompoundTag();
+      try {
+      super.saveAdditional(output);
       compound.put("CustomNPCsData", storedData.getNbt().getMCNBT());
+   }
+      finally { noppes.npcs.util.Compat.writeAll(output, compound); }
    }
 
 }

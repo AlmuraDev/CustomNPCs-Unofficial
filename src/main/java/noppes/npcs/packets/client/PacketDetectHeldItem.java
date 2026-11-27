@@ -4,8 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.common.PacketBasic;
 
@@ -30,10 +29,9 @@ public class PacketDetectHeldItem extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        ItemStack stack = ItemStack.of(data);
+        ItemStack stack = noppes.npcs.util.Compat.loadStack(data);
         if (slotID >= 0) { player.getInventory().setItem(slotID, stack); }
         else { player.containerMenu.setCarried(stack); }
         CustomNpcs.debugData.end("Packets");

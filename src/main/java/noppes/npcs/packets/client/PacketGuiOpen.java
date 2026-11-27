@@ -3,8 +3,7 @@ package noppes.npcs.packets.client;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.constants.EnumGuiType;
@@ -38,7 +37,6 @@ public class PacketGuiOpen extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       CustomNpcs.proxy.openGui(NoppesUtilServer.getEditingNpc(player), gui, buffer);

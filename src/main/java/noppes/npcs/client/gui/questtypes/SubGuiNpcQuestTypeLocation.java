@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.api.gui.IDimensionGetter;
 import noppes.npcs.client.NoppesUtil;
@@ -35,7 +35,7 @@ public class SubGuiNpcQuestTypeLocation
 
    protected Screen parent;
    protected final QuestObjective task;
-   protected final Map<Integer, ResourceLocation> dataDimIDs = new HashMap<>();
+   protected final Map<Integer, Identifier> dataDimIDs = new HashMap<>();
 
    public SubGuiNpcQuestTypeLocation(EntityNPCInterface npcIn, QuestObjective taskObj, Screen gui) {
       super(npcIn);
@@ -98,7 +98,7 @@ public class SubGuiNpcQuestTypeLocation
               Component.translatable("minecraft:any").getString() :
               (String) dimIDs[p];
       addButton(4, x + 9, y - 1, false, p, dimIDs)
-              .setSize(180, 16)
+              .setSizes(180, 16)
               .setHoverTexts(Component.translatable("quest.hover.compass.dim", hover).append(compass));
       // region ID
       addLabel(lId++, x, (y += 17) + 2, "P:")
@@ -112,7 +112,7 @@ public class SubGuiNpcQuestTypeLocation
       addTextField(15, x + 54, y, 175, 14, task.compassEntityName)
               .setHoverTexts(Component.translatable("quest.hover.compass.entity").append(compass));
       addButton(9, x + 231, y, "")
-              .setSize(14, 14)
+              .setSizes(14, 14)
               .setIsAnim(true)
               .setTexture(GuiBasic.ANIMATION_BUTTONS)
               .setUV(220, 96, 36, 36)
@@ -120,19 +120,19 @@ public class SubGuiNpcQuestTypeLocation
               .layerColor = task.colorCompass | 0xFF000000;
       // mini map point
       addCheckBox(5, x, y += 17, "quest.set.minimap.point", null, task.isSetPointOnMiniMap())
-              .setSize(205, 16)
+              .setSizes(205, 16)
               .setHoverTexts("quest.hover.set.minimap.point");
       // tp
       addButton(11, x + 207, y, "TP")
-              .setSize(20, 16)
+              .setSizes(20, 16)
               .setHoverTexts("hover.teleport");
       // set player pos
       addButton(10, x + 229, y, "S")
-              .setSize(16, 16)
+              .setSizes(16, 16)
               .setHoverTexts(Component.translatable("quest.hover.compass.set").append(compass));
       // exit
       addButton(66, x, guiTop + imageHeight - 25, "gui.back")
-              .setSize(98, 20)
+              .setSizes(98, 20)
               .setHoverTexts("hover.back");
    }
 
@@ -162,7 +162,7 @@ public class SubGuiNpcQuestTypeLocation
          } // TP
          case 10: {
             task.pos = player.blockPosition();
-            task.dimension = player.level().dimension().location();
+            task.dimension = player.level().dimension().identifier();
             init();
             break;
          } // set player pos

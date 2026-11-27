@@ -29,7 +29,7 @@ public class GuiNpcMobSpawnerAdd extends GuiNPCInterface implements IGuiData, IT
       imageWidth = 256;
       imageHeight = 216;
 
-      if (minecraft != null && minecraft.level != null) { toClone = EntityType.create(compoundIn, minecraft.level).orElse(null); }
+      if (minecraft != null && minecraft.level != null) { toClone = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compoundIn, minecraft.level)).orElse(null); }
       compound = compoundIn;
    }
 
@@ -48,7 +48,7 @@ public class GuiNpcMobSpawnerAdd extends GuiNPCInterface implements IGuiData, IT
       addButton(0, guiLeft + 4, guiTop + 70, "gui.save")
               .setSize(80, 20);
       addButton(66, guiLeft + 86, guiTop + 70, "gui.cancel")
-              .setSize(80, 20)
+              .setSizes(80, 20)
               .setHoverTexts("hover.back");
    }
 
@@ -77,7 +77,7 @@ public class GuiNpcMobSpawnerAdd extends GuiNPCInterface implements IGuiData, IT
    @Override
    public void setGuiData(CompoundTag compound) {
       if (compound.contains("NameExists")) {
-         if (compound.getBoolean("NameExists")) {
+         if (compound.getBooleanOr("NameExists", false)) {
             setScreen(new ConfirmScreen(this::accept, Component.empty(), Component.translatable("clone.overwrite")));
          }
          else { accept(true); }

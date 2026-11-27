@@ -1,5 +1,7 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import com.google.common.base.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -8,13 +10,12 @@ import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.*;
 import noppes.npcs.api.CustomNPCsException;
 import noppes.npcs.api.ICompatibilty;
@@ -111,8 +112,8 @@ public class Quest implements ICompatibilty, IQuest, Predicate<EntityNPCInterfac
    @DatabaseColumn(name = "extra_button_text", type = DatabaseColumn.Type.TEXT)
    public String extraButtonText = "";
    @DatabaseColumn(name = "icon", type = DatabaseColumn.Type.JSON)
-   public ResourceLocation icon = new ResourceLocation(CustomNpcs.MODID, "textures/quest/icon/q_0.png");
-   public ResourceLocation texture = null;
+   public Identifier icon = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/quest/icon/q_0.png");
+   public Identifier texture = null;
    @DatabaseColumn(name = "reward_type", type = DatabaseColumn.Type.ENUM)
    public EnumRewardType rewardType = EnumRewardType.RANDOM_ONE;
    @DatabaseColumn(name = "completer", type = DatabaseColumn.Type.VARCHAR)
@@ -121,26 +122,26 @@ public class Quest implements ICompatibilty, IQuest, Predicate<EntityNPCInterfac
    public Quest(QuestCategory categoryIn) { category = categoryIn; }
 
    public void load(CompoundTag compound) {
-      id = compound.getInt("Id");
+      id = compound.getIntOr("Id", 0);
       loadPartial(compound);
    }
 
    public void loadPartial(CompoundTag compound) {
-      version = compound.getInt("ModRev");
+      version = compound.getIntOr("ModRev", 0);
       VersionCompatibility.CheckAvailabilityCompatibility(this, compound);
-      title = compound.getString("Title");
-      logText = compound.getString("Text");
-      completeText = compound.getString("CompleteText");
-      command = compound.getString("QuestCommand");
-      nextQuestId = compound.getInt("NextQuestId");
-      rewardExp = compound.getInt("RewardExp");
+      title = compound.getStringOr("Title", "");
+      logText = compound.getStringOr("Text", "");
+      completeText = compound.getStringOr("CompleteText", "");
+      command = compound.getStringOr("QuestCommand", "");
+      nextQuestId = compound.getIntOr("NextQuestId", 0);
+      rewardExp = compound.getIntOr("RewardExp", 0);
 
       rewardItems.clear();
-      if (compound.contains("Rewards", 10)) {
-         ListTag tagList = compound.getCompound("Rewards").getList("NpcMiscInv", 10);
+      if (NBTTags.has(compound, "Rewards", 10)) {
+         ListTag tagList = compound.getCompoundOrEmpty("Rewards").getListOrEmpty("NpcMiscInv");
          for(int i = 0, j = 0; i < tagList.size(); ++i) {
             DropSet ds = new DropSet(this);
-            ds.setItem(0, ItemStack.of(tagList.getCompound(i)));
+            ds.setItem(0, noppes.npcs.util.Compat.loadStack(tagList.getCompoundOrEmpty(i)));
             ds.chance = 100.0d;
             ds.amount = new int[] { ds.item.getCount(), ds.item.getCount() };
             ds.pos = j++;
@@ -149,48 +150,48 @@ public class Quest implements ICompatibilty, IQuest, Predicate<EntityNPCInterfac
          }
       } // OLD
       else {
-         for (int i = 0; i < compound.getList("Rewards", 10).size(); i++) {
+         for (int i = 0; i < compound.getListOrEmpty("Rewards").size(); i++) {
             DropSet ds = new DropSet(this);
-            ds.load(compound.getList("Rewards", 10).getCompound(i));
+            ds.load(compound.getListOrEmpty("Rewards").getCompoundOrEmpty(i));
             ds.pos = i;
             rewardItems.put(i, ds);
          }
       } // NEW
-      completion = EnumQuestCompletion.values()[compound.getInt("QuestCompletion")];
-      repeat = EnumQuestRepeat.values()[compound.getInt("QuestRepeat")];
+      completion = EnumQuestCompletion.values()[compound.getIntOr("QuestCompletion", 0)];
+      repeat = EnumQuestRepeat.values()[compound.getIntOr("QuestRepeat", 0)];
       questInterface.load(compound, id);
-      factionOptions.load(compound.getCompound("QuestFactionPoints"));
-      mail.load(compound.getCompound("QuestMail"));
+      factionOptions.load(compound.getCompoundOrEmpty("QuestFactionPoints"));
+      mail.load(compound.getCompoundOrEmpty("QuestMail"));
 
       // New from Unofficial (BetaZavr)
-      rewardType = EnumRewardType.values()[compound.getInt("RewardType")];
-      rewardMoney = compound.getInt("RewardMoney");
-      rewardDonat = compound.getInt("RewardDonat");
-      nextQuestTitle = compound.getString("NextQuestTitle");
+      rewardType = EnumRewardType.values()[compound.getIntOr("RewardType", 0)];
+      rewardMoney = compound.getIntOr("RewardMoney", 0);
+      rewardDonat = compound.getIntOr("RewardDonat", 0);
+      nextQuestTitle = compound.getStringOr("NextQuestTitle", "");
       if (hasNewQuest()) { nextQuestTitle = getNextQuest().title; }
       else { nextQuestTitle = ""; }
-      if (compound.contains("QuestIcon", 8)) {
-         String loc = compound.getString("QuestIcon");
+      if (NBTTags.has(compound, "QuestIcon", 8)) {
+         String loc = compound.getStringOr("QuestIcon", "");
          if (loc.contains("quest icon")) { loc = loc.replace("quest icon", "quest/icon"); }
-         icon = new ResourceLocation(NoppesUtilServer.validLocation(loc));
+         icon = Identifier.parse(NoppesUtilServer.validLocation(loc));
       } else {
-         icon = new ResourceLocation(CustomNpcs.MODID, "textures/quest/icon/q_0.png");
+         icon = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/quest/icon/q_0.png");
       }
-      if (compound.contains("QuestTexture", 8)) {
-         texture = new ResourceLocation(NoppesUtilServer.validLocation(compound.getString("QuestTexture")));
+      if (NBTTags.has(compound, "QuestTexture", 8)) {
+         texture = Identifier.parse(NoppesUtilServer.validLocation(compound.getStringOr("QuestTexture", "")));
       } else { texture = null; }
-      extraButtonText = compound.getString("ExtraButtonText");
-      level = compound.getInt("QuestLevel");
-      cancelable = compound.getBoolean("Cancelable");
-      if (compound.contains("ShowProgressInChat", 1)) { showProgressInChat = compound.getBoolean("ShowProgressInChat"); }
-      if (compound.contains("ShowProgressInWindow", 1)) { showProgressInWindow = compound.getBoolean("ShowProgressInWindow"); }
-      if (compound.contains("ShowRewardText", 1)) { showRewardText = compound.getBoolean("ShowRewardText"); }
-      setExtraButton(compound.getInt("ExtraButton"));
-      rewardText = compound.getString("AddRewardText");
-      step = compound.getInt("Step") % 3;
+      extraButtonText = compound.getStringOr("ExtraButtonText", "");
+      level = compound.getIntOr("QuestLevel", 0);
+      cancelable = compound.getBooleanOr("Cancelable", false);
+      if (NBTTags.has(compound, "ShowProgressInChat", 1)) { showProgressInChat = compound.getBooleanOr("ShowProgressInChat", false); }
+      if (NBTTags.has(compound, "ShowProgressInWindow", 1)) { showProgressInWindow = compound.getBooleanOr("ShowProgressInWindow", false); }
+      if (NBTTags.has(compound, "ShowRewardText", 1)) { showRewardText = compound.getBooleanOr("ShowRewardText", false); }
+      setExtraButton(compound.getIntOr("ExtraButton", 0));
+      rewardText = compound.getStringOr("AddRewardText", "");
+      step = compound.getIntOr("Step", 0) % 3;
       if (step < 0) { step *= -1; }
-      forgetDialogues = compound.getIntArray("ForgetDialogues");
-      forgetQuests = compound.getIntArray("ForgetQuests");
+      forgetDialogues = compound.getIntArray("ForgetDialogues").orElse(new int[0]);
+      forgetQuests = compound.getIntArray("ForgetQuests").orElse(new int[0]);
       completer.load(compound);
    }
 
@@ -384,7 +385,6 @@ public class Quest implements ICompatibilty, IQuest, Predicate<EntityNPCInterfac
    @Override
    public boolean removeTask(IQuestObjective task) { return questInterface.removeTask((QuestObjective) task); }
 
-   @OnlyIn(Dist.DEDICATED_SERVER)
    @Override
    public void sendChangeToAll() { Packets.sendAll(new PacketSyncUpdate(id, 2, save(new CompoundTag()))); }
 
@@ -454,7 +454,7 @@ public class Quest implements ICompatibilty, IQuest, Predicate<EntityNPCInterfac
                boolean has = false;
                if (rewardType == EnumRewardType.ALL) {
                   for (TempDropData tdd : list) {
-                     if (ItemStack.isSameItemSameTags(ds.item, tdd.stack)) {
+                     if (ItemStack.isSameItemSameComponents(ds.item, tdd.stack)) {
                         tdd.add(ds);
                         has = true;
                         break;
@@ -575,11 +575,9 @@ public class Quest implements ICompatibilty, IQuest, Predicate<EntityNPCInterfac
             chance /= chances.size();
             chance = ValueUtil.correctDouble(chance, 0.0d, 100.0d);
             if (chance != 100.0d) {
-               CompoundTag compound = stack.getOrCreateTagElement("display");
-               ListTag tagList = compound.getList("Lore", 8);
-               tagList.add(StringTag.valueOf(Component.Serializer.toJson(
-                       Component.translatable("inv.dropChance").append(": " + (Math.round(chance * 10.0d) / 10.0d) + "%"))));
-               compound.put("Lore", tagList);
+               net.minecraft.world.item.component.ItemLore lore = stack.getOrDefault(net.minecraft.core.component.DataComponents.LORE, net.minecraft.world.item.component.ItemLore.EMPTY);
+               stack.set(net.minecraft.core.component.DataComponents.LORE, lore.withLineAdded(
+                       Component.translatable("inv.dropChance").append(": " + (Math.round(chance * 10.0d) / 10.0d) + "%")));
             }
          }
          return stack;
@@ -600,25 +598,25 @@ public class Quest implements ICompatibilty, IQuest, Predicate<EntityNPCInterfac
 
       public void load(CompoundTag compound) {
          clear();
-         if (compound.contains("CompleterPosDimension", Tag.TAG_STRING)) {
-            dimension = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(compound.getString("CompleterPosDimension")));
+         if (NBTTags.has(compound, "CompleterPosDimension", Tag.TAG_STRING)) {
+            dimension = ResourceKey.create(Registries.DIMENSION, Identifier.parse(compound.getStringOr("CompleterPosDimension", "")));
          }
-         if (compound.contains("CompleterPos", Tag.TAG_INT_ARRAY)) {
-            int[] pos = compound.getIntArray("CompleterPos");
+         if (NBTTags.has(compound, "CompleterPos", Tag.TAG_INT_ARRAY)) {
+            int[] pos = compound.getIntArray("CompleterPos").orElse(new int[0]);
             npcPos = new BlockPos(pos[0], pos[1], pos[2]);
          }
-         else if (compound.contains("CompleterPos", Tag.TAG_LONG)) { npcPos = BlockPos.of(compound.getLong("CompleterPos")); }
-         try { uuid = compound.getUUID("CompleterUUID"); } catch (Exception ignored) {}
-         if (compound.contains("CompleterIsStrict", Tag.TAG_BYTE)) { strict = compound.getBoolean("CompleterIsStrict"); }
-         if (compound.contains("CompleterNpc", Tag.TAG_COMPOUND)) { spawnData = compound.getCompound("CompleterNpc"); }
-         if (compound.contains("CompleterName", Tag.TAG_STRING)) { name = compound.getString("CompleterName"); }
-         if (name.isEmpty() && !spawnData.getString("Name").isEmpty()) { name = spawnData.getString("Name"); }
+         else if (NBTTags.has(compound, "CompleterPos", Tag.TAG_LONG)) { npcPos = BlockPos.of(compound.getLongOr("CompleterPos", 0L)); }
+         try { uuid = noppes.npcs.util.Compat.getUUID(compound, "CompleterUUID"); } catch (Exception ignored) {}
+         if (NBTTags.has(compound, "CompleterIsStrict", Tag.TAG_BYTE)) { strict = compound.getBooleanOr("CompleterIsStrict", false); }
+         if (NBTTags.has(compound, "CompleterNpc", Tag.TAG_COMPOUND)) { spawnData = compound.getCompoundOrEmpty("CompleterNpc"); }
+         if (NBTTags.has(compound, "CompleterName", Tag.TAG_STRING)) { name = compound.getStringOr("CompleterName", ""); }
+         if (name.isEmpty() && !spawnData.getStringOr("Name", "").isEmpty()) { name = spawnData.getStringOr("Name", ""); }
       }
 
       public CompoundTag save(CompoundTag compound) {
-         compound.putString("CompleterPosDimension", dimension.location().toString());
+         compound.putString("CompleterPosDimension", dimension.identifier().toString());
          compound.putLong("CompleterPos", npcPos.asLong());
-         compound.putUUID("CompleterUUID", uuid);
+         noppes.npcs.util.Compat.putUUID(compound, "CompleterUUID", uuid);
          compound.putString("CompleterName", name);
          compound.putBoolean("CompleterIsStrict", strict);
          compound.put("CompleterNpc", spawnData);
@@ -637,7 +635,7 @@ public class Quest implements ICompatibilty, IQuest, Predicate<EntityNPCInterfac
       public void reset(@Nullable EntityNPCInterface npcIn) {
          if (npcIn != null) {
             spawnData = npcIn.writeSpawnData();
-            spawnData.getCompound("Puppet").putBoolean("PuppetAnimate", false);
+            spawnData.getCompoundOrEmpty("Puppet").putBoolean("PuppetAnimate", false);
             dimension = npcIn.homeDimensionId;
             npcPos = npcIn.getOnPos();
             uuid = npcIn.getUUID();

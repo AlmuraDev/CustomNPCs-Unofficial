@@ -1,12 +1,13 @@
 package noppes.npcs.roles.companion;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.entity.EntityNPCInterface;
 
 public class CompanionFoodStats {
@@ -23,7 +24,7 @@ public class CompanionFoodStats {
    }
 
    public void onFoodEaten(FoodProperties food, ItemStack ignoredItemstack) {
-      addStats(food.getNutrition(), food.getSaturationModifier());
+      addStats(food.nutrition(), food.saturation());
    }
 
    public void onUpdate(EntityNPCInterface npc) {
@@ -34,7 +35,7 @@ public class CompanionFoodStats {
          if (foodSaturationLevel > 0.0F) { foodSaturationLevel = Math.max(foodSaturationLevel - 1.0F, 0.0F); }
          else if (enumdifficulty != Difficulty.PEACEFUL) { foodLevel = Math.max(foodLevel - 1, 0); }
       }
-      if (npc.level().getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION) && foodLevel >= 18 && npc.getHealth() > 0.0F && npc.getHealth() < npc.getMaxHealth()) {
+      if ((npc.level() instanceof net.minecraft.server.level.ServerLevel rl && rl.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.NATURAL_HEALTH_REGENERATION)) && foodLevel >= 18 && npc.getHealth() > 0.0F && npc.getHealth() < npc.getMaxHealth()) {
          ++foodTimer;
          if (foodTimer >= 80) {
             npc.heal(1.0F);
@@ -55,11 +56,11 @@ public class CompanionFoodStats {
    }
 
    public void load(CompoundTag compound) {
-      if (compound.contains("foodLevel", 99)) {
-         foodLevel = compound.getInt("foodLevel");
-         foodTimer = compound.getInt("foodTickTimer");
-         foodSaturationLevel = compound.getFloat("foodSaturationLevel");
-         foodExhaustionLevel = compound.getFloat("foodExhaustionLevel");
+      if (NBTTags.has(compound, "foodLevel", 99)) {
+         foodLevel = compound.getIntOr("foodLevel", 0);
+         foodTimer = compound.getIntOr("foodTickTimer", 0);
+         foodSaturationLevel = compound.getFloatOr("foodSaturationLevel", 0.0F);
+         foodExhaustionLevel = compound.getFloatOr("foodExhaustionLevel", 0.0F);
       }
    }
 
@@ -73,7 +74,6 @@ public class CompanionFoodStats {
    public int getFoodLevel() { return foodLevel; }
 
    @SuppressWarnings("unused")
-   @OnlyIn(Dist.CLIENT)
    public int getPrevFoodLevel() { return prevFoodLevel; }
 
    public boolean needFood() { return foodLevel < 20; }
@@ -82,11 +82,9 @@ public class CompanionFoodStats {
 
    public float getSaturationLevel() { return foodSaturationLevel; }
 
-   @OnlyIn(Dist.CLIENT)
    public void setFoodLevel(int foodLevelIn) { foodLevel = foodLevelIn; }
 
    @SuppressWarnings("unused")
-   @OnlyIn(Dist.CLIENT)
    public void setFoodSaturationLevel(float saturationLevel) { foodSaturationLevel = saturationLevel; }
 
 }

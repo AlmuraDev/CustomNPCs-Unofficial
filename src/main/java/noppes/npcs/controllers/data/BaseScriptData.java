@@ -4,8 +4,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.*;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.Event;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NBTTags;
 import noppes.npcs.api.block.IBlock;
@@ -92,9 +92,9 @@ public abstract class BaseScriptData implements IScriptHandler {
 
     public void load(CompoundTag compound) {
         clear();
-        scripts.addAll(NBTTags.getScript(compound.getList("Scripts", 10), this));
-        scriptLanguage = compound.getString("ScriptLanguage");
-        enabled = compound.getBoolean("ScriptEnabled");
+        scripts.addAll(NBTTags.getScript(compound.getListOrEmpty("Scripts"), this));
+        scriptLanguage = compound.getStringOr("ScriptLanguage", "");
+        enabled = compound.getBooleanOr("ScriptEnabled", false);
     }
 
     public CompoundTag save(CompoundTag compound) {
@@ -138,7 +138,7 @@ public abstract class BaseScriptData implements IScriptHandler {
                     .append(Component.literal(iEntity.getUUID()).withStyle(ChatFormatting.GRAY))
                     .append(Component.literal("\" in ").withStyle(ChatFormatting.DARK_GRAY));
 
-            dimID = iEntity.getWorld().getMCLevel() == null ? "overworld" : iEntity.getWorld().getMCLevel().dimensionTypeId().location().toString();
+            dimID = iEntity.getWorld().getMCLevel() == null ? "overworld" : noppes.npcs.util.Compat.dimensionTypeId(iEntity.getWorld().getMCLevel()).identifier().toString();
             x = Math.round(iEntity.getPos().getX() * 100.0d) / 100.0d;
             y = Math.round(iEntity.getPos().getY() * 100.0d) / 100.0d;
             z = Math.round(iEntity.getPos().getZ() * 100.0d) / 100.0d;
@@ -147,7 +147,7 @@ public abstract class BaseScriptData implements IScriptHandler {
         if (pos.isEmpty() && event instanceof BlockEvent && ((BlockEvent) event).block != null) { iBlock = ((BlockEvent) event).block; }
         if (iBlock != null) {
             message.append(Component.literal("Block in ").withStyle(ChatFormatting.GRAY));
-            dimID = iBlock.getWorld().getMCLevel() == null ? "overworld" : iBlock.getWorld().getMCLevel().dimensionTypeId().location().toString();
+            dimID = iBlock.getWorld().getMCLevel() == null ? "overworld" : noppes.npcs.util.Compat.dimensionTypeId(iBlock.getWorld().getMCLevel()).identifier().toString();
             x = Math.floor(iBlock.getPos().getX());
             y = Math.floor(iBlock.getPos().getY());
             z = Math.floor(iBlock.getPos().getZ());
@@ -158,8 +158,8 @@ public abstract class BaseScriptData implements IScriptHandler {
             MutableComponent posClick = Component.literal(pos);
             posClick.setStyle(posClick.getStyle().withColor(ChatFormatting.BLUE)
                     .withUnderlined(true)
-                    .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/noppes world tp @p " + dimID + " " + x + " " + (y + tpY) + " "+z))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("script.hover.error.pos.tp"))));
+                    .withClickEvent(new ClickEvent.RunCommand( "/noppes world tp @p " + dimID + " " + x + " " + (y + tpY) + " "+z))
+                    .withHoverEvent(new HoverEvent.ShowText( Component.translatable("script.hover.error.pos.tp"))));
             message.append(posClick);
         }
         return message.append(Component.literal("; Side: " + (Util.instance.getSide() == Dist.DEDICATED_SERVER ? "Server" : "Client")).withStyle(ChatFormatting.DARK_GRAY));

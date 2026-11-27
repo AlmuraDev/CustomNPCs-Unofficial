@@ -13,12 +13,12 @@ public class ScreenMixin {
 
    @Inject(
       at = {@At("TAIL")},
-      method = {"init*"}
+      method = {"init(II)V"}
    )
-   private void renderToBuffer(Minecraft mc, int width, int height, CallbackInfo callbackInfo) {
+   private void renderToBuffer(int width, int height, CallbackInfo callbackInfo) {
       if ((Object) this instanceof GuiCustom gui) {
          if (gui.subgui != null) {
-            gui.subgui.init(mc, width, height);
+            gui.subgui.init(width, height);
          }
       }
    }

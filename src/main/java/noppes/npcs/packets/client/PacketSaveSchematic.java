@@ -2,8 +2,7 @@ package noppes.npcs.packets.client;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.controllers.SchematicController;
 import noppes.npcs.schematics.Schematic;
@@ -24,7 +23,6 @@ public class PacketSaveSchematic extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         Schematic schema = new Schematic("");

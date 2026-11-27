@@ -21,14 +21,14 @@ import javax.annotation.Nonnull;
 
 public class BlockCopy extends BlockInterface {
 
-   public BlockCopy() { super(Properties.copy(Blocks.BARRIER).sound(SoundType.STONE)); }
+   public BlockCopy() { super(noppes.npcs.util.Reg.blockPropsFrom(Blocks.BARRIER).sound(SoundType.STONE)); }
 
    @Override
    @SuppressWarnings("deprecation")
-   public @Nonnull InteractionResult use(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Player playerIn,
-                                         @Nonnull InteractionHand hand, @Nonnull BlockHitResult ray) {
-      if (!level.isClientSide && playerIn instanceof ServerPlayer player) {
-         if (player.getInventory().getSelected().getItem() == CustomItems.wand) {
+   protected @Nonnull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player playerIn, BlockHitResult ray) {
+      InteractionHand hand = InteractionHand.MAIN_HAND;
+      if (!level.isClientSide() && playerIn instanceof ServerPlayer player) {
+         if (player.getInventory().getSelectedItem().getItem() == CustomItems.wand) {
             SPacketGuiOpen.sendOpenGui(player, EnumGuiType.CopyBlock, null, pos);
          }
          return InteractionResult.SUCCESS;
@@ -38,7 +38,7 @@ public class BlockCopy extends BlockInterface {
 
    @Override
    public BlockState getStateForPlacement(BlockPlaceContext context) {
-      if (!context.getLevel().isClientSide && context.getPlayer() instanceof ServerPlayer player) {
+      if (!context.getLevel().isClientSide() && context.getPlayer() instanceof ServerPlayer player) {
          SPacketGuiOpen.sendOpenGui(player, EnumGuiType.CopyBlock, null, context.getClickedPos());
       }
       return defaultBlockState();

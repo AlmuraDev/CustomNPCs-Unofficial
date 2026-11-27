@@ -1,12 +1,12 @@
 package noppes.npcs.client.gui.player.companion;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -51,7 +51,7 @@ public class GuiNpcCompanionStats extends GuiNPCInterface implements IGuiData {
       }
    }
 
-   public static final ResourceLocation GUI_ICONS_LOCATION = new ResourceLocation("minecraft", "textures/gui/icons.png");
+   public static final Identifier GUI_ICONS_LOCATION = Identifier.fromNamespaceAndPath("minecraft", "textures/gui/icons.png");
    protected final RoleCompanion role;
    protected boolean isEating = false;
 
@@ -98,7 +98,7 @@ public class GuiNpcCompanionStats extends GuiNPCInterface implements IGuiData {
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       if (isEating && !role.isEating()) { Packets.sendServer(new SPacketNpcRoleGet()); }
       isEating = role.isEating();
@@ -106,18 +106,29 @@ public class GuiNpcCompanionStats extends GuiNPCInterface implements IGuiData {
       drawHealth(graphics, guiTop + 88);
    }
 
-   private void drawHealth(GuiGraphics graphics, int y) {
-      RenderSystem.setShader(GameRenderer::getPositionTexShader);
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-      RenderSystem.setShaderTexture(0, GUI_ICONS_LOCATION);
+   /** 26.3 split 1.20's icons.png into HUD sprites: one 9x9 icon. */
+   public static void icon(GuiGraphicsExtractor graphics, String sprite, int x, int y) {
+      graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace(sprite), x, y, 9, 9);
+   }
+
+   /** The left (even i) or right (odd i) half of a 9x9 HUD icon, as 1.20 drew health and food in half steps. */
+   public static void halfIcon(GuiGraphicsExtractor graphics, String sprite, int x, int y, int i) {
+      graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace(sprite),
+              9, 9, i % 2 * 5, 0, x, y, i % 2 == 1 ? 4 : 5, 9);
+   }
+
+   private void drawHealth(GuiGraphicsExtractor graphics, int y) {
+      // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+      noppes.npcs.client.util.GuiDraw.bindTexture( GUI_ICONS_LOCATION);
       int max = role.getTotalArmorValue();
       int k;
       if (role.talents.containsKey(EnumCompanionTalent.ARMOR) || max > 0) {
          for(k = 0; k < 10; ++k) {
             int x = guiLeft + 66 + k * 10;
-            if (k * 2 + 1 < max) { graphics.blit(GUI_ICONS_LOCATION, x, y, 34, 9, 9, 9); }
-            if (k * 2 + 1 == max) { graphics.blit(GUI_ICONS_LOCATION, x, y, 25, 9, 9, 9); }
-            if (k * 2 + 1 > max) { graphics.blit(GUI_ICONS_LOCATION, x, y, 16, 9, 9, 9); }
+            if (k * 2 + 1 < max) { icon(graphics, "hud/armor_full", x, y); }
+            if (k * 2 + 1 == max) { icon(graphics, "hud/armor_half", x, y); }
+            if (k * 2 + 1 > max) { icon(graphics, "hud/armor_empty", x, y); }
          }
          y += 10;
       }
@@ -134,9 +145,9 @@ public class GuiNpcCompanionStats extends GuiNPCInterface implements IGuiData {
       for(i = 0; i < max; ++i) {
          x = guiLeft + 66 + i % 20 * 5;
          int offset = i / 20 * 10;
-         graphics.blit(GUI_ICONS_LOCATION, x, y + offset, 52 + i % 2 * 5, 9, i % 2 == 1 ? 4 : 5, 9);
+         halfIcon(graphics, "hud/heart/container", x, y + offset, i);
          if (k > i) {
-            graphics.blit(GUI_ICONS_LOCATION, x, y + offset, 52 + i % 2 * 5, 0, i % 2 == 1 ? 4 : 5, 9);
+            halfIcon(graphics, "hud/heart/full", x, y + offset, i);
          }
       }
       k = role.foodstats.getFoodLevel();
@@ -146,9 +157,9 @@ public class GuiNpcCompanionStats extends GuiNPCInterface implements IGuiData {
       }
       for(i = 0; i < 20; ++i) {
          x = guiLeft + 66 + i % 20 * 5;
-         graphics.blit(GUI_ICONS_LOCATION, x, y, 16 + i % 2 * 5, 27, i % 2 == 1 ? 4 : 5, 9);
+         halfIcon(graphics, "hud/food_empty", x, y, i);
          if (k > i) {
-            graphics.blit(GUI_ICONS_LOCATION, x, y, 52 + i % 2 * 5, 27, i % 2 == 1 ? 4 : 5, 9);
+            halfIcon(graphics, "hud/food_full", x, y, i);
          }
       }
    }

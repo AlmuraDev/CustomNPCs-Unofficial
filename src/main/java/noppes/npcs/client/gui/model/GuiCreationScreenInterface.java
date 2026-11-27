@@ -1,7 +1,7 @@
 package noppes.npcs.client.gui.model;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
@@ -54,35 +54,35 @@ public abstract class GuiCreationScreenInterface extends GuiNPCInterface impleme
       entity = playerdata.getEntity(npc);
       add(new GuiButtonNop(this, 1, "gui.entity", guiLeft + 62, guiTop,
               button -> openGui(new GuiCreationEntities(npc)))
-              .setSize(60, 20));
+              .setSizes(60, 20));
       if (entity == null) {
          add(new GuiButtonNop(this, 2, "gui.parts", guiLeft, guiTop + 23,
                  button -> {
                     if (npc instanceof EntityCustomNpc customNpc) { openGui(new GuiCreationParts(customNpc)); }
                     // save(); Packets.sendServer(new SPacketOpenParts());
-                 }).setSize(60, 20));
+                 }).setSizes(60, 20));
       }
       else if (!(entity instanceof EntityNPCInterface)) {
          GuiCreationExtra gui = new GuiCreationExtra(npc);
          gui.playerdata = playerdata;
          if (!gui.getData(entity).isEmpty()) {
             add(new GuiButtonNop(this, 2, "gui.scale", guiLeft, guiTop + 23,
-                    button -> openGui(new GuiCreationExtra(npc))).setSize(60, 20));
+                    button -> openGui(new GuiCreationExtra(npc))).setSizes(60, 20));
          }
          else if (active == 2) {
-            minecraft.setScreen(new GuiCreationEntities(npc));
+            minecraft.gui.setScreen(new GuiCreationEntities(npc));
             return;
          }
       }
       if (entity == null) {
          add(new GuiButtonNop(this, 3, "gui.scale", guiLeft + 62, guiTop + 23,
-                 button -> openGui(new GuiCreationScale(npc))).setSize(60, 20));
+                 button -> openGui(new GuiCreationScale(npc))).setSizes(60, 20));
       }
       if (hasSaving) {
          add(new GuiButtonNop(this, 4, "gui.save", guiLeft, guiTop + imageHeight - 24,
-                 button -> setSubGui(new GuiPresetSave(playerdata))).setSize(60, 20));
+                 button -> setSubGui(new GuiPresetSave(playerdata))).setSizes(60, 20));
          add(new GuiButtonNop(this, 5, "gui.load", guiLeft + 62, guiTop + imageHeight - 24,
-                 button -> openGui(new GuiCreationLoad(npc))).setSize(60, 20));
+                 button -> openGui(new GuiCreationLoad(npc))).setSizes(60, 20));
       }
       if (getButton(active) == null) { openGui(new GuiCreationEntities(npc)); }
       else {
@@ -90,9 +90,9 @@ public abstract class GuiCreationScreenInterface extends GuiNPCInterface impleme
          add(new GuiButtonNop(this, 66, "X", guiLeft + imageWidth - 20, guiTop, button -> {
             save();
             NoppesUtil.openGUI(player, new GuiNpcDisplay(npc));
-         }).setSize(20, 20));
+         }).setSizes(20, 20));
          addLabel(0, guiLeft + 120, guiTop + imageHeight - 10, Message)
-                 .setSize(imageWidth - 120, 20)
+                 .setSizes(imageWidth - 120, 20)
                  .setColor(CustomNpcs.MainColor.getRGB());
          addSlider(500, guiLeft + xOffset + 142, guiTop + 210, rotation)
                  .setSize(120, 20);
@@ -108,7 +108,7 @@ public abstract class GuiCreationScreenInterface extends GuiNPCInterface impleme
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       if (!hasSubGui() || getSubGui() instanceof SubGuiColorSelector) {
          entity = playerdata.getEntity(npc);
@@ -131,7 +131,7 @@ public abstract class GuiCreationScreenInterface extends GuiNPCInterface impleme
    }
 
    public void openGui(Screen gui) {
-      if (minecraft != null) { minecraft.setScreen(gui); }
+      if (minecraft != null) { minecraft.gui.setScreen(gui); }
    }
 
    @Override

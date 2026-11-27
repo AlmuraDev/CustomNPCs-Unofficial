@@ -18,7 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,16 +38,14 @@ import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.player.PlayerContainerEvent;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.PlayMessages;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import noppes.npcs.api.ICustomElement;
 import noppes.npcs.api.constants.RoleType;
 import noppes.npcs.api.handler.data.IQuestObjective;
@@ -62,8 +60,6 @@ import noppes.npcs.entity.EntityDialogNpc;
 import noppes.npcs.entity.EntityNPCInterface;
 import noppes.npcs.entity.EntityProjectile;
 import noppes.npcs.items.custom.*;
-import noppes.npcs.mixin.minecraftforge.network.MixinNetworkConstants;
-import noppes.npcs.mixin.network.IMixinOpenContainer;
 import noppes.npcs.packets.Packets;
 import noppes.npcs.packets.client.*;
 import noppes.npcs.packets.server.SPacketGuiOpen;
@@ -86,12 +82,12 @@ public class NoppesUtilServer {
    public static EntityNPCInterface getEditingNpc(Player player) { return PlayerData.get(player).editingNpc; }
 
    public static void setEditingQuest(@Nonnull Player player, @Nonnull Quest quest) {
-      if (player.level().isClientSide) { editingQuestsClient.put(player.getUUID(), quest); }
+      if (player.level().isClientSide()) { editingQuestsClient.put(player.getUUID(), quest); }
       else { editingQuests.put(player.getUUID(), quest); }
    }
 
    public static Quest getEditingQuest(@Nonnull Player player) {
-      return player.level().isClientSide ? editingQuestsClient.get(player.getUUID()) : editingQuests.get(player.getUUID());
+      return player.level().isClientSide() ? editingQuestsClient.get(player.getUUID()) : editingQuests.get(player.getUUID());
    }
 
    public static void openDialog(Player player, EntityNPCInterface npc, Dialog dia) {
@@ -111,7 +107,7 @@ public class NoppesUtilServer {
       dia.factionOptions.addPoints(player);
       if (dialog.hasQuest()) { PlayerQuestController.addActiveQuest(dialog.getQuest(), player, false); }
       if (!dialog.command.isEmpty()) { runCommand(npc, npc.getName().getString(), dialog.command, player); }
-      if (dialog.mail.isValid()) { PlayerDataController.instance.addPlayerMessage(player.getServer(), player.getName().getString(), dialog.mail); }
+      if (dialog.mail.isValid()) { PlayerDataController.instance.addPlayerMessage(noppes.npcs.util.Compat.getServer(player), player.getName().getString(), dialog.mail); }
       // Change from Unofficial (BetaZavr)
       PlayerDialogData data = playerdata.dialogData;
       if (!data.has(dialog.id) && dialog.id >= 0) {
@@ -131,11 +127,11 @@ public class NoppesUtilServer {
    }
 
    public static String runCommand(Entity executer, String name, String command, Player player) {
-      return runCommand(executer.getCommandSenderWorld(), executer.blockPosition(), name, command, player, executer);
+      return runCommand(executer.level(), executer.blockPosition(), name, command, player, executer);
    }
 
    public static String runCommand(final Level level, BlockPos pos, String name, String command, Player player, Entity executer) {
-      if (!Objects.requireNonNull(level.getServer()).isCommandBlockEnabled()) {
+      if (!(level instanceof ServerLevel commandLevel) || !commandLevel.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.COMMAND_BLOCKS_WORK)) {
          CommonUtil.NotifyOPs("Cant run commands if CommandBlocks are disabled");
          LogWriter.warn("Cant run commands if CommandBlocks are disabled");
          return "Cant run commands if CommandBlocks are disabled";
@@ -144,15 +140,18 @@ public class NoppesUtilServer {
       command = command.replace("@npc", name);
       MutableComponent output = Component.empty();
       CommandSource iCommandSender = getCommandSource(level, output);
-      int permLvl = CustomNpcs.NpcUseOpCommands ? 4 : 2;
+      net.minecraft.server.permissions.PermissionSet permissions = CustomNpcs.NpcUseOpCommands
+              ? net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER : net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER;
       Vec3 point = new Vec3((double)pos.getX() + 0.5D, (double)pos.getY() + 0.5D, (double)pos.getZ() + 0.5D);
-      CommandSourceStack commandSource = new CommandSourceStack(iCommandSender, point, Vec2.ZERO, (ServerLevel)level, permLvl, "@CustomNPCs-" + name, Component.literal("@CustomNPCs-" + name), level.getServer(), executer) {
+      CommandSourceStack commandSource = new CommandSourceStack(iCommandSender, point, Vec2.ZERO, commandLevel, permissions,
+              Component.literal("@CustomNPCs-" + name), level.getServer()) {
          @Override
          public void sendFailure(@Nonnull Component text) {
             super.sendFailure(text);
             CommonUtil.NotifyOPs(text, false);
          }
       };
+      if (executer != null) { commandSource = commandSource.withEntity(executer); }
       Commands iCommandManager = level.getServer().getCommands();
       iCommandManager.performPrefixedCommand(commandSource, command);
       return output.getString().isEmpty() ? null : output.getString();
@@ -165,7 +164,7 @@ public class NoppesUtilServer {
 
             public void sendSystemMessage(@Nonnull Component component) { output.append(component); }
 
-            public boolean shouldInformAdmins() { return level.getGameRules().getBoolean(GameRules.RULE_COMMANDBLOCKOUTPUT); }
+            public boolean shouldInformAdmins() { return level instanceof ServerLevel sl && sl.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.COMMAND_BLOCK_OUTPUT); }
 
          };
       }
@@ -176,7 +175,7 @@ public class NoppesUtilServer {
 
             public boolean acceptsSuccess() { return true; }
 
-            public boolean shouldInformAdmins() { return level.getGameRules().getBoolean(GameRules.RULE_COMMANDBLOCKOUTPUT); }
+            public boolean shouldInformAdmins() { return level instanceof ServerLevel sl && sl.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.COMMAND_BLOCK_OUTPUT); }
 
             public boolean acceptsFailure() { return true; }
 
@@ -221,7 +220,8 @@ public class NoppesUtilServer {
       if (!gui.hasContainer) { return; }
       final MenuType<?> type = getType(gui);
       try {
-         final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+         final net.minecraft.network.RegistryFriendlyByteBuf buffer = new net.minecraft.network.RegistryFriendlyByteBuf(Unpooled.buffer(),
+                 player.registryAccess(), net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
          extraDataWriter.accept(buffer);
          openScreen(player, new MenuProvider() {
             @Nullable
@@ -239,29 +239,10 @@ public class NoppesUtilServer {
       catch (Exception e) { LogWriter.error(e); }
    }
 
+   /** Opens a menu with extra data for the client's menu factory (NeoForge's openMenu does what 1.20 did by hand). */
    public static void openScreen(ServerPlayer player, MenuProvider containerSupplier, Consumer<FriendlyByteBuf> extraDataWriter) {
-      if (!player.level().isClientSide) {
-         player.doCloseContainer();
-         player.nextContainerCounter();
-         int openContainerId = player.containerCounter;
-         FriendlyByteBuf extraData = new FriendlyByteBuf(Unpooled.buffer());
-         extraDataWriter.accept(extraData);
-         extraData.readerIndex(0);
-         FriendlyByteBuf output = new FriendlyByteBuf(Unpooled.buffer());
-         output.writeVarInt(extraData.readableBytes());
-         output.writeBytes(extraData);
-         if (output.readableBytes() < 1) {
-            throw new IllegalArgumentException("Invalid PacketBuffer for openGui, found " + output.readableBytes() + " bytes");
-         }
-         AbstractContainerMenu c = containerSupplier.createMenu(openContainerId, player.getInventory(), player);
-         if (c != null) {
-            MenuType<?> type = c.getType();
-            PlayMessages.OpenContainer msg = IMixinOpenContainer.OpenContainer(type, openContainerId, containerSupplier.getDisplayName(), output);
-            MixinNetworkConstants.getPlayChannel().sendTo(msg, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
-            player.containerMenu = c;
-            player.initMenu(player.containerMenu);
-            MinecraftForge.EVENT_BUS.post(new PlayerContainerEvent.Open(player, c));
-         }
+      if (!player.level().isClientSide()) {
+         player.openMenu(containerSupplier, extraDataWriter::accept);
       }
    }
 
@@ -338,12 +319,12 @@ public class NoppesUtilServer {
    }
 
    public static void givePlayerItem(Entity entity, Player player, ItemStack item) {
-      if (!entity.level().isClientSide && item != null && !item.isEmpty()) {
+      if (!entity.level().isClientSide() && item != null && !item.isEmpty()) {
          item = item.copy();
          float f = 0.7F;
-         double d = (double)(entity.level().random.nextFloat() * f) + (double)(1.0F - f);
-         double d1 = (double)(entity.level().random.nextFloat() * f) + (double)(1.0F - f);
-         double d2 = (double)(entity.level().random.nextFloat() * f) + (double)(1.0F - f);
+         double d = (double)(entity.level().getRandom().nextFloat() * f) + (double)(1.0F - f);
+         double d1 = (double)(entity.level().getRandom().nextFloat() * f) + (double)(1.0F - f);
+         double d2 = (double)(entity.level().getRandom().nextFloat() * f) + (double)(1.0F - f);
          ItemEntity entityItem = new ItemEntity(entity.level(), entity.getX() + d, entity.getY() + d1, entity.getZ() + d2, item);
          entityItem.setPickUpDelay(2);
          entity.level().addFreshEntity(entityItem);
@@ -578,6 +559,7 @@ public class NoppesUtilServer {
                LogWriter.debug("Create Default Item Model for \"" + name + "\" item. File: " + entry.getKey().getName());
             }
          }
+         writeItemDefinitions();
       }
    }
 
@@ -722,19 +704,19 @@ public class NoppesUtilServer {
                default: {
                   if (!blockstate.exists() || !blockModel.exists() || !itemFile.exists()) {
                      if (customblock instanceof CustomBlock block && block.hasProperty()) {
-                        CompoundTag data = customblock.getCustomNbt().getMCNBT().getCompound("Property");
+                        CompoundTag data = customblock.getCustomNbt().getMCNBT().getCompoundOrEmpty("Property");
                         String state = getDataFile("jpr.dat", fileName, name);
                         StringBuilder variants = new StringBuilder();
                         if (block.BO != null) {
-                           variants.append("    \"").append(data.getString("Name")).append("=true\": { \"model\": \"").append(CustomNpcs.MODID).append(":block/").append(fileName).append("_true\" },").append((char) 10);
-                           variants.append("    \"").append(data.getString("Name")).append("=false\": { \"model\": \"").append(CustomNpcs.MODID).append(":block/").append(fileName).append("_false\" }");
+                           variants.append("    \"").append(data.getStringOr("Name", "")).append("=true\": { \"model\": \"").append(CustomNpcs.MODID).append(":block/").append(fileName).append("_true\" },").append((char) 10);
+                           variants.append("    \"").append(data.getStringOr("Name", "")).append("=false\": { \"model\": \"").append(CustomNpcs.MODID).append(":block/").append(fileName).append("_false\" }");
                            stateDatas.put(blockstate, state.replace("{type}", "Boolean").replace("{variants}", variants.toString()));
                            modelDatas.put(blockModel, getDataFile("bm.dat", fileName, name));
                         } // boolean
                         else if (block.INT != null) {
-                           for (int i = data.getInt("Min"); i <= data.getInt("Max"); i++) {
-                              variants.append("    \"").append(data.getString("Name")).append("=").append(i).append("\": { \"model\": \"").append(CustomNpcs.MODID).append(":block/").append(fileName).append("_").append(i).append("\" }");
-                              if (i < data.getInt("Max") - 1) { variants.append(",").append((char) 10); }
+                           for (int i = data.getIntOr("Min", 0); i <= data.getIntOr("Max", 0); i++) {
+                              variants.append("    \"").append(data.getStringOr("Name", "")).append("=").append(i).append("\": { \"model\": \"").append(CustomNpcs.MODID).append(":block/").append(fileName).append("_").append(i).append("\" }");
+                              if (i < data.getIntOr("Max", 0) - 1) { variants.append(",").append((char) 10); }
                            }
                            stateDatas.put(blockstate, state.replace("{type}", "Integer").replace("{variants}", variants.toString()));
                            modelDatas.put(blockModel, getDataFile("bm.dat", fileName, name));
@@ -743,7 +725,7 @@ public class NoppesUtilServer {
                            int i = 0;
                            for (Direction ef : Direction.values()) {
                               if (ef == Direction.DOWN || ef == Direction.UP) { continue; }
-                              variants.append("    \"").append(data.getString("Name")).append("=").append(ef.getName()).append("\": { \"model\": \"").append(CustomNpcs.MODID).append(":block/").append(fileName).append("\"");
+                              variants.append("    \"").append(data.getStringOr("Name", "")).append("=").append(ef.getName()).append("\": { \"model\": \"").append(CustomNpcs.MODID).append(":block/").append(fileName).append("\"");
                               if (ef == Direction.SOUTH) { variants.append(", \"y\": 180"); }
                               else if (ef == Direction.WEST) { variants.append(", \"y\": 270"); }
                               else if (ef == Direction.EAST) { variants.append(", \"y\": 90"); }
@@ -774,6 +756,72 @@ public class NoppesUtilServer {
             if (Util.instance.saveFile(entry.getKey(), entry.getValue())) {
                LogWriter.debug("Create Default Block Model for \"" + entry.getKey().getName() + "\" variant");
             }
+         }
+         if (customblock instanceof noppes.npcs.blocks.custom.CustomBlockPortal) {
+            // portal items draw the portal's sky (1.20 BlockCustomPortalItemRenderer)
+            writeItemDefinition("custom_" + name.toLowerCase(), "{ \"model\": { \"type\": \"minecraft:special\", \"base\": \"" + CustomNpcs.MODID
+                    + ":item/custom_" + name.toLowerCase() + "\", \"model\": { \"type\": \"" + CustomNpcs.MODID + ":legacy_item\", \"kind\": \"portal\" } } }");
+         }
+         else if (customblock instanceof CustomChest chest && chest.isChest) {
+            // chest items draw the vanilla chest model with the chest's textures/entity/chest/<name>.png
+            writeItemDefinition("custom_" + name.toLowerCase(), "{ \"model\": { \"type\": \"minecraft:special\", \"base\": \"" + CustomNpcs.MODID
+                    + ":item/custom_" + name.toLowerCase() + "\", \"model\": { \"type\": \"minecraft:chest\", \"texture\": \"" + CustomNpcs.MODID
+                    + ":" + name.toLowerCase() + "\" } } }");
+         }
+         writeItemDefinitions();
+      }
+   }
+
+   /** Writes an item definition (assets/<mod>/items/<name>.json) unless one exists. */
+   private static void writeItemDefinition(String name, String json) {
+      File file = new File(CustomNpcs.Dir, "assets/" + CustomNpcs.MODID + "/items/" + name + ".json");
+      if (file.exists()) { return; }
+      File dir = file.getParentFile();
+      if ((dir.exists() || dir.mkdirs()) && Util.instance.saveFile(file, json)) {
+         LogWriter.debug("Create item definition: " + file.getName());
+      }
+   }
+
+   private static String modelRef(String model) {
+      return "{ \"type\": \"minecraft:model\", \"model\": \"" + CustomNpcs.MODID + ":item/" + model + "\" }";
+   }
+
+   /**
+    * 26.3 items need an item definition naming their model; 1.20 item models picked bow pulls, shield blocking and
+    * rod casts with overrides, which 26.3 does in the definition. One is written for every custom item model.
+    */
+   public static void writeItemDefinitions() {
+      File modelsDir = new File(CustomNpcs.Dir, "assets/" + CustomNpcs.MODID + "/models/item");
+      File[] files = modelsDir.listFiles((d, n) -> n.startsWith("custom_") && n.endsWith(".json"));
+      if (files == null) { return; }
+      java.util.Set<String> names = new java.util.HashSet<>();
+      for (File f : files) { names.add(f.getName().substring(0, f.getName().length() - 5)); }
+      for (String n : names) {
+         if (n.matches(".*_pulling_\\d+") || n.endsWith("_blocking") || n.endsWith("_cast") || n.endsWith("_trim")) { continue; }
+         String model;
+         if (names.contains(n + "_pulling_0")) {
+            model = "{ \"type\": \"minecraft:condition\", \"property\": \"minecraft:using_item\", \"on_false\": " + modelRef(n)
+                    + ", \"on_true\": { \"type\": \"minecraft:range_dispatch\", \"property\": \"minecraft:use_duration\", \"scale\": 0.05, \"fallback\": "
+                    + modelRef(n + "_pulling_0") + ", \"entries\": [ { \"threshold\": 0.65, \"model\": "
+                    + modelRef(n + (names.contains(n + "_pulling_1") ? "_pulling_1" : "_pulling_0")) + " }, { \"threshold\": 0.9, \"model\": "
+                    + modelRef(n + (names.contains(n + "_pulling_2") ? "_pulling_2" : "_pulling_0")) + " } ] } }";
+         }
+         else if (names.contains(n + "_blocking")) {
+            model = "{ \"type\": \"minecraft:condition\", \"property\": \"minecraft:using_item\", \"on_false\": " + modelRef(n) + ", \"on_true\": " + modelRef(n + "_blocking") + " }";
+         }
+         else if (names.contains(n + "_cast")) {
+            model = "{ \"type\": \"minecraft:condition\", \"property\": \"minecraft:fishing_rod/cast\", \"on_false\": " + modelRef(n) + ", \"on_true\": " + modelRef(n + "_cast") + " }";
+         }
+         else { model = modelRef(n); }
+         writeItemDefinition(n, "{ \"model\": " + model + " }");
+      }
+      // fluid cauldrons have a block-item but no item model of their own: show the vanilla cauldron
+      File[] states = new File(CustomNpcs.Dir, "assets/" + CustomNpcs.MODID + "/blockstates")
+              .listFiles((d, n) -> n.startsWith("custom_") && n.endsWith("_cauldron.json"));
+      if (states != null) {
+         for (File f : states) {
+            String n = f.getName().substring(0, f.getName().length() - 5);
+            writeItemDefinition(n, "{ \"model\": { \"type\": \"minecraft:model\", \"model\": \"minecraft:item/cauldron\" } }");
          }
       }
    }
@@ -818,7 +866,7 @@ public class NoppesUtilServer {
       StringBuilder valid = new StringBuilder();
       boolean isChange = false;
       for (char ch : path.toCharArray()) {
-         if (ResourceLocation.validNamespaceChar(ch)) { valid.append(ch); }
+         if (Identifier.validNamespaceChar(ch)) { valid.append(ch); }
          else {
             if (Character.isUpperCase(ch)) {
                char lowerCh = Character.toLowerCase(ch);
@@ -841,7 +889,7 @@ public class NoppesUtilServer {
       StringBuilder valid = new StringBuilder();
       boolean isChange = false;
       for (char ch : path.toCharArray()) {
-         if (ResourceLocation.validPathChar(ch)) { valid.append(ch); }
+         if (Identifier.validPathChar(ch)) { valid.append(ch); }
          else {
             if (Character.isUpperCase(ch)) {
                char lowerCh = Character.toLowerCase(ch);

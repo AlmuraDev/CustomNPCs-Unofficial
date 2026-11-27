@@ -4,12 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import noppes.npcs.CustomNpcs;
@@ -74,7 +75,7 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
    public GuiTextFieldNop(@Nullable IGuiInterface parent, int idIn, int x, int y, int width, int height, Object value) {
       super(Minecraft.getInstance().font, x, y, width, height, value == null ? Component.empty() :
               value instanceof Component component ? component :
-                      value instanceof ResourceKey<?> resKey ? Component.literal(resKey.location().toString()) :
+                      value instanceof ResourceKey<?> resKey ? Component.literal(resKey.identifier().toString()) :
                       Component.literal(value.toString()));
       setMaxLength(500);
       Component mes = getMessage();
@@ -125,8 +126,10 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       return allowUppercase || Character.isLowerCase(typedChar);
    }
 
+   public boolean charTyped(char c, int i) { return charAllowed(c, i) && super.charTyped(noppes.npcs.client.util.InputCompat.character(c, i)); }
+
    @Override
-   public boolean charTyped(char c, int i) { return charAllowed(c, i) && super.charTyped(c, i); }
+   public boolean charTyped(net.minecraft.client.input.CharacterEvent event) { return charTyped(noppes.npcs.client.util.InputCompat.toChar(event), noppes.npcs.client.util.InputCompat.modifiers()); }
 
    public boolean isEmpty() { return getValue().trim().isEmpty(); }
 
@@ -172,12 +175,11 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       catch (NumberFormatException var2) { return false; }
    }
 
-   @Override
    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
       if (!enabled || !visible) { return false; }
       boolean wasFocused = isFocused();
       setFocused(isHovered);
-      boolean clicked = super.mouseClicked(mouseX, mouseY, mouseButton);
+      boolean clicked = super.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false);
       if (!wasFocused && isFocused()) {
          unfocus();
          activeTextfield = this;
@@ -185,6 +187,9 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       if (wasFocused && !isFocused()) { unFocused(); }
       return clicked;
    }
+
+   @Override
+   public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseClicked(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
 
    public void unFocused() {
       if (numbersOnly) {
@@ -213,9 +218,8 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-      isHovered = false;
-      super.render(graphics, mouseX, mouseY, partialTicks);
+   public void extractWidgetRenderState(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+      renderWidget(graphics, mouseX, mouseY, partialTicks);
       if (visible && isHovered && listener != null) {
          if (resourceLocationType != 0) {
             List<Component> hovers = new ArrayList<>(hoverText);
@@ -231,8 +235,7 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       }
    }
 
-   @Override
-   public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!visible) { return; }
       if (isFocused() && activeTextfield != this) { setFocused(false); }
       setTextColor(getTextColor());
@@ -244,15 +247,15 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       int textColorUneditable = ((IEditBoxMixin) this).getTextColorUneditable();
       int displayPos = ((IEditBoxMixin) this).getDisplayPos();
       int highlightPos = ((IEditBoxMixin) this).getHighlightPos();
-      int frame = ((IEditBoxMixin) this).getFrame();
+      long focusedTime = ((IEditBoxMixin) this).getFocusedTime();
       int alpha = 0xFF000000;
       Font font = ((IEditBoxMixin) this).getFont();
-      BiFunction<String, Integer, FormattedCharSequence> formatter = ((IEditBoxMixin) this).getFormatter();
+      BiFunction<String, Integer, FormattedCharSequence> formatter = (text, pos) -> FormattedCharSequence.forward(text, net.minecraft.network.chat.Style.EMPTY); // 26.3 edit boxes keep a list of formatters
       Component hint = ((IEditBoxMixin) this).getHint();
       String suggestion = ((IEditBoxMixin) this).getSuggestion();
       String value = getValue();
       int color;
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       if (customFont != null) {
          matrixStack.pushPose();
          matrixStack.translate(getX(), getY(), 0.0f);
@@ -278,7 +281,7 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       String subStrByWidth = customFont != null ? customFont.getFont().plainSubstrByWidth(value.substring(displayPos), getInnerWidth()) :
               font.plainSubstrByWidth(value.substring(displayPos), getInnerWidth());
       boolean flag = j >= 0 && j <= subStrByWidth.length();
-      boolean showLine = isFocused() && frame / 8 % 2 == 0 && flag;
+      boolean showLine = isFocused() && net.minecraft.client.gui.components.TextCursorUtils.isCursorVisible(net.minecraft.util.Util.getMillis() - focusedTime) && flag;
       int l = getX() + (customFont != null ? 2 : 4);
       int i1 = bordered ? getY() + (height - 8) / 2 : getY();
       int j1 = l;
@@ -286,7 +289,7 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       if (!subStrByWidth.isEmpty()) {
          String s1 = flag ? subStrByWidth.substring(0, j) : subStrByWidth;
          if (customFont != null) { j1 = customFont.draw(graphics, s1, l, i1, color); }
-         else { j1 = graphics.drawString(font, formatter.apply(s1, displayPos), l, i1, color); }
+         else { j1 = noppes.npcs.client.util.GuiDraw.text(graphics, font, formatter.apply(s1, displayPos), l, i1, color); }
       }
       boolean isMaxEndPos = cursorPos < getValue().length() || value.length() >= ((IEditBoxMixin) this).invokeGetMaxLength();
       int k1 = j1;
@@ -297,24 +300,24 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       }
       if (!subStrByWidth.isEmpty() && flag && j < subStrByWidth.length()) {
          if (customFont != null) { customFont.draw(graphics, subStrByWidth.substring(j), j1, i1, color); }
-         else { graphics.drawString(font, formatter.apply(subStrByWidth.substring(j), cursorPos), j1, i1, color); }
+         else { graphics.text(font, formatter.apply(subStrByWidth.substring(j), cursorPos), j1, i1, noppes.npcs.client.util.GuiDraw.argb(color)); }
       }
       if (hint != null && subStrByWidth.isEmpty() && !isFocused()) {
          if (customFont != null) { customFont.draw(graphics, hint, j1, i1, color); }
-         else { graphics.drawString(font, hint, j1, i1, color); }
+         else { graphics.text(font, hint, j1, i1, noppes.npcs.client.util.GuiDraw.argb(color)); }
       }
       if (!isMaxEndPos && suggestion != null) {
          int c = (new Color(0x808080).getRGB() & 0xFFFFFF)  | alpha;
          if (customFont != null) { customFont.draw(graphics, suggestion, k1 - 1, i1, c); }
-         else { graphics.drawString(font, suggestion, k1 - 1, i1, c); }
+         else { graphics.text(font, suggestion, k1 - 1, i1, noppes.npcs.client.util.GuiDraw.argb(c)); }
       }
       if (showLine) {
          if (isMaxEndPos) {
-            graphics.fill(RenderType.guiOverlay(), k1, i1 - 1, k1 + 1, i1 + 1 + 9,
+            graphics.fill(k1, i1 - 1, k1 + 1, i1 + 1 + 9,
                     (new Color(0xD0D0D0).getRGB() & 0xFFFFFF)  | alpha);
          } else {
             if (customFont != null) { customFont.draw(graphics, "_", k1, i1, color); }
-            else { graphics.drawString(font, "_", k1, i1, color); }
+            else { graphics.text(font, "_", k1, i1, noppes.npcs.client.util.GuiDraw.argb(color)); }
          }
       }
       if (k != j) {
@@ -325,7 +328,7 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       }
    }
 
-   protected void renderHighlight(GuiGraphics graphics, int left, int top, int right, int bottom) {
+   protected void renderHighlight(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom) {
       if (left < right) {
          int i = left;
          left = right;
@@ -338,7 +341,7 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       }
       if (right > getX() + width) { right = getX() + width; }
       if (left > getX() + width) { left = getX() + width; }
-      graphics.fill(RenderType.guiTextHighlight(), left, top, right, bottom,
+      graphics.fill(net.minecraft.client.renderer.RenderPipelines.GUI_TEXT_HIGHLIGHT, left, top, right, bottom,
               (new Color(0x0000FF).getRGB() & 0xFFFFFF) | 0xFF000000);
    }
 
@@ -367,6 +370,8 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
    }
 
    @Override
+   public void onClick(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { onClick(event.x(), event.y()); }
+
    public void onClick(double mouseX, double mouseY) {
       int i = Mth.floor(mouseX) - getX();
       if (((IEditBoxMixin) this).getBordered()) { i -= (customFont != null ? 2 : 4); }
@@ -377,7 +382,7 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
               font.plainSubstrByWidth(value.substring(displayPos), getInnerWidth());
 
       moveCursorTo((customFont != null ? customFont.getFont().plainSubstrByWidth(s, i) :
-              font.plainSubstrByWidth(s, i)).length() + displayPos);
+              font.plainSubstrByWidth(s, i)).length() + displayPos, false);
    }
 
    @Override
@@ -470,15 +475,17 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       return this;
    }
 
-   @Override
    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       if (canConsumeInput() && isFocused() && GuiBasic.isEnterKey(keyCode)) { // Enter
          unFocused();
          return true;
       }
-      boolean bo = super.keyPressed(keyCode, scanCode, modifiers);
+      boolean bo = super.keyPressed(noppes.npcs.client.util.InputCompat.key(keyCode, scanCode, modifiers));
       return bo || activeTextfield == this;
    }
+
+   @Override
+   public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return keyPressed(event.key(), event.keycode(), event.modifiers()); }
 
    @Override
    public int[] getCenter() { return new int[] { getX() + width / 2, getY() + height / 2}; }
@@ -514,7 +521,7 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
 
    public void setValue(@Nonnull Object object) {
       setValue(object instanceof Component component ? component.getString() :
-              object instanceof ResourceKey<?> resKey ? resKey.location().toString() :
+              object instanceof ResourceKey<?> resKey ? resKey.identifier().toString() :
               object.toString());
    }
 
@@ -552,7 +559,7 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
    }
 
    @Override
-   public GuiTextFieldNop setSize(int widthIn, int heightIn) {
+   public GuiTextFieldNop setSizes(int widthIn, int heightIn) {
       width = widthIn;
       height = heightIn;
       return this;
@@ -570,19 +577,22 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
    public void setIsFile(boolean bo) { isFileName = bo; }
 
 
-   @Override
    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double dx, double dy) {
-      super.mouseDragged(mouseX, mouseY, mouseButton, dx, dy);
+      super.mouseDragged(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), dx, dy);
       return false;
    }
 
    @Override
+   public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseDragged(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button()), dragX, dragY); }
+
    public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
-      super.mouseReleased(mouseX, mouseY, mouseButton);
+      super.mouseReleased(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton));
       return false;
    }
 
    @Override
+   public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseReleased(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
+
    public boolean mouseScrolled(double mouseX, double mouseY, double mouseScrolled) {
       if (isHovered && (doublesOnly || numbersOnly) && mouseScrolled != 0) {
          if (doublesOnly) {
@@ -609,16 +619,19 @@ public class GuiTextFieldNop extends EditBox implements IComponentGui {
       return false;
    }
 
-   public @Nonnull ResourceLocation getResourceLocation(@Nullable String domain) {
+   @Override
+   public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) { return mouseScrolled(mouseX, mouseY, scrollY); }
+
+   public @Nonnull Identifier getResourceLocation(@Nullable String domain) {
       if (domain == null || domain.isEmpty()) { domain = "minecraft"; }
-      if (isEmpty()) { return new ResourceLocation(domain, "empty"); }
+      if (isEmpty()) { return Identifier.fromNamespaceAndPath(domain, "empty"); }
       String value = getValue();
       if (resourceLocationType == 2 || !value.contains(":")) {
          String path = NoppesUtilServer.validPath(value);
          if (!path.equals(getValue())) { setValue(path); }
-         return new ResourceLocation(domain, path);
+         return Identifier.fromNamespaceAndPath(domain, path);
       }
-      ResourceLocation location = new ResourceLocation(NoppesUtilServer.validLocation(value));
+      Identifier location = Identifier.parse(NoppesUtilServer.validLocation(value));
       if (!location.toString().equals(getValue())) { setValue(location.toString()); }
       return location;
    }

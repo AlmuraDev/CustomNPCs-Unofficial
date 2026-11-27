@@ -5,15 +5,9 @@ import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.capabilities.CapabilityToken;
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.event.AttachCapabilitiesEvent;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.constants.MarkType;
 import noppes.npcs.api.entity.data.IMark;
@@ -22,7 +16,7 @@ import noppes.npcs.packets.Packets;
 import noppes.npcs.packets.client.PacketMarkData;
 import org.jetbrains.annotations.NotNull;
 
-public class MarkData implements ICapabilityProvider {
+public class MarkData {
 
    public class Mark implements IMark {
 
@@ -72,40 +66,37 @@ public class MarkData implements ICapabilityProvider {
 
    }
 
-   public static Capability<MarkData> MARKDATA_CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {});
-   private static final ResourceLocation CNPCS_CAPKEY = new ResourceLocation(CustomNpcs.MODID, "markdata");
+   private static final Identifier CNPCS_CAPKEY = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "markdata");
    private static final String NBT_KEY = "cnpcmarkdata";
    protected static volatile boolean hasMarksInGame;
 
-   public static void register(AttachCapabilitiesEvent<Entity> event) { event.addCapability(CNPCS_CAPKEY, new MarkData()); }
 
    public static MarkData get(LivingEntity entity) {
-      MarkData data = entity.getCapability(MARKDATA_CAPABILITY, null).orElse(new MarkData());
+      MarkData data = entity.getData(noppes.npcs.CustomAttachments.MARK_DATA);
       if (data.entity == null) {
          data.entity = entity;
-         data.setNBT(entity.getPersistentData().getCompound(NBT_KEY));
+         data.setNBT(entity.getPersistentData().getCompoundOrEmpty(NBT_KEY));
       }
       return data;
    }
 
    public static  boolean hasMarksInGame() { return hasMarksInGame; }
 
-   private final LazyOptional<MarkData> instance = LazyOptional.of(() -> this);
 
    private LivingEntity entity;
    public List<MarkData.Mark> marks = new ArrayList<>();
 
    public void setNBT(CompoundTag compound) {
       List<Mark> marksIn = new ArrayList<>();
-      ListTag list = compound.getList("marks", 10);
+      ListTag list = compound.getListOrEmpty("marks");
       for(int i = 0; i < list.size(); ++i) {
-         CompoundTag c = list.getCompound(i);
+         CompoundTag c = list.getCompoundOrEmpty(i);
          MarkData.Mark m = new MarkData.Mark();
-         m.setType(c.getInt("type"));
-         m.color = c.getInt("color");
-         m.availability.load(c.getCompound("availability"));
-         m.rotate = c.getBoolean("rotate");
-         m.is3d = c.getBoolean("is3d");
+         m.setType(c.getIntOr("type", 0));
+         m.color = c.getIntOr("color", 0);
+         m.availability.load(c.getCompoundOrEmpty("availability"));
+         m.rotate = c.getBooleanOr("rotate", false);
+         m.is3d = c.getBooleanOr("is3d", false);
          marksIn.add(m);
       }
       marks = marksIn;
@@ -127,11 +118,6 @@ public class MarkData implements ICapabilityProvider {
       return compound;
    }
 
-   @Override
-   public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> capability, Direction facing) {
-      return capability == MARKDATA_CAPABILITY ? instance.cast() : LazyOptional.empty();
-   }
-
    public void save() { entity.getPersistentData().put(NBT_KEY, getNBT()); }
 
    public MarkData.Mark addMark(int type) {
@@ -139,7 +125,7 @@ public class MarkData implements ICapabilityProvider {
       m.setType(type);
       marks.add(m);
       hasMarksInGame = true;
-      if (!entity.level().isClientSide) { syncClients(); }
+      if (!entity.level().isClientSide()) { syncClients(); }
       return m;
    }
 
@@ -149,7 +135,7 @@ public class MarkData implements ICapabilityProvider {
       m.color = color;
       marks.add(m);
       hasMarksInGame = true;
-      if (!entity.level().isClientSide) { syncClients(); }
+      if (!entity.level().isClientSide()) { syncClients(); }
       return m;
    }
 

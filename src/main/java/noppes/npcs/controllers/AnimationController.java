@@ -1,5 +1,7 @@
 package noppes.npcs.controllers;
 
+import noppes.npcs.NBTTags;
+
 import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -115,29 +117,29 @@ public class AnimationController implements IAnimationHandler {
     }
 
     public AnimationConfig loadAnimation(CompoundTag nbtAnimation) {
-        if (nbtAnimation == null || !nbtAnimation.contains("ID", 3) || nbtAnimation.getInt("ID") < 0) { return null; }
+        if (nbtAnimation == null || !NBTTags.has(nbtAnimation, "ID", 3) || nbtAnimation.getIntOr("ID", 0) < 0) { return null; }
         AnimationConfig ac;
-        if (animations.containsKey(nbtAnimation.getInt("ID"))) {
-            ac = animations.get(nbtAnimation.getInt("ID"));
+        if (animations.containsKey(nbtAnimation.getIntOr("ID", 0))) {
+            ac = animations.get(nbtAnimation.getIntOr("ID", 0));
             ac.load(nbtAnimation);
             return ac;
         }
         ac = new AnimationConfig();
         ac.load(nbtAnimation);
         animations.put(ac.id, ac);
-        return animations.get(nbtAnimation.getInt("ID"));
+        return animations.get(nbtAnimation.getIntOr("ID", 0));
     }
 
     public EmotionConfig loadEmotion(CompoundTag nbtEmotion) {
-        if (nbtEmotion == null || !nbtEmotion.contains("ID", 3) || nbtEmotion.getInt("ID") < 0) { return null; }
-        if (emotions.containsKey(nbtEmotion.getInt("ID"))) {
-            emotions.get(nbtEmotion.getInt("ID")).read(nbtEmotion);
-            return emotions.get(nbtEmotion.getInt("ID"));
+        if (nbtEmotion == null || !NBTTags.has(nbtEmotion, "ID", 3) || nbtEmotion.getIntOr("ID", 0) < 0) { return null; }
+        if (emotions.containsKey(nbtEmotion.getIntOr("ID", 0))) {
+            emotions.get(nbtEmotion.getIntOr("ID", 0)).read(nbtEmotion);
+            return emotions.get(nbtEmotion.getIntOr("ID", 0));
         }
         EmotionConfig ec = new EmotionConfig();
         ec.read(nbtEmotion);
-        emotions.put(nbtEmotion.getInt("ID"), ec);
-        return emotions.get(nbtEmotion.getInt("ID"));
+        emotions.put(nbtEmotion.getIntOr("ID", 0), ec);
+        return emotions.get(nbtEmotion.getIntOr("ID", 0));
     }
 
 
@@ -154,7 +156,7 @@ public class AnimationController implements IAnimationHandler {
         if (CustomNpcs.Dir != null) {
             File oldFile = new File(CustomNpcs.Dir, "animations.dat");
             if (oldFile.exists()) {
-                try { loadOldAnimations(NbtIo.readCompressed(oldFile)); } catch (Exception e) { LogWriter.error(e); }
+                try { loadOldAnimations(noppes.npcs.util.Compat.readCompressed(oldFile)); } catch (Exception e) { LogWriter.error(e); }
                 Util.instance.removeFile(oldFile);
             }
             animDir = new File (CustomNpcs.Dir,  "animations");
@@ -191,17 +193,17 @@ public class AnimationController implements IAnimationHandler {
     }
 
     private void loadOldAnimations(CompoundTag compound) {
-        ListTag listA = compound.getList("Animations", 10);
-        if (compound.contains("Animations", 9)) { listA = compound.getList("Animations", 10); }
-        else if (compound.contains("Data", 9)) { listA = compound.getList("Data", 10); }
+        ListTag listA = compound.getListOrEmpty("Animations");
+        if (NBTTags.has(compound, "Animations", 9)) { listA = compound.getListOrEmpty("Animations"); }
+        else if (NBTTags.has(compound, "Data", 9)) { listA = compound.getListOrEmpty("Data"); }
         for (int i = 0; i < listA.size(); ++i) {
-            AnimationConfig anim = loadAnimation(listA.getCompound(i));
+            AnimationConfig anim = loadAnimation(listA.getCompoundOrEmpty(i));
             if (anim.id < 43) { anim.immutable = true; }
         }
         emotions.clear();
-        ListTag listE = compound.getList("Emotions", 10);
+        ListTag listE = compound.getListOrEmpty("Emotions");
         for (int i = 0; i < listE.size(); ++i) {
-            EmotionConfig emtn = loadEmotion(listE.getCompound(i));
+            EmotionConfig emtn = loadEmotion(listE.getCompoundOrEmpty(i));
             emtn.immutable = true;
         }
     }
@@ -210,7 +212,7 @@ public class AnimationController implements IAnimationHandler {
         List<CompoundTag> afterAnimations = new ArrayList<>();
         for (File f : Objects.requireNonNull(file.listFiles())) {
             try {
-                CompoundTag nbt = NbtIo.readCompressed(f);
+                CompoundTag nbt = noppes.npcs.util.Compat.readCompressed(f);
                 int id = -1;
                 try { id = Integer.parseInt(f.getName().toLowerCase().replace(".dat", "")); } catch (Exception e) { LogWriter.error(e); }
                 if (id == -1 || animations.containsKey(id) || id < baseMaxAnimID) { afterAnimations.add(nbt); }
@@ -221,7 +223,7 @@ public class AnimationController implements IAnimationHandler {
             } catch (Exception e) { LogWriter.error(e); }
         }
         for (CompoundTag nbt : afterAnimations) {
-            int id = nbt.getInt("ID");
+            int id = nbt.getIntOr("ID", 0);
             if (id == -1 || animations.containsKey(id) || id < baseMaxAnimID) { nbt.putInt("ID", getUnusedAnimId()); }
             loadAnimation(nbt);
         }
@@ -231,7 +233,7 @@ public class AnimationController implements IAnimationHandler {
         for (File f : Objects.requireNonNull(file.listFiles())) {
             try {
                 try {
-                    CompoundTag nbt = NbtIo.readCompressed(f);
+                    CompoundTag nbt = noppes.npcs.util.Compat.readCompressed(f);
                     int id = -1;
                     try { id = Integer.parseInt(f.getName().toLowerCase().replace(".dat", "")); } catch (Exception e) { LogWriter.error(e); }
                     if (id != -1 && animations.containsKey(id)) { nbt.putInt("ID", getUnusedAnimId()); }
@@ -247,17 +249,17 @@ public class AnimationController implements IAnimationHandler {
         InputStream inputStream = Util.instance.getModInputStream("a_def.dat");
         if (inputStream == null) { return; }
         CompoundTag compound = new CompoundTag();
-        try { compound = NbtIo.readCompressed(inputStream); } catch (Exception e) { LogWriter.error(e); }
-        ListTag listA = compound.getList("Animations", 10);
+        try { compound = noppes.npcs.util.Compat.readCompressed(inputStream); } catch (Exception e) { LogWriter.error(e); }
+        ListTag listA = compound.getListOrEmpty("Animations");
         if (!listA.isEmpty()) {
             for (int i = 0; i < listA.size(); ++i) {
-                CompoundTag nbt = listA.getCompound(i);
-                int id = nbt.getInt("ID");
+                CompoundTag nbt = listA.getCompoundOrEmpty(i);
+                int id = nbt.getIntOr("ID", 0);
                 if (animations.containsKey(id)) {
-                    if (!animations.get(id).immutable || !animations.get(id).name.equals(nbt.getString("Name"))) {
+                    if (!animations.get(id).immutable || !animations.get(id).name.equals(nbt.getStringOr("Name", ""))) {
                         boolean found = false;
                         for (AnimationConfig anim : animations.values()) {
-                            if (anim.name.equals(nbt.getString("Name"))) {
+                            if (anim.name.equals(nbt.getStringOr("Name", ""))) {
                                 id = anim.id;
                                 found = true;
                                 break;
@@ -272,16 +274,16 @@ public class AnimationController implements IAnimationHandler {
                 if (iAnim != null) { iAnim.immutable = true; }
             }
         }
-        ListTag listE = compound.getList("Emotions", 10);
+        ListTag listE = compound.getListOrEmpty("Emotions");
         if (!listE.isEmpty()) {
             for (int i = 0; i < listE.size(); ++i) {
-                CompoundTag nbt = listE.getCompound(i);
-                int id = nbt.getInt("ID");
+                CompoundTag nbt = listE.getCompoundOrEmpty(i);
+                int id = nbt.getIntOr("ID", 0);
                 if (emotions.containsKey(id)) {
-                    if (!emotions.get(id).immutable || !emotions.get(id).name.equals(nbt.getString("Name"))) {
+                    if (!emotions.get(id).immutable || !emotions.get(id).name.equals(nbt.getStringOr("Name", ""))) {
                         boolean found = false;
                         for (EmotionConfig emtn : emotions.values()) {
-                            if (emtn.name.equals(nbt.getString("Name"))) {
+                            if (emtn.name.equals(nbt.getStringOr("Name", ""))) {
                                 id = emtn.id;
                                 found = true;
                                 break;
@@ -348,7 +350,7 @@ public class AnimationController implements IAnimationHandler {
             if (animDir.exists() || animDir.mkdirs()) {
                 for (int id : animations.keySet()) {
                     if (animations.get(id).immutable) { continue; }
-                    try { NbtIo.writeCompressed(animations.get(id).save(), new File(animDir, id + ".dat")); } catch (Exception e) { LogWriter.error(e); }
+                    try { noppes.npcs.util.Compat.writeCompressed(animations.get(id).save(), new File(animDir, id + ".dat")); } catch (Exception e) { LogWriter.error(e); }
                 }
             }
             File emtnDir = CustomNpcs.getLevelSaveDirectory("emotions");
@@ -358,7 +360,7 @@ public class AnimationController implements IAnimationHandler {
             }
             if (emtnDir.exists() || emtnDir.mkdirs()) {
                 for (int id : emotions.keySet()) {
-                    try { NbtIo.writeCompressed(emotions.get(id).save(), new File(emtnDir, id + ".dat")); } catch (Exception e) { LogWriter.error(e); }
+                    try { noppes.npcs.util.Compat.writeCompressed(emotions.get(id).save(), new File(emtnDir, id + ".dat")); } catch (Exception e) { LogWriter.error(e); }
                 }
             }
         }

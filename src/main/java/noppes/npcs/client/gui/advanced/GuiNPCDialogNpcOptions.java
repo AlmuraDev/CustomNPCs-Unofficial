@@ -1,11 +1,13 @@
 package noppes.npcs.client.gui.advanced;
 
+import noppes.npcs.NBTTags;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import noppes.npcs.CustomNpcs;
@@ -20,7 +22,6 @@ import noppes.npcs.shared.client.gui.components.GuiCustomScrollNop;
 import noppes.npcs.shared.client.gui.listeners.GuiSelectionListener;
 import noppes.npcs.shared.client.gui.listeners.ICustomScrollListener;
 import noppes.npcs.shared.client.gui.listeners.IGuiData;
-import org.lwjgl.glfw.GLFW;
 
 public class GuiNPCDialogNpcOptions
         extends GuiNPCInterface2
@@ -49,9 +50,9 @@ public class GuiNPCDialogNpcOptions
          CompoundTag nbt = data.get(slot);
          Component key = Component.empty()
                  .append(Component.literal((slot + 1) + "; "))
-                 .append(Component.literal("ID:" + nbt.getInt("Id") + " - ").withStyle(ChatFormatting.GRAY))
-                 .append(Component.literal(nbt.getString("Category") + "/").withStyle(ChatFormatting.DARK_GRAY))
-                 .append(Component.literal(nbt.getString("Title")).withStyle(ChatFormatting.RESET));
+                 .append(Component.literal("ID:" + nbt.getIntOr("Id", 0) + " - ").withStyle(ChatFormatting.GRAY))
+                 .append(Component.literal(nbt.getStringOr("Category", "") + "/").withStyle(ChatFormatting.DARK_GRAY))
+                 .append(Component.literal(nbt.getStringOr("Title", "")).withStyle(ChatFormatting.RESET));
          dialogs.add(key);
       }
       if (scroll == null) { scroll = addScroll(0).setSize(210, 196); }
@@ -64,26 +65,26 @@ public class GuiNPCDialogNpcOptions
       add(scroll.setPos(guiLeft + 5, guiTop + 14));
       // add
       addButton(1, guiLeft + 220, guiTop + 14, "gui.add")
-              .setSize(64, 20)
+              .setSizes(64, 20)
               .setHoverTexts("dialog.hover.add");
       // del
       addButton(2, guiLeft + 220, guiTop + 36, "gui.remove")
-              .setSize(64, 20)
+              .setSizes(64, 20)
               .setIsEnabled(selectedSlot >= 0)
               .setHoverTexts("dialog.hover.del");
       // edit
       addButton(3, guiLeft + 220, guiTop + 58, "advanced.editingmode")
-              .setSize(64, 20)
+              .setSizes(64, 20)
               .setIsEnabled(selectedSlot >= 0)
               .setHoverTexts("dialog.hover.change");
       // up pos
       addButton(4, guiLeft + 220, guiTop + 102, "type.up")
-              .setSize(64, 20)
+              .setSizes(64, 20)
               .setIsEnabled(selectedSlot >= 0 && selectedSlot >= 1)
               .setHoverTexts("dialog.hover.up");
       // down pos
       addButton(5, guiLeft + 220, guiTop + 124, "type.down")
-              .setSize(64, 20)
+              .setSizes(64, 20)
               .setIsEnabled(selectedSlot >= 0 && selectedSlot < (data.size() - 1))
               .setHoverTexts("dialog.hover.down");
       // help
@@ -96,7 +97,7 @@ public class GuiNPCDialogNpcOptions
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (error > 0) {
          if (scroll != null) {
             scroll.colorBackS = 0xC0A00000;
@@ -128,7 +129,7 @@ public class GuiNPCDialogNpcOptions
          } // del
          case 3: {
             if (data.containsKey(selectedSlot)) {
-               setSubGui(new SubGuiDialogSelection(data.get(selectedSlot).getInt("Id")));
+               setSubGui(new SubGuiDialogSelection(data.get(selectedSlot).getIntOr("Id", 0)));
             }
             break;
          } // change
@@ -156,8 +157,8 @@ public class GuiNPCDialogNpcOptions
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      if (compound.contains("Slot", 3)) {
-         data.put(compound.getInt("Slot"), compound);
+      if (NBTTags.has(compound, "Slot", 3)) {
+         data.put(compound.getIntOr("Slot", 0), compound);
       }
       init();
    }
@@ -171,7 +172,7 @@ public class GuiNPCDialogNpcOptions
    @Override
    public void scrollDoubleClicked(GuiCustomScrollNop scroll) {
       if (!data.containsKey(selectedSlot)) { return; }
-      setSubGui(new SubGuiDialogSelection(data.get(selectedSlot).getInt("Id")));
+      setSubGui(new SubGuiDialogSelection(data.get(selectedSlot).getIntOr("Id", 0)));
    }
 
    @Override
@@ -179,7 +180,7 @@ public class GuiNPCDialogNpcOptions
       if (selectedSlot < 0) { selectedSlot = data.size(); }
       for (int slot : data.keySet()) {
          if (selectedSlot == slot) { continue; }
-         if (data.get(slot).getInt("Id") == id) {
+         if (data.get(slot).getIntOr("Id", 0) == id) {
             error = 60;
             player.sendSystemMessage(Component.empty()
                     .append(CustomNpcs.prefix)
@@ -197,7 +198,7 @@ public class GuiNPCDialogNpcOptions
 
    @Override
    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-      if (!hasSubGui() && (keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_KP_DECIMAL) &&
+      if (!hasSubGui() && (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_DELETE || keyCode == 99 /* SDL keypad period */) &&
               selectedSlot > -1 && data.containsKey(selectedSlot)) {
          data.clear();
          Packets.sendServer(new SPacketDialogOptionRemove(selectedSlot));

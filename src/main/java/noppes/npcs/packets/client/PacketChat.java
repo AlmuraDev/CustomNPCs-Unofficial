@@ -2,8 +2,7 @@ package noppes.npcs.packets.client;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.common.PacketBasic;
 
@@ -14,14 +13,13 @@ public class PacketChat extends PacketBasic {
 
    public PacketChat(Component messageIn) { message = messageIn; }
 
-   public static void encode(PacketChat msg, FriendlyByteBuf buf) { buf.writeComponent(msg.message); }
+   public static void encode(PacketChat msg, FriendlyByteBuf buf) { noppes.npcs.util.Compat.writeComponent(buf, msg.message); }
 
-   public static PacketChat decode(FriendlyByteBuf buf) { return new PacketChat(buf.readComponent()); }
+   public static PacketChat decode(FriendlyByteBuf buf) { return new PacketChat(noppes.npcs.util.Compat.readComponent(buf)); }
 
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       player.sendSystemMessage(message);

@@ -3,7 +3,7 @@ package noppes.npcs.packets.server;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.shared.common.PacketServerBasic;
@@ -27,9 +27,9 @@ public class SPacketDetectHeldItem extends PacketServerBasic {
     @Override
     public List<PermissionNode<Boolean>> getPermission() { return Collections.singletonList(CustomNpcsPermissions.TOOL_NBTBOOK); }
 
-    public static void encode(SPacketDetectHeldItem msg, FriendlyByteBuf buf) { buf.writeItemStack(msg.stack, false); }
+    public static void encode(SPacketDetectHeldItem msg, FriendlyByteBuf buf) { noppes.npcs.util.Compat.writeItem(buf, msg.stack); }
 
-    public static SPacketDetectHeldItem decode(FriendlyByteBuf buf) { return new SPacketDetectHeldItem(buf.readItem()); }
+    public static SPacketDetectHeldItem decode(FriendlyByteBuf buf) { return new SPacketDetectHeldItem(noppes.npcs.util.Compat.readItem(buf)); }
 
     @Override
     public int getChannelId() { return channelId; }

@@ -22,7 +22,8 @@ public class PackRepositoryMixin {
    )
    private void reload(CallbackInfoReturnable<List<PackResources>> ci) {
       List<PackResources> l = new ArrayList<>(ci.getReturnValue());
-      l.add(new PathPackResources("cnpcs", CustomNpcs.Dir.toPath(), false));
+      l.add(new PathPackResources(new net.minecraft.server.packs.PackLocationInfo("cnpcs", net.minecraft.network.chat.Component.literal("cnpcs"),
+              net.minecraft.server.packs.repository.PackSource.BUILT_IN, java.util.Optional.empty()), CustomNpcs.Dir.toPath()));
       ci.setReturnValue(ImmutableList.copyOf(l));
    }
 

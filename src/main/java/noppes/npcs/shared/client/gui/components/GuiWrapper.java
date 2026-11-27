@@ -3,20 +3,18 @@ package noppes.npcs.shared.client.gui.components;
 import java.util.*;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.api.constants.GuiComponentType;
 import noppes.npcs.shared.client.gui.components.custom.CustomGuiEntityDisplay;
 import noppes.npcs.shared.client.gui.GuiBasic;
 import noppes.npcs.shared.client.gui.listeners.IComponentGui;
 import noppes.npcs.shared.client.gui.listeners.IGuiInterface;
 
-@OnlyIn(Dist.CLIENT)
 public class GuiWrapper {
 
    protected GuiCustomScrollNop onlyScroll;
@@ -28,13 +26,13 @@ public class GuiWrapper {
    public int mouseY;
 
    // New fields from Unofficial (BetaZavr)
-   public GuiGraphics graphics;
+   public GuiGraphicsExtractor graphics;
 
    public GuiWrapper(IGuiInterface guiIn) { gui = guiIn; }
 
    public void init(Minecraft mc, int width, int height) {
       GuiTextFieldNop.unfocus();
-      if (subgui != null) { subgui.init(mc, width, height); }
+      if (subgui != null) { subgui.init(width, height); }
       onlyScroll = null;
       components.clear();
    }
@@ -44,7 +42,6 @@ public class GuiWrapper {
       else {
          for (IComponentGui component : new ArrayList<>(components)) {
             if (component instanceof Screen screen) { screen.tick(); }
-            else if (component instanceof EditBox box) { box.tick(); }
             else if (component instanceof GuiTextArea area) { area.tick(); }
          }
       }
@@ -52,14 +49,14 @@ public class GuiWrapper {
 
    public boolean mouseScrolled(double mouseX, double mouseY, double scrolled) {
       if (subgui != null) {
-         subgui.mouseScrolled(mouseX, mouseY, scrolled);
+         subgui.mouseScrolled(mouseX, mouseY, 0.0D, scrolled);
          return true;
       }
       // first scrolls
       for (IComponentGui component : new ArrayList<>(components)) {
          if (component.getElementType() == GuiComponentType.SCROLL &&
                  component instanceof GuiEventListener element &&
-                 element.mouseScrolled(mouseX, mouseY, scrolled)) {
+                 element.mouseScrolled(mouseX, mouseY, 0.0D, scrolled)) {
             return true;
          }
       }
@@ -67,7 +64,7 @@ public class GuiWrapper {
       for (IComponentGui component : new ArrayList<>(components)) {
          if (component.getElementType() != GuiComponentType.SCROLL &&
                  component instanceof GuiEventListener element &&
-                 element.mouseScrolled(mouseX, mouseY, scrolled)) {
+                 element.mouseScrolled(mouseX, mouseY, 0.0D, scrolled)) {
             return true;
          }
       }
@@ -78,7 +75,7 @@ public class GuiWrapper {
 
    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
       if (subgui != null) {
-         subgui.mouseClicked(mouseX, mouseY, mouseButton);
+         subgui.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false);
          return true;
       }
       if (GuiTextArea.getActive() != null && GuiTextArea.getActive().mouseClicked(mouseX, mouseY, mouseButton)) {
@@ -88,7 +85,7 @@ public class GuiWrapper {
       for (IComponentGui component : new ArrayList<>(components)) {
          if ((component.getElementType() == GuiComponentType.TEXT_FIELD || component.getElementType() == GuiComponentType.TEXT_AREA) &&
                  component instanceof GuiEventListener element &&
-                 element.mouseClicked(mouseX, mouseY, mouseButton)) {
+                 element.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false)) {
             return true;
          }
       }
@@ -98,7 +95,7 @@ public class GuiWrapper {
                  component.getElementType() != GuiComponentType.TEXT_AREA &&
                  component.getElementType() != GuiComponentType.SCROLL &&
                  component instanceof GuiEventListener element &&
-                 element.mouseClicked(mouseX, mouseY, mouseButton)) {
+                 element.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false)) {
             return true;
          }
       }
@@ -106,7 +103,7 @@ public class GuiWrapper {
       for (IComponentGui component : new ArrayList<>(components)) {
          if (component.getElementType() == GuiComponentType.SCROLL &&
                  component instanceof GuiEventListener element &&
-                 element.mouseClicked(mouseX, mouseY, mouseButton)) {
+                 element.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false)) {
             return true;
          }
       }
@@ -115,7 +112,7 @@ public class GuiWrapper {
 
    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double dx, double dy) {
       if (subgui != null) {
-         subgui.mouseDragged(mouseX, mouseY, mouseButton, dx, dy);
+         subgui.mouseDragged(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), dx, dy);
          return true;
       }
       GuiSliderNop slider = null;
@@ -124,18 +121,18 @@ public class GuiWrapper {
       }
       if (slider != null && slider.mouseDragged(mouseX, mouseY, mouseButton, dx, dy)) { return true; }
       for (IComponentGui component : new ArrayList<>(components)) {
-         if (component instanceof GuiEventListener element && element.mouseDragged(mouseX, mouseY, mouseButton, dx, dy)) { return true; }
+         if (component instanceof GuiEventListener element && element.mouseDragged(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), dx, dy)) { return true; }
       }
       return false;
    }
 
    public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
       if (subgui != null) {
-         subgui.mouseReleased(mouseX, mouseY, mouseButton);
+         subgui.mouseReleased(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton));
          return true;
       }
       for (IComponentGui component : new ArrayList<>(components)) {
-         if (component instanceof GuiEventListener element && element.mouseReleased(mouseX, mouseY, mouseButton)) {
+         if (component instanceof GuiEventListener element && element.mouseReleased(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton))) {
             return true;
          }
       }
@@ -144,7 +141,7 @@ public class GuiWrapper {
 
    public boolean charTyped(char typedChar, int keyCode) {
       if (subgui != null) {
-         subgui.charTyped(typedChar, keyCode);
+         subgui.charTyped(noppes.npcs.client.util.InputCompat.character(typedChar, keyCode));
          return true;
       }
       // first text_fields and scrolls
@@ -152,13 +149,13 @@ public class GuiWrapper {
          if (component.getElementType() != GuiComponentType.TEXT_FIELD &&
                  component.getElementType() != GuiComponentType.TEXT_AREA &&
                  component.getElementType() != GuiComponentType.SCROLL &&
-                 component instanceof GuiEventListener element && element.charTyped(typedChar, keyCode)) {
+                 component instanceof GuiEventListener element && element.charTyped(noppes.npcs.client.util.InputCompat.character(typedChar, keyCode))) {
             return true;
          }
       }
       // then all the others
       for (IComponentGui component : new ArrayList<>(components)) {
-         if (component instanceof GuiEventListener element && element.charTyped(typedChar, keyCode)) {
+         if (component instanceof GuiEventListener element && element.charTyped(noppes.npcs.client.util.InputCompat.character(typedChar, keyCode))) {
             return true;
          }
       }
@@ -167,7 +164,7 @@ public class GuiWrapper {
 
    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       if (subgui != null) {
-         subgui.keyPressed(keyCode, scanCode, modifiers);
+         subgui.keyPressed(noppes.npcs.client.util.InputCompat.key(keyCode, scanCode, modifiers));
          return true;
       }
       boolean active = GuiTextFieldNop.getActive() != null;
@@ -191,7 +188,7 @@ public class GuiWrapper {
             }
          }
          for (IComponentGui component : new ArrayList<>(components)) {
-            if (component instanceof GuiEventListener element && element.keyPressed(keyCode, scanCode, modifiers)) {
+            if (component instanceof GuiEventListener element && element.keyPressed(noppes.npcs.client.util.InputCompat.key(keyCode, scanCode, modifiers))) {
                return true;
             }
          }
@@ -199,7 +196,7 @@ public class GuiWrapper {
       return false;
    }
 
-   public void drawNpc(GuiGraphics graphics, Entity entity, int x, int y, float zoomed, int rotation, int vertical, int followCursor, int guiLeft, int guiTop) {
+   public void drawNpc(GuiGraphicsExtractor graphics, Entity entity, int x, int y, float zoomed, int rotation, int vertical, int followCursor, int guiLeft, int guiTop) {
       CustomGuiEntityDisplay.drawEntity(graphics, entity, x, y, zoomed, rotation, vertical, mouseX, mouseY, (float) guiLeft, (float) guiTop, followCursor, true);
    }
 
@@ -213,7 +210,7 @@ public class GuiWrapper {
       ((Screen) gui).setFocused(null);
       subgui = subguiIn;
       if (subgui != null) {
-         subgui.init(Minecraft.getInstance(), ((Screen) gui).width, ((Screen) gui).height);
+         subgui.init(((Screen) gui).width, ((Screen) gui).height);
          if (subgui instanceof IGuiInterface) {
             ((IGuiInterface) subgui).getWrapper().parent = gui;
          }
@@ -232,10 +229,10 @@ public class GuiWrapper {
          parent.getWrapper().subgui = null;
          parent.subGuiClosed((Screen) gui);
          Minecraft mc = Minecraft.getInstance();
-         screen.init(mc, screen.width, screen.height);
+         screen.init(screen.width, screen.height);
       } else {
          Minecraft minecraft = Minecraft.getInstance();
-         minecraft.setScreen((Screen) gui);
+         minecraft.gui.setScreen((Screen) gui);
          minecraft.mouseHandler.grabMouse();
       }
    }

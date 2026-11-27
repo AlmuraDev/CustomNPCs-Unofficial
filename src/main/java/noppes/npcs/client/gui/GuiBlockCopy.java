@@ -54,16 +54,16 @@ public class GuiBlockCopy
 
    @Override
    public void buttonEvent(GuiButtonNop button) {
-      if (button.id == 0) { Packets.sendServer(new SPacketSchematicsStore(getTextField(5).getValue(), 0, tile.saveWithFullMetadata())); }
+      if (button.id == 0) { Packets.sendServer(new SPacketSchematicsStore(getTextField(5).getValue(), 0, noppes.npcs.util.Compat.saveBlockEntity(tile))); }
       onClose();
    }
 
    @Override
-   public void save() { Packets.sendServer(new SPacketTileEntitySave(tile.saveWithFullMetadata())); }
+   public void save() { Packets.sendServer(new SPacketTileEntitySave(noppes.npcs.util.Compat.saveBlockEntity(tile))); }
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      tile.load(compound);
+      noppes.npcs.util.Compat.loadBlockEntity(tile, compound);
       init();
    }
 

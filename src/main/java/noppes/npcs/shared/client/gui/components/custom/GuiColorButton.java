@@ -1,7 +1,7 @@
 package noppes.npcs.shared.client.gui.components.custom;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 import noppes.npcs.api.wrapper.gui.CustomGuiButtonWrapper;
 import noppes.npcs.client.gui.custom.GuiCustom;
@@ -20,11 +20,11 @@ public class GuiColorButton extends CustomGuiButton {
    }
 
    @Override
-   public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       isHovered = false;
       if (!visible) { return; }
       isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       matrixStack.pushPose();
       matrixStack.translate((float)getX(), (float)getY(), (float) id * 0.01F);
       graphics.fill(0, 0, width, height, color | Mth.ceil(alpha * 255.0F) << 24);

@@ -2,8 +2,7 @@ package noppes.npcs.packets.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.mainmenu.GuiNpcGlobalMainMenu;
 import noppes.npcs.shared.common.PacketBasic;
@@ -78,10 +77,9 @@ public class PacketPermissionGlobal extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        if (Minecraft.getInstance().screen instanceof GuiNpcGlobalMainMenu gui) {
+        if (Minecraft.getInstance().gui.screen() instanceof GuiNpcGlobalMainMenu gui) {
             gui.setMenuData(banks, factions, dialogs, quests, transports, players_data, recipes,
                     natural_spawns, linkeds, markets, auctions, mails, elements, dungeons, permissions, drop_templates);
         }

@@ -1,11 +1,13 @@
 package noppes.npcs.client.gui.global;
 
+import noppes.npcs.NBTTags;
+
 import java.awt.*;
 import java.util.*;
 import java.util.List;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
@@ -87,25 +89,25 @@ public class GuiNpcManageDropTemplates extends GuiNPCInterface2
         y += scrollTemplates.getHeight() + 12;
         int wb = (w - 4 * 2) / 4;
         addButton(1, r0, y, "gui.add")
-                .setSize(wb, 16)
+                .setSizes(wb, 16)
                 .setHoverTexts("inv.hover.new.template");
         addButton(2, r0 + wb + 2, y, "gui.copy")
-                .setSize(wb, 16)
+                .setSizes(wb, 16)
                 .setIsEnabled(scrollTemplates.hasSelected() && temp != null)
                 .setHoverTexts("inv.hover.copy.template");
         addButton(3, r0 + (wb + 2) * 2, y, "selectServer.edit")
-                .setSize(wb, 16)
+                .setSizes(wb, 16)
                 .setIsEnabled(scrollTemplates.hasSelected())
                 .setHoverTexts("inv.hover.rename.template");
         addButton(4, r0 + (wb + 2) * 3 + 1, y, "gui.remove")
-                .setSize(wb, 16)
+                .setSizes(wb, 16)
                 .setIsEnabled(scrollTemplates.hasSelected())
                 .setHoverTexts("inv.hover.del.template");
 
         // Right side - template content
         y = guiTop + 5;
         addLabel(1, r1 + 1, y, Component.translatable("gui.groups").append(" [?]:"))
-                .setSize(165, 12)
+                .setSizes(165, 12)
                 .setHoverTexts("inv.hover.group.id");
         // Group buttons
         y += scrollGroups.getHeight() + 12;
@@ -127,10 +129,10 @@ public class GuiNpcManageDropTemplates extends GuiNPCInterface2
         addButton(20, r1, y, "gui.add")
                 .setSize(wb, 16);
         addButton(21, r1 + wb + 3, y, "selectServer.edit")
-                .setSize(wb, 16)
+                .setSizes(wb, 16)
                 .setIsEnabled(scrollItems.hasSelected());
         addButton(22, r1 + (wb + 3) * 2, y, "gui.remove")
-                .setSize(wb, 16)
+                .setSizes(wb, 16)
                 .setIsEnabled(scrollItems.hasSelected())
                 .setHoverTexts("inv.hover.del.drop");
         updateItems();
@@ -263,13 +265,13 @@ public class GuiNpcManageDropTemplates extends GuiNPCInterface2
     }
 
     @Override
-    public void renderBackground(@Nonnull GuiGraphics graphics) {
+    public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
         super.renderBackground(graphics);
         if (scrollGroups != null) {
-            RenderSystem.enableBlend();
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+            // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+            noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
             int color = new Color(0xFF606060).getRGB();
-            graphics.vLine(scrollGroups.getX() - 2, guiTop + 4, guiTop + imageHeight + 12, color);
+            graphics.verticalLine(scrollGroups.getX() - 2, guiTop + 4, guiTop + imageHeight + 12, color);
         }
     }
 
@@ -314,9 +316,9 @@ public class GuiNpcManageDropTemplates extends GuiNPCInterface2
 
     @Override
     public void setGuiData(CompoundTag compound) {
-        if (compound.contains("DropsTemplate", 10)) {
+        if (NBTTags.has(compound, "DropsTemplate", 10)) {
             // Reload template from server
-            String name = compound.getString("TemplateName");
+            String name = compound.getStringOr("TemplateName", "");
             if (DropController.getInstance().templates.containsKey(name)) {
                 temp = DropController.getInstance().templates.get(name);
                 updateGroups();

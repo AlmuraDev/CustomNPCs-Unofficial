@@ -46,17 +46,17 @@ public class JobHealer extends JobInterface implements IJobHealer {
       super.load(compound);
       type = JobType.HEALER;
       effects.clear();
-      if (compound.contains("HealerData", 9)) {
-         for (int i = 0; i < compound.getList("HealerData", 10).size(); i++) {
-            HealerSettings hs = new HealerSettings(compound.getList("HealerData", 10).getCompound(i));
+      if (NBTTags.has(compound, "HealerData", 9)) {
+         for (int i = 0; i < compound.getListOrEmpty("HealerData").size(); i++) {
+            HealerSettings hs = new HealerSettings(compound.getListOrEmpty("HealerData").getCompoundOrEmpty(i));
             effects.put(hs.id, hs);
          }
       }
-      else if (compound.contains("HealerRange", 3)) { // OLD
-         int range = compound.getInt("HealerRange");
-         int speed = ValueUtil.correctInt(compound.getInt("HealerSpeed"), 10, Integer.MAX_VALUE);
-         byte type = compound.getByte("HealerType");
-         HashMap<Integer, Integer> oldMap = NBTTags.getIntegerIntegerMap(compound.getList("BeaconEffects", 10));
+      else if (NBTTags.has(compound, "HealerRange", 3)) { // OLD
+         int range = compound.getIntOr("HealerRange", 0);
+         int speed = ValueUtil.correctInt(compound.getIntOr("HealerSpeed", 0), 10, Integer.MAX_VALUE);
+         byte type = compound.getByteOr("HealerType", (byte) 0);
+         HashMap<Integer, Integer> oldMap = NBTTags.getIntegerIntegerMap(compound.getListOrEmpty("BeaconEffects"));
          for (int id : oldMap.keySet()) {
             HealerSettings hs = new HealerSettings(id, range, speed, oldMap.get(id), type);
             effects.put(hs.id, hs);
@@ -89,7 +89,7 @@ public class JobHealer extends JobInterface implements IJobHealer {
    public void aiStartExecuting() {
       boolean activated = false;
       for (Integer id : affected.keySet()) {
-         MobEffect potion = MobEffect.byId(id);
+         net.minecraft.core.Holder<MobEffect> potion = noppes.npcs.api.constants.PotionEffectType.getMCHolder(id);
          if (potion == null) { continue; }
          HealerSettings hs = effects.get(id);
          if (!hs.isMassive) {
@@ -97,7 +97,7 @@ public class JobHealer extends JobInterface implements IJobHealer {
             LivingEntity entity = null;
             try {
                List<LivingEntity> filteredEntities = affected.get(id).stream()
-                       .filter(e -> e.getActiveEffects().stream().noneMatch(effect -> effect.getEffect() == potion))
+                       .filter(e -> e.getActiveEffects().stream().noneMatch(effect -> effect.getEffect().equals(potion)))
                        .toList();
                if (!filteredEntities.isEmpty()) { entity = filteredEntities.get(rnd.nextInt(filteredEntities.size())); }
             }
@@ -126,8 +126,8 @@ public class JobHealer extends JobInterface implements IJobHealer {
       }
       affected.clear();
       if (npc != null && activated) {
-         if (!npc.getMainHandItem().isEmpty()) { npc.swing(InteractionHand.MAIN_HAND); }
-         else { npc.swing(InteractionHand.OFF_HAND); }
+         if (!npc.getMainHandItem().isEmpty()) { npc.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
+         else { npc.swing(InteractionHand.OFF_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
       }
    }
 
@@ -148,7 +148,7 @@ public class JobHealer extends JobInterface implements IJobHealer {
 
    @Override
    public IHealerEffect addEffect(int effectId, int range, int speed, int amplifier, int type) {
-      if (MobEffect.byId(effectId) == null) { return null; }
+      if (noppes.npcs.api.constants.PotionEffectType.getMCHolder(effectId) == null) { return null; }
       if (!effects.containsKey(effectId)) { effects.put(effectId, new HealerSettings(effectId, range, speed, amplifier, (byte) type)); }
       return effects.get(effectId);
    }

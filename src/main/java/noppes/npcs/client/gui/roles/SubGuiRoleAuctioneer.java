@@ -1,7 +1,7 @@
 package noppes.npcs.client.gui.roles;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import noppes.npcs.client.gui.util.GuiNPCInterface;
@@ -57,21 +57,21 @@ public class SubGuiRoleAuctioneer extends GuiNPCInterface implements IGuiData, I
         if (data.containsValue(id) && !select.getString().isEmpty()) { scroll.setSelected(select); }
         add(scroll.setPos(x, y));
         addLabel(0, x + 2, y - 10, "auctioneer.select")
-                .setSize(170, 12)
+                .setSizes(170, 12)
                 .setHoverTexts("auctioneer.hover.role.list");
         addButton(66, guiLeft + 50, guiTop + 190, "gui.done")
-                .setSize(90, 20)
+                .setSizes(90, 20)
                 .setHoverTexts("hover.back");
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (background != null) { // add right
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             matrixStack.pushPose();
             matrixStack.translate(guiLeft, guiTop, 0.0f);
             matrixStack.scale(bgScale, bgScale, bgScale);
-            graphics.blit(background, imageWidth, 0, 252, 0, 4, imageHeight);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, background, imageWidth, 0, 252, 0, 4, imageHeight);
             matrixStack.popPose();
         }
         super.render(graphics, mouseX, mouseY, partialTicks);

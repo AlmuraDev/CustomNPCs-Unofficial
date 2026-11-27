@@ -1,8 +1,8 @@
 package noppes.npcs.shared.client.util;
 
+import net.minecraft.client.renderer.texture.DynamicTexture;
+
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.platform.TextureUtil;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.awt.*;
 import java.io.File;
@@ -11,30 +11,30 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.shared.SharedReferences;
 import org.apache.commons.io.FileUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 
-@OnlyIn(Dist.CLIENT)
-public class ImageDownloadAlt extends SimpleTexture {
+/**
+ * A skin or part texture from a URL: downloaded into a cache file, then registered as a dynamic texture at
+ * {@link #location}. Until then the location shows the missing texture (26.3 has no upload into an existing id).
+ */
+public class ImageDownloadAlt {
 
    private static final Logger logger = LogManager.getLogger();
    public final File cacheFile;
    private final String imageUrl;
    private final boolean fix64;
    private final Runnable r;
-   public final ResourceLocation location;
+   public final Identifier location;
    public boolean uploaded = false;
 
-   public ImageDownloadAlt(File file, String url, ResourceLocation locationIn, ResourceLocation defaultLocation, boolean fix64In, Runnable rIn) {
-      super(defaultLocation);
+   public ImageDownloadAlt(File file, String url, Identifier locationIn, Identifier defaultLocation, boolean fix64In, Runnable rIn) {
       location = locationIn;
       cacheFile = file;
       imageUrl = url;
@@ -45,35 +45,18 @@ public class ImageDownloadAlt extends SimpleTexture {
    public void setImage(NativeImage image) {
       Minecraft.getInstance().execute(() -> {
          uploaded = true;
-         if (!RenderSystem.isOnRenderThread()) { RenderSystem.recordRenderCall(() -> upload(image)); }
-         else { upload(image); }
+         Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(location::toString, image));
          r.run();
       });
    }
 
-   private void upload(NativeImage imageIn) {
-      TextureUtil.prepareImage(getId(), imageIn.getWidth(), imageIn.getHeight());
-      imageIn.upload(0, 0, 0, true);
-   }
-
    public void load(@NotNull ResourceManager resourceManager) throws IOException {
-      if (cacheFile != null && cacheFile.isFile()) {
-          logger.debug("Loading http texture from local cache ({})", cacheFile);
-         NativeImage image;
-         try {
-            image = NativeImage.read(new FileInputStream(cacheFile));
-            setImage(parseUserSkin(image));
-            return;
-         } catch (IOException e) {
-            super.load(resourceManager);
-             logger.error("Couldn't load skin ({})", cacheFile, e);
-         }
-      }
-      if (!uploaded) {
-         try {
-            uploaded = true;
-            super.load(resourceManager);
-         } catch (Exception ignored) {
+      if (cacheFile != null && cacheFile.isFile() && !uploaded) {
+         logger.debug("Loading http texture from local cache ({})", cacheFile);
+         try (FileInputStream stream = new FileInputStream(cacheFile)) {
+            setImage(parseUserSkin(NativeImage.read(stream)));
+         } catch (Exception e) {
+            logger.error("Couldn't load skin ({})", cacheFile, e);
          }
       }
    }
@@ -161,7 +144,7 @@ public class ImageDownloadAlt extends SimpleTexture {
       int i1;
       for(l = x; l < width; ++l) {
          for(i1 = y; i1 < height; ++i1) {
-            int k = image.getPixelRGBA(l, i1);
+            int k = image.getPixel(l, i1);
             if ((k >> 24 & 255) < 128) {
                return;
             }
@@ -169,7 +152,7 @@ public class ImageDownloadAlt extends SimpleTexture {
       }
       for(l = x; l < width; ++l) {
          for(i1 = y; i1 < height; ++i1) {
-            image.setPixelRGBA(l, i1, image.getPixelRGBA(l, i1) & new Color(0xFFFFFF).getRGB());
+            image.setPixel(l, i1, image.getPixel(l, i1) & new Color(0xFFFFFF).getRGB());
          }
       }
    }
@@ -177,7 +160,7 @@ public class ImageDownloadAlt extends SimpleTexture {
    private static void setAreaOpaque(NativeImage image, int x, int y, int width, int height) {
       for (int i = x; i < width; ++i) {
          for (int j = y; j < height; ++j) {
-            image.setPixelRGBA(i, j, image.getPixelRGBA(i, j) | new Color(0xFF000000).getRGB());
+            image.setPixel(i, j, image.getPixel(i, j) | new Color(0xFF000000).getRGB());
          }
       }
    }

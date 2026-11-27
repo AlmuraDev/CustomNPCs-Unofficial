@@ -3,12 +3,11 @@ package noppes.npcs.client.gui.player;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.constants.EnumGuiType;
 import noppes.npcs.controllers.AuctionController;
@@ -24,13 +23,12 @@ import noppes.npcs.util.ValueUtil;
 
 import javax.annotation.Nonnull;
 
-@OnlyIn(Dist.CLIENT)
 public class GuiNpcAuction extends GuiBasic {
 
     protected final float SCALE = 0.95f;
     protected GuiAuctionScrollNop scroll;
     protected AuctionHouse auction;
-    protected final ResourceLocation buttons;
+    protected final Identifier buttons;
     public boolean createLot;
 
     public GuiNpcAuction(AuctionHouse auctionIn) {
@@ -39,8 +37,8 @@ public class GuiNpcAuction extends GuiBasic {
 
         auction = auctionIn.copy();
         int type = auction.getTextureType();
-        background = new ResourceLocation(CustomNpcs.MODID, "textures/gui/auctions/background_" + type + ".png");
-        buttons = new ResourceLocation(CustomNpcs.MODID, "textures/gui/auctions/buttons_" + type + ".png");
+        background = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/auctions/background_" + type + ".png");
+        buttons = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/auctions/buttons_" + type + ".png");
     }
 
     @Override
@@ -60,7 +58,7 @@ public class GuiNpcAuction extends GuiBasic {
                 Util.instance.getOldFormattedText(Component.translatable(auction.name).withStyle(ChatFormatting.RESET)))
                 .withStyle(ChatFormatting.YELLOW);
         addLabel(0, x + (imageWidth - font.width(title)) / 2, y, title)
-                .setSize(imageWidth - 10, 10)
+                .setSizes(imageWidth - 10, 10)
                 .setColor(CustomNpcs.MainColor.getRGB());
         x += 5;
         if (scroll == null) { scroll = new GuiAuctionScrollNop(this, auction); }
@@ -69,26 +67,26 @@ public class GuiNpcAuction extends GuiBasic {
         add(scroll);
         y = scroll.getY() + scroll.height + 2;
         // found
-        ResourceLocation bt = new ResourceLocation(CustomNpcs.MODID, "textures/gui/auctions/buttons_" + auction.getTextureType() + ".png");
+        Identifier bt = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/auctions/buttons_" + auction.getTextureType() + ".png");
         int w = (int) (imageWidth * 0.35f);
         addTextField(20, x + 1, y + 1, w, 12, "")
                 .setMaxStringLength(20);
         int wB = (imageWidth - w - 26) / 4;
         addButton(50, x + w + 4, y, "gui.found")
-                .setSize(wB, 14)
+                .setSizes(wB, 14)
                 .setTexture(bt)
                 .setUV(0, 0, 256, 28)
                 .setIsAnim(true);
         // pay
         addButton(51, x + w + wB + 12, y, "auction.bid")
-                .setSize(wB, 14)
+                .setSizes(wB, 14)
                 .setIsEnabled(scroll.selectedLot != null && auction.clientAvailabilityBuyout)
                 .setTexture(bt)
                 .setUV(0, 112, 128, 28)
                 .setAlignLeft()
                 .setIsAnim(true);
         addButton(52, x + w + (wB + 2) * 2 + 10, y, "auction.buyout")
-                .setSize(wB, 14)
+                .setSizes(wB, 14)
                 .setIsEnabled(scroll.selectedLot != null && auction.clientAvailabilityBuyout && scroll.selectedLot.canBuyout())
                 .setTexture(bt)
                 .setUV(128, 112, 128, 28)
@@ -96,7 +94,7 @@ public class GuiNpcAuction extends GuiBasic {
                 .setIsAnim(true);
         // create
         addButton(53, x + w + (wB + 2) * 3 + 10, y, "auction.create")
-                .setSize(wB, 14)
+                .setSizes(wB, 14)
                 .setIsEnabled(auction.clientAvailabilityLot)
                 .setTexture(bt)
                 .setUV(0, 0, 256, 28)
@@ -108,7 +106,7 @@ public class GuiNpcAuction extends GuiBasic {
                     .append(": " + Util.instance.getTextReducedNumber(value, true, true, true))
                     .append(CustomNpcs.displayCurrencies));
             addLabel(1, x + imageWidth - (auction.getCurrencyType() == 0 ? 140 : 70), y + 16, money)
-                    .setSize(w + 2, 10)
+                    .setSizes(w + 2, 10)
                     .setColor(CustomNpcs.MainColor.getRGB())
                     .setHoverTexts(Component.translatable("inventory.hover.currency")
                             .append(" " + value + CustomNpcs.displayCurrencies));
@@ -119,7 +117,7 @@ public class GuiNpcAuction extends GuiBasic {
                     .append(": " + Util.instance.getTextReducedNumber(PlayerData.get(player).game.getDonat(), true, true, true))
                     .append(CustomNpcs.displayDonation));
             addLabel(2, x + imageWidth - 70, y + 16, donat)
-                    .setSize(w + 2, 10)
+                    .setSizes(w + 2, 10)
                     .setColor(CustomNpcs.MainColor.getRGB())
                     .setHoverTexts(Component.translatable("inventory.hover.donat")
                             .append(" " + value + CustomNpcs.displayDonation));
@@ -127,9 +125,9 @@ public class GuiNpcAuction extends GuiBasic {
     }
 
     @Override
-    public void renderBackground(@Nonnull GuiGraphics graphics) {
+    public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate((float) guiLeft, (float) guiTop, 0.0F);
 
@@ -149,7 +147,7 @@ public class GuiNpcAuction extends GuiBasic {
 
         for (int col = 0; col < maxCol; ++col) {
             for (int row = 0; row < maxRow; ++row) {
-                graphics.blit(background, col * tileWidth,
+                noppes.npcs.client.util.GuiDraw.blit(graphics, background, col * tileWidth,
                         row * tileHeight,
                         col == 0 ? 0 : col == maxCol - 1 ? uMax : uOffset,
                         row == 0 ? 0 : row == maxRow - 1 ? vMax : vOffset,
@@ -169,7 +167,7 @@ public class GuiNpcAuction extends GuiBasic {
             float w = font.width(label.getMessage()) + 1.0f;
             matrixStack.translate((float) label.getX() + w, (float) guiTop + imageHeight - 14.5f, 0.0F);
             matrixStack.scale(scale, scale, scale);
-            graphics.blit(MONEY, 0, 0, 0, 0, 256, 256);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, MONEY, 0, 0, 0, 0, 256, 256);
             matrixStack.popPose();
         }
         label = getLabel(2);
@@ -178,7 +176,7 @@ public class GuiNpcAuction extends GuiBasic {
             float w = font.width(label.getMessage()) + 1.0f;
             matrixStack.translate((float) label.getX() + w, (float) guiTop + imageHeight - 14.5f, 0.0F);
             matrixStack.scale(scale, scale, scale);
-            graphics.blit(DONAT, 0, 0, 0, 0, 256, 256);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, DONAT, 0, 0, 0, 0, 256, 256);
             matrixStack.popPose();
         }
     }

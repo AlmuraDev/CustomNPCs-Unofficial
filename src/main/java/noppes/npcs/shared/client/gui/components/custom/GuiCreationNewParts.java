@@ -16,16 +16,17 @@ import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import noppes.npcs.client.util.NopBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.gui.ICustomGuiComponent;
@@ -61,9 +62,9 @@ public class GuiCreationNewParts
         implements IComponentCustomGui, ICustomScrollListener {
 
    private static String active = "";
-   private static PlayerModel<LivingEntity> biped;
-   private static final ResourceLocation colorWheel = new ResourceLocation("moreplayermodels", "textures/gui/colorwheel.png");
-   public static final ResourceLocation buttonsResource = new ResourceLocation("moreplayermodels", "textures/gui/arrowbuttons.png");
+   private static PlayerModel biped;
+   private static final Identifier colorWheel = Identifier.fromNamespaceAndPath("moreplayermodels", "textures/gui/colorwheel.png");
+   public static final Identifier buttonsResource = Identifier.fromNamespaceAndPath("moreplayermodels", "textures/gui/arrowbuttons.png");
 
    private final CustomGuiScroll scroll;
    private final CustomGuiSlider slider;
@@ -94,11 +95,11 @@ public class GuiCreationNewParts
          entity.component.setRotation((int)slider.getValue() - 180);
          entity.init();
       }))).disablePackets();
-      biped = new PlayerModel<>(minecraft.getEntityModels().bakeLayer(ModelLayers.PLAYER), true);
+      biped = new PlayerModel(minecraft.getEntityModels().bakeLayer(ModelLayers.PLAYER), true);
    }
 
    public void openSubgui(GuiCustom parent, GuiCustom subgui) {
-      subgui.init(minecraft, parent.width, parent.height);
+      subgui.init(parent.width, parent.height);
       subgui.parent = parent;
       parent.subgui = subgui;
       if (subgui.guiWrapper != null) { subgui.background = new CustomGuiTexturedRect(subgui, (CustomGuiTexturedRectWrapper)subgui.guiWrapper.getBackgroundRect()); }
@@ -110,7 +111,7 @@ public class GuiCreationNewParts
    }
 
    @SuppressWarnings("unused")
-   public void onRender(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void onRender(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       entity.visible = listener.subgui == null;
       render(graphics, mouseX, mouseY, partialTicks);
    }
@@ -150,13 +151,13 @@ public class GuiCreationNewParts
    public ICustomGuiComponent component() { return null; }
 
    @Override
-   protected void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) { }
+   protected void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) { }
 
    @Override
    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) { return false; }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) { }
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) { }
 
    public void save() { Packets.sendServer(new SPacketCustomGuiParts(data.save())); }
 
@@ -182,7 +183,7 @@ public class GuiCreationNewParts
             screen.init();
          }).setDisablePackets();
          gui.addLabel(23, "gui.texture", 4, 130, 10, 100).setVisible(!dataIn.usePlayerSkin);
-         ResourceLocation loc = dataIn.getDefaultTexture();
+         Identifier loc = dataIn.getDefaultTexture();
          CustomGuiTextFieldWrapper tf = (CustomGuiTextFieldWrapper)gui.addTextField(24, 4, 140, 220, 20).setText(loc == null ? "" : loc.toString()).setOnFocusLost((gui2, text) -> dataIn.setTexture(text.getText())).setVisible(!dataIn.usePlayerSkin).setDisablePackets();
          gui.addButton(25, "gui.select", 226, 140, 80, 20).setOnPress((gui2, button) -> openSubgui(screen, openTextureBasic(dataIn.getDefaultTexture() == null ? "" : dataIn.getDefaultTexture().toString(), (resource) -> {
             dataIn.setTexture(resource);
@@ -319,7 +320,7 @@ public class GuiCreationNewParts
          listener = parent;
          part = partIn;
          all.add(partIn);
-         for (Entry<ResourceLocation, MpmPart> entry : MpmPartReader.PARTS.entrySet()) {
+         for (Entry<Identifier, MpmPart> entry : MpmPartReader.PARTS.entrySet()) {
             if (entry.getValue().parentId != null && entry.getValue().parentId.equals(partIn.id)) {
                all.add(entry.getValue());
             }
@@ -343,27 +344,21 @@ public class GuiCreationNewParts
       }
 
       @SuppressWarnings("deprecation")
-      public void renderModel(GuiGraphics graphics) {
+      public void renderModel(GuiGraphicsExtractor graphics) {
          int x1 = getX();
          int x2 = getX() + SIZE;
          int y1 = getY();
          int y2 = getY() + SIZE - 1;
          graphics.fill(x1, y1, x2, y2, -3750202);
          renderData.mpmParts = GuiCreationNewParts.this.data.mpmParts;
-         PoseStack posestack = RenderSystem.getModelViewStack();
-         posestack.pushPose();
-         posestack.translate(0.0D, 0.0D, 100.0D + (double) zPos);
-         posestack.scale(1.0F, 1.0F, -1.0F);
-         RenderSystem.applyModelViewMatrix();
+         // 26.3: GUI pipelines set this state: RenderSystem.applyModelViewMatrix();
          PoseStack matrixStack = new PoseStack();
          matrixStack.translate((float) getX(), (float)(getY() - listener.scrollingPanel.comps.scrollAmount), 1.0F);
          matrixStack.pushPose();
          EntityRenderDispatcher entityRendererManager = minecraft.getEntityRenderDispatcher();
-         entityRendererManager.setRenderShadow(false);
-         BufferSource iRenderTypeBuffer = minecraft.renderBuffers().bufferSource();
-         VertexConsumer iVertex = iRenderTypeBuffer.getBuffer(RenderType.entityCutoutNoCull(npc.textureLocation));
-         Lighting.setupForEntityInInventory();
-         RenderSystem.runAsFancy(() -> {
+         noppes.npcs.client.util.NopBufferSource iRenderTypeBuffer = new noppes.npcs.client.util.NopBufferSource();
+         VertexConsumer iVertex = iRenderTypeBuffer.getBuffer(RenderTypes.entityCutout(npc.textureLocation));
+         {
             GuiCreationNewParts.biped.leftLeg.visible = !part.hiddenParts.contains(BodyPart.LEFT_LEG) && !part.hiddenParts.contains(BodyPart.LEGS);
             GuiCreationNewParts.biped.leftPants.visible = GuiCreationNewParts.biped.leftPants.visible && GuiCreationNewParts.biped.leftLeg.visible;
             GuiCreationNewParts.biped.rightLeg.visible = !part.hiddenParts.contains(BodyPart.RIGHT_LEG) && !part.hiddenParts.contains(BodyPart.LEGS);
@@ -379,16 +374,16 @@ public class GuiCreationNewParts
             if (part.bodyPart == BodyPart.HEAD) {
                matrixStack.translate(32.0F, 46.0F, 25.0F);
                matrixStack.scale(36.0F, 36.0F, 36.0F);
-               matrixStack.mulPose(Axis.XP.rotation(0.3926991F));
-               matrixStack.mulPose(Axis.YP.rotation((float) part.previewRotation * 0.017453292F));
+               matrixStack.rotate(Axis.XP.rotation(0.3926991F));
+               matrixStack.rotate(Axis.YP.rotation((float) part.previewRotation * 0.017453292F));
                GuiCreationNewParts.biped.head.render(matrixStack, iVertex, 15728880, OverlayTexture.NO_OVERLAY);
             }
             ModelPartWrapper modelPart;
             if (part.bodyPart == BodyPart.LEGS) {
                matrixStack.translate(18.0F, 12.0F, 25.0F);
                matrixStack.scale(36.0F, 36.0F, 36.0F);
-               matrixStack.mulPose(Axis.XP.rotation(0.3926991F));
-               matrixStack.mulPose(Axis.YP.rotation((float) part.previewRotation * 0.017453292F));
+               matrixStack.rotate(Axis.XP.rotation(0.3926991F));
+               matrixStack.rotate(Axis.YP.rotation((float) part.previewRotation * 0.017453292F));
                GuiCreationNewParts.biped.body.render(matrixStack, iVertex, 15728880, OverlayTexture.NO_OVERLAY);
                if (part.animationType == PartBehaviorType.LEGS) {
                   modelPart = part.getPart("right_leg");
@@ -411,8 +406,8 @@ public class GuiCreationNewParts
             if (part.bodyPart == BodyPart.ARMS) {
                matrixStack.translate(18.0F, 12.0F, 25.0F);
                matrixStack.scale(36.0F, 36.0F, 36.0F);
-               matrixStack.mulPose(Axis.XP.rotation(0.3926991F));
-               matrixStack.mulPose(Axis.YP.rotation((float) part.previewRotation * 0.017453292F));
+               matrixStack.rotate(Axis.XP.rotation(0.3926991F));
+               matrixStack.rotate(Axis.YP.rotation((float) part.previewRotation * 0.017453292F));
                GuiCreationNewParts.biped.body.render(matrixStack, iVertex, 15728880, OverlayTexture.NO_OVERLAY);
                if (part.animationType == PartBehaviorType.ARMS) {
                   modelPart = part.getPart("right_arm");
@@ -435,8 +430,8 @@ public class GuiCreationNewParts
             if (part.bodyPart == BodyPart.BODY) {
                matrixStack.translate(18.0F, 18.0F, 25.0F);
                matrixStack.scale(36.0F, 36.0F, 36.0F);
-               matrixStack.mulPose(Axis.XP.rotation(0.3926991F));
-               matrixStack.mulPose(Axis.YP.rotation((float) part.previewRotation * 0.017453292F));
+               matrixStack.rotate(Axis.XP.rotation(0.3926991F));
+               matrixStack.rotate(Axis.YP.rotation((float) part.previewRotation * 0.017453292F));
                GuiCreationNewParts.biped.body.render(matrixStack, iVertex, 15728880, OverlayTexture.NO_OVERLAY);
             }
 
@@ -447,17 +442,15 @@ public class GuiCreationNewParts
                LayerParts.renderPart(data, partC, matrixStack, iRenderTypeBuffer, 15728880, npc, GuiCreationNewParts.biped, renderData);
             }
 
-         });
-         iRenderTypeBuffer.endBatch();
+         }
+         noppes.npcs.client.util.GuiPip.drawRecorded(graphics, iRenderTypeBuffer);
          matrixStack.popPose();
-         posestack.popPose();
-         entityRendererManager.setRenderShadow(true);
-         RenderSystem.applyModelViewMatrix();
+         // 26.3: GUI pipelines set this state: RenderSystem.applyModelViewMatrix();
       }
 
-      public void renderWidget(@Nonnull GuiGraphics graphics, int xMouse, int yMouse, float tick) { }
+      public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int xMouse, int yMouse, float tick) { }
 
-      public void renderIcons(GuiGraphics graphics, int xMouse, int yMouse) {
+      public void renderIcons(GuiGraphicsExtractor graphics, int xMouse, int yMouse) {
          int colorX = -1;
          int guiY;
          int x1;
@@ -468,10 +461,10 @@ public class GuiCreationNewParts
             int x2 = getX() + SIZE;
             x1 = getY();
             x2x = getY() + SIZE - 1;
-            graphics.hLine(guiY, x2, x1, colorX);
-            graphics.hLine(guiY, x2, x2x, colorX);
-            graphics.hLine(guiY, x1, x2x, colorX);
-            graphics.hLine(x2, x1, x2x, colorX);
+            graphics.horizontalLine(guiY, x2, x1, colorX);
+            graphics.horizontalLine(guiY, x2, x2x, colorX);
+            graphics.horizontalLine(guiY, x1, x2x, colorX);
+            graphics.horizontalLine(x2, x1, x2x, colorX);
             guiY = getX() + SIZE - 16;
             x2 = getX() + SIZE;
             x1 = getY() + 1;
@@ -483,20 +476,20 @@ public class GuiCreationNewParts
             x1 = getY() + 2;
             x2x = getY() + 14;
             graphics.fill(guiY, x1, x2, x2x, -16777216);
-            graphics.hLine(guiY, x2, x1, color);
-            graphics.hLine(guiY, x2, x2x, color);
-            graphics.hLine(guiY, x1, x2x, color);
-            graphics.hLine(x2, x1, x2x, color);
+            graphics.horizontalLine(guiY, x2, x1, color);
+            graphics.horizontalLine(guiY, x2, x2x, color);
+            graphics.horizontalLine(guiY, x1, x2x, color);
+            graphics.horizontalLine(x2, x1, x2x, color);
             if (!part.isEnabled) {
-               graphics.drawString(minecraft.font, Component.literal("X").withStyle(ChatFormatting.BOLD), guiY + 4, x1 + 3, 16711680);
+               graphics.text(minecraft.font, Component.literal("X").withStyle(ChatFormatting.BOLD), guiY + 4, x1 + 3, noppes.npcs.client.util.GuiDraw.argb(16711680));
             } else if (selected) {
                char c = (char) Integer.parseInt("2713", 16);
-               graphics.drawString(minecraft.font, Component.literal("" + c).withStyle(ChatFormatting.BOLD), guiY + 3, x1 + 2, 65280);
+               graphics.text(minecraft.font, Component.literal("" + c).withStyle(ChatFormatting.BOLD), guiY + 3, x1 + 2, noppes.npcs.client.util.GuiDraw.argb(65280));
             }
          }
          guiY = getY() + 16;
-         RenderSystem.setShaderTexture(0, GuiCreationNewParts.colorWheel);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiDraw.bindTexture( GuiCreationNewParts.colorWheel);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
          int size = 14;
          x1 = getX() + SIZE - 15;
          x2x = x1 + size;
@@ -508,27 +501,27 @@ public class GuiCreationNewParts
             y1 = guiY - 1;
             size = 16;
          }
-         graphics.blit(GuiCreationNewParts.colorWheel, x1, y1, 0, 0.0F, 0.0F, size, size, size, size);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, GuiCreationNewParts.colorWheel, x1, y1, 0, 0.0F, 0.0F, size, size, size, size);
          guiY += 15;
-         RenderSystem.setShaderTexture(0, GuiCreationNewParts.buttonsResource);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiDraw.bindTexture( GuiCreationNewParts.buttonsResource);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
          if (all.size() > 1) {
             x1 = getX() + SIZE - 17;
             x2x = x1 + 6;
             y2 = guiY + 8;
-            RenderSystem.setShaderTexture(0, GuiCreationNewParts.buttonsResource);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            noppes.npcs.client.util.GuiDraw.bindTexture( GuiCreationNewParts.buttonsResource);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             hoverL = xMouse >= x1 && yMouse >= guiY && xMouse < x2x && yMouse < y2;
-            graphics.blit(GuiCreationNewParts.buttonsResource, x1, guiY, 0, hoverL ? 76 : 60, 6, 8);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiCreationNewParts.buttonsResource, x1, guiY, 0, hoverL ? 76 : 60, 6, 8);
             String s = "" + all.indexOf(part);
-            graphics.drawString(minecraft.font, s, (int)((float)x1 + 9.5F - (float) minecraft.font.width(s) / 2.0F), (int)((float)guiY + 0.5F), 0);
-            RenderSystem.setShaderTexture(0, GuiCreationNewParts.buttonsResource);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            graphics.text(minecraft.font, s, (int)((float)x1 + 9.5F - (float) minecraft.font.width(s) / 2.0F), (int)((float)guiY + 0.5F), noppes.npcs.client.util.GuiDraw.argb(0));
+            noppes.npcs.client.util.GuiDraw.bindTexture( GuiCreationNewParts.buttonsResource);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             x1 = getX() + SIZE - 5;
             x2x = x1 + 6;
             y2 = guiY + 8;
             hoverR = xMouse >= x1 && yMouse >= guiY && xMouse < x2x && yMouse < y2;
-            graphics.blit(GuiCreationNewParts.buttonsResource, x1, guiY, 6, hoverR ? 76 : 60, 6, 8);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiCreationNewParts.buttonsResource, x1, guiY, 6, hoverR ? 76 : 60, 6, 8);
             guiY += 11;
          }
          if (!basic) {
@@ -537,7 +530,7 @@ public class GuiCreationNewParts
                x2x = x1 + 14;
                y2 = guiY + 14;
                settingsHovered = xMouse >= x1 && yMouse >= guiY && xMouse < x2x && yMouse < y2;
-               graphics.blit(GuiCreationNewParts.buttonsResource, x1, guiY, 0, settingsHovered ? 140 : 126, 14, 14);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, GuiCreationNewParts.buttonsResource, x1, guiY, 0, settingsHovered ? 140 : 126, 14, 14);
             }
 
             size = 8;
@@ -548,12 +541,12 @@ public class GuiCreationNewParts
             infoHovered = xMouse >= x1 && yMouse >= y1 && xMouse < x2x && yMouse < y2;
             MutableComponent text = Component.literal("i").withStyle(ChatFormatting.BOLD);
             if (infoHovered) { text = text.withStyle(ChatFormatting.UNDERLINE); }
-            graphics.drawString(minecraft.font, text, x1 + 3, y1 + 2, 0);
+            graphics.text(minecraft.font, text, x1 + 3, y1 + 2, noppes.npcs.client.util.GuiDraw.argb(0));
          }
       }
 
       public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
-         if (!super.clicked(mouseX, mouseY)) { return false; }
+         if (!(active && visible && isMouseOver(mouseX, mouseY))) { return false; }
          if (colorPickerHovered) {
             openSubgui(listener, new GuiModelColor(listener, data.getColor(), (color) -> {
                data.setColor(color);
@@ -587,12 +580,12 @@ public class GuiCreationNewParts
       }
 
       @Override
-      public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
          if (listener.subgui == null) { renderModel(graphics); }
       }
 
       @SuppressWarnings("unused")
-      public void onRenderPost(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      public void onRenderPost(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
          if (listener.subgui == null) {
             renderIcons(graphics, mouseX, mouseY);
             if (infoHovered) {
@@ -732,29 +725,23 @@ public class GuiCreationNewParts
       }
 
       @Override
-      public void renderBackground(@Nonnull GuiGraphics graphics) {
+      public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
          super.renderBackground(graphics);
       }
 
       @Override
       @SuppressWarnings("deprecation")
-      public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
          if (minecraft == null) { minecraft = Minecraft.getInstance(); }
          super.render(graphics, mouseX, mouseY, partialTicks);
 
-         PoseStack posestack = RenderSystem.getModelViewStack();
-         posestack.pushPose();
-         posestack.translate(leftPos + 10, topPos + 10, 150.0D);
-         posestack.scale(1.0F, 1.0F, -1.0F);
-         RenderSystem.applyModelViewMatrix();
+         // 26.3: GUI pipelines set this state: RenderSystem.applyModelViewMatrix();
          PoseStack matrixStack = new PoseStack();
          matrixStack.pushPose();
          EntityRenderDispatcher entityRendererManager = minecraft.getEntityRenderDispatcher();
-         entityRendererManager.setRenderShadow(false);
-         BufferSource iRenderTypeBuffer = minecraft.renderBuffers().bufferSource();
-         VertexConsumer iVertex = iRenderTypeBuffer.getBuffer(RenderType.entityCutoutNoCull(npc.textureLocation));
-         Lighting.setupForEntityInInventory();
-         RenderSystem.runAsFancy(() -> {
+         noppes.npcs.client.util.NopBufferSource iRenderTypeBuffer = new noppes.npcs.client.util.NopBufferSource();
+         VertexConsumer iVertex = iRenderTypeBuffer.getBuffer(RenderTypes.entityCutout(npc.textureLocation));
+         {
             GuiCreationNewParts.biped.body.visible = !part.hiddenParts.contains(BodyPart.BODY);
             GuiCreationNewParts.biped.jacket.visible = GuiCreationNewParts.biped.jacket.visible && GuiCreationNewParts.biped.body.visible;
             GuiCreationNewParts.biped.head.visible = !part.hiddenParts.contains(BodyPart.HEAD);
@@ -765,12 +752,10 @@ public class GuiCreationNewParts
             part.pos = NopVector3f.ZERO;
             part.rot = NopVector3f.ZERO;
             LayerParts.renderPart(data, part, matrixStack, iRenderTypeBuffer, 15728880, npc, biped, renderData);
-         });
-         iRenderTypeBuffer.endBatch();
+         }
+         noppes.npcs.client.util.GuiPip.drawRecorded(graphics, iRenderTypeBuffer);
          matrixStack.popPose();
-         posestack.popPose();
-         entityRendererManager.setRenderShadow(true);
-         RenderSystem.applyModelViewMatrix();
+         // 26.3: GUI pipelines set this state: RenderSystem.applyModelViewMatrix();
       }
 
       @Override

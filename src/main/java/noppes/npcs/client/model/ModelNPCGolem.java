@@ -8,7 +8,7 @@ import noppes.npcs.entity.EntityNPCGolem;
 import noppes.npcs.shared.client.model.NopModelPart;
 import org.jetbrains.annotations.NotNull;
 
-public class ModelNPCGolem<T extends EntityNPCGolem> extends EntityModel<T> {
+public class ModelNPCGolem<T extends EntityNPCGolem> extends LegacyModel<T> {
 
    public NopModelPart head;
    public NopModelPart hat;

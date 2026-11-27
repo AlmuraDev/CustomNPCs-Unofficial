@@ -5,12 +5,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.gui.IComponentsWrapper;
 import noppes.npcs.api.gui.ICustomGuiComponent;
@@ -44,7 +44,7 @@ import noppes.npcs.shared.client.gui.listeners.PostRenderable;
 
 public class GuiCustomComponents {
 
-   public static final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "textures/gui/components.png");
+   public static final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/components.png");
    protected List<IItemSlot> slots = new ArrayList<>();
    protected int draggingId = -1;
    public Map<Integer, IComponentGui> components = new HashMap<>();
@@ -111,9 +111,10 @@ public class GuiCustomComponents {
       slots = newSlots;
    }
 
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       for (IComponentGui component : components.values()) {
-         if (component instanceof Renderable renderable) { renderable.render(graphics, mouseX, mouseY, partialTicks); }
+         if (component instanceof noppes.npcs.shared.client.gui.listeners.custom.IComponentCustomGui custom) { custom.render(graphics, mouseX, mouseY, partialTicks); }
+         else if (component instanceof Renderable renderable) { renderable.extractRenderState(graphics, mouseX, mouseY, partialTicks); }
       }
       for (IItemSlot slot : slots) {
          if (slot.getGuiType() > 0) { renderSlot(graphics, slot); }
@@ -123,30 +124,30 @@ public class GuiCustomComponents {
       }
    }
 
-   public void renderSlot(GuiGraphics graphics, IItemSlot slot) {
-      RenderSystem.setShader(GameRenderer::getPositionTexShader);
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-      RenderSystem.setShaderTexture(0, resource);
-      graphics.blit(resource, slot.getPosX() - 1, slot.getPosY() - 1, 0, 80.0F, (float)((slot.getGuiType() - 1) * 18), 18, 18, 256, 256);
+   public void renderSlot(GuiGraphicsExtractor graphics, IItemSlot slot) {
+      // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+      noppes.npcs.client.util.GuiDraw.bindTexture( resource);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, resource, slot.getPosX() - 1, slot.getPosY() - 1, 0, 80.0F, (float)((slot.getGuiType() - 1) * 18), 18, 18, 256, 256);
    }
 
    public void containerTick() {
       for (IComponentGui component : components.values()) {
-         if (component instanceof EditBox editBox) { editBox.tick(); }
+         // 26.3 edit boxes blink by time, no tick
          if (component instanceof CustomGuiSlider slider) { slider.tick(); }
       }
    }
 
    public boolean charTyped(char typedChar, int keyCode) {
       for (IComponentGui comp : components.values()) {
-         if (comp instanceof GuiEventListener guiEvent && guiEvent.charTyped(typedChar, keyCode)) { return true; }
+         if (comp instanceof GuiEventListener guiEvent && guiEvent.charTyped(noppes.npcs.client.util.InputCompat.character(typedChar, keyCode))) { return true; }
       }
       return false;
    }
 
    public boolean keyPressed(int key, int key_1, int key_2) {
       for (IComponentGui comp : components.values()) {
-         if (comp instanceof GuiEventListener guiEvent && guiEvent.keyPressed(key, key_1, key_2)) { return true; }
+         if (comp instanceof GuiEventListener guiEvent && guiEvent.keyPressed(noppes.npcs.client.util.InputCompat.key(key, key_1, key_2))) { return true; }
       }
       return false;
    }
@@ -154,7 +155,7 @@ public class GuiCustomComponents {
    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
       boolean hasClickedAny = false;
       for (IComponentGui comp : components.values()) {
-         if (comp instanceof GuiEventListener guiEvent && guiEvent.mouseClicked(mouseX, mouseY, mouseButton)) {
+         if (comp instanceof GuiEventListener guiEvent && guiEvent.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false)) {
             if (mouseButton == 0) { draggingId = comp.getId(); }
             hasClickedAny = true;
          }
@@ -164,7 +165,7 @@ public class GuiCustomComponents {
 
    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
       for (IComponentGui comp : components.values()) {
-         if (comp instanceof GuiEventListener guiEvent && comp.getId() == draggingId && guiEvent.mouseDragged(x, y, button, dx, dy)) {
+         if (comp instanceof GuiEventListener guiEvent && comp.getId() == draggingId && guiEvent.mouseDragged(noppes.npcs.client.util.InputCompat.mouse(x, y, button), dx, dy)) {
             return true;
          }
       }
@@ -173,7 +174,7 @@ public class GuiCustomComponents {
 
    public boolean mouseReleased(double x, double y, int button) {
       for (IComponentGui comp : components.values()) {
-         if (comp.getId() == draggingId && comp instanceof GuiEventListener guiEvent && guiEvent.mouseReleased(x, y, button)) {
+         if (comp.getId() == draggingId && comp instanceof GuiEventListener guiEvent && guiEvent.mouseReleased(noppes.npcs.client.util.InputCompat.mouse(x, y, button))) {
             draggingId = -1;
             return true;
          }

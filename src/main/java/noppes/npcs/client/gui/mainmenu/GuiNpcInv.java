@@ -1,10 +1,12 @@
 package noppes.npcs.client.gui.mainmenu;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -126,7 +128,7 @@ public class GuiNpcInv extends GuiContainerNPCInterface2<ContainerNPCInv>
               .setHoverTexts("inv.hover.drops.maxxp");
       // xp loot mode
       addButton(10, guiLeft + 107, guiTop + 88, false, inventory.lootMode ? 1 : 0, "stats.normal", "inv.auto")
-              .setSize(62, 20)
+              .setSizes(62, 20)
               .setHoverTexts("inv.hover.auto.xp");
       // drop type
       addLabel(2, guiLeft + 176, guiTop + 5, "inv.npcInventory")
@@ -134,7 +136,7 @@ public class GuiNpcInv extends GuiContainerNPCInterface2<ContainerNPCInv>
       addLabel(3, guiLeft + 8, guiTop + 101, "inv.inventory")
               .setSize(166, 12);
       addButton(0, guiLeft + 260, guiTop + 4, false, inventory.dropType, "inv.use.drops.0", "inv.use.drops.1", "inv.use.drops.2")
-              .setSize(100, 20)
+              .setSizes(100, 20)
               .setHoverTexts("inv.hover.drops.type");
       // max amount
       addTextField(2, guiLeft + 364, guiTop + 5, 48, 18, "" + inventory.limitation)
@@ -154,7 +156,7 @@ public class GuiNpcInv extends GuiContainerNPCInterface2<ContainerNPCInv>
 
       // Templates
       addLabel(4, guiLeft + 176, guiTop + 27, "gui.templates")
-              .setSize(96, 12)
+              .setSizes(96, 12)
               .setIsVisible(inventory.dropType != 0);
       add(scrollTemplates.setPos(guiLeft + 175, guiTop + 38)
               .setSize(inventory.dropType == 1 ? 238 : 99, 174)
@@ -164,7 +166,7 @@ public class GuiNpcInv extends GuiContainerNPCInterface2<ContainerNPCInv>
 
       // Drops
       addLabel(5, guiLeft + (inventory.dropType == 0 ? 176 : 277), guiTop + 27, "inv.drops")
-              .setSize(inventory.dropType == 0 ? 236 : 138, 12)
+              .setSizes(inventory.dropType == 0 ? 236 : 138, 12)
               .setIsVisible(inventory.dropType != 1);
       LinkedHashMap<Integer, List<Component>> hts = new LinkedHashMap<>();
       List<ItemStack> stacks = new ArrayList<>();
@@ -187,24 +189,24 @@ public class GuiNpcInv extends GuiContainerNPCInterface2<ContainerNPCInv>
               .setStacks(stacks)
               .setIsVisible(inventory.dropType != 1));
       addButton(1, guiLeft + (inventory.dropType == 2 ? 277 : 176), guiTop + 197, "gui.add")
-              .setSize(inventory.dropType == 2 ? 45 : 60, 15)
+              .setSizes(inventory.dropType == 2 ? 45 : 60, 15)
               .setIsVisible(inventory.dropType != 1)
               .setIsEnabled(dropsData.size() < CustomNpcs.MaxItemInDropsNPC)
               .setHoverTexts("inv.hover.add.drop", "" + CustomNpcs.MaxItemInDropsNPC);
       addButton(2, guiLeft + (inventory.dropType == 2 ? 371 : 300), guiTop + 197, "selectServer.edit")
-              .setSize(inventory.dropType == 2 ? 45 : 60, 15)
+              .setSizes(inventory.dropType == 2 ? 45 : 60, 15)
               .setIsVisible(inventory.dropType != 1)
               .setIsEnabled(scrollDrops.hasSelected())
               .setHoverTexts("inv.hover.edit.drop", dropName);
       addButton(3, guiLeft + (inventory.dropType == 2 ? 324 : 238), guiTop + 197, "gui.remove")
-              .setSize(inventory.dropType == 2 ? 45 : 60, 15)
+              .setSizes(inventory.dropType == 2 ? 45 : 60, 15)
               .setIsVisible(inventory.dropType != 1)
               .setIsEnabled(scrollDrops.hasSelected())
               .setHoverTexts("inv.hover.del.drop", dropName);
    }
 
    @Override
-   protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int x, int y) {
+   protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int x, int y) {
       super.renderBg(graphics, partialTicks, x, y);
       for (int i = 0; i < 4; i++) { displayNpc.inventory.setArmor(i, npc.inventory.getArmor(i)); }
       displayNpc.inventory.setRightHand(npc.inventory.getRightHand());
@@ -251,7 +253,7 @@ public class GuiNpcInv extends GuiContainerNPCInterface2<ContainerNPCInv>
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      if (compound.contains("NpcInv", 9)) {
+      if (NBTTags.has(compound, "NpcInv", 9)) {
          inventory.load(compound);
          init();
       }

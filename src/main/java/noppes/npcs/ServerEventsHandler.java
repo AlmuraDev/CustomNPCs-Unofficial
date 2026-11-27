@@ -11,26 +11,25 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.AttachCapabilitiesEvent;
-import net.minecraftforge.event.CommandEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent.SaveToFile;
-import net.minecraftforge.event.entity.player.PlayerEvent.StartTracking;
-import net.minecraftforge.event.entity.player.PlayerEvent.StopTracking;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.CommandEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.SaveToFile;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.StopTracking;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.api.wrapper.ItemStackWrapper;
 import noppes.npcs.api.wrapper.WrapperEntityData;
 import noppes.npcs.client.gui.util.quests.QuestObjective;
@@ -64,7 +63,7 @@ public class ServerEventsHandler {
    private void doKillQuest(Player player, LivingEntity entity, boolean forAll) {
       PlayerData pdata = PlayerData.get(player);
       PlayerQuestData playerQuestData = pdata.questData;
-      @Nullable ResourceLocation loc = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+      @Nullable Identifier loc = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
       String entityRegName = loc == null ? "" : loc.toString();
       String entityClass = entity.getClass().getSimpleName();
       if (entity instanceof Player) { entityClass = "Player"; }
@@ -82,7 +81,7 @@ public class ServerEventsHandler {
                     obj.getEnumType() != EnumQuestTask.KILL &&
                             obj.getEnumType() != EnumQuestTask.AREAKILL) { continue; }
             // dimension
-            if (!obj.dimension.toString().equals("minecraft:any") && !player.level().dimension().location().equals(obj.dimension)) { continue; }
+            if (!obj.dimension.toString().equals("minecraft:any") && !player.level().dimension().identifier().equals(obj.dimension)) { continue; }
             // check target name
             String objectiveName = obj.getTargetName();
             boolean next = false;
@@ -171,7 +170,7 @@ public class ServerEventsHandler {
             else if (item.getItem() == CustomItems.cloner && !(event.getTarget() instanceof Player)) {
                if (CustomNpcsPermissions.hasPermission(player, CustomNpcsPermissions.NPC_CLONE)) {
                   CompoundTag compound = new CompoundTag();
-                  if (event.getTarget().saveAsPassenger(compound)) {
+                  if (noppes.npcs.util.Compat.saveEntity(event.getTarget(), compound)) {
                      event.setCanceled(true);
                      PlayerData data = PlayerData.get(player);
                      ServerCloneController.Instance.cleanTags(compound);
@@ -205,7 +204,7 @@ public class ServerEventsHandler {
 
    @SubscribeEvent
    public void cnpcLivingDeath(LivingDeathEvent event) {
-      if (event.getEntity().level().isClientSide) { return; }
+      if (event.getEntity().level().isClientSide()) { return; }
       CustomNpcs.debugData.start(event.getEntity());
       Entity source = NoppesUtilServer.getDamageSource(event.getSource());
       if (source != null) {
@@ -219,7 +218,7 @@ public class ServerEventsHandler {
          else if (source instanceof EntityNPCInterface && ((EntityNPCInterface) source).getOwner() instanceof Player) { player = (Player) ((EntityNPCInterface) source).getOwner(); }
          else if (source instanceof TamableAnimal && ((TamableAnimal)source).getOwner() instanceof Player) { player = (Player)((TamableAnimal) source).getOwner(); }
          else { player = null;}
-         if (player != null && player.getServer() != null) {
+         if (player != null && noppes.npcs.util.Compat.getServer(player) != null) {
             CustomNPCsScheduler.runTack(() -> doKillQuest(player, event.getEntity(), true));
             if (event.getEntity() instanceof EntityNPCInterface) {
                CustomNPCsScheduler.runTack(() -> doFactionPoints(player, (EntityNPCInterface)event.getEntity()));
@@ -232,26 +231,10 @@ public class ServerEventsHandler {
 
    @SubscribeEvent
    public void cnpcEntityJoinLevel(EntityJoinLevelEvent event) {
-      if (event.getLevel().isClientSide || !(event.getEntity() instanceof Player)) { return; }
+      if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Player)) { return; }
       CustomNpcs.debugData.start(event.getEntity());
       PlayerData.get((Player)event.getEntity()).updateCompanion(event.getLevel());
       CustomNpcs.debugData.end(event.getEntity());
-   }
-
-   @SubscribeEvent(priority = EventPriority.LOW)
-   public void cnpcAttachCapabilitiesEntity(AttachCapabilitiesEvent<Entity> event) {
-      CustomNpcs.debugData.start(event.getObject());
-      if (event.getObject() instanceof Player) { PlayerData.register(event); }
-      if (event.getObject() instanceof LivingEntity) { MarkData.register(event); }
-       WrapperEntityData.register(event);
-       CustomNpcs.debugData.end(event.getObject());
-   }
-
-   @SubscribeEvent
-   public void cnpcAttachCapabilitiesItem(AttachCapabilitiesEvent<ItemStack> event) {
-      CustomNpcs.debugData.start("Item");
-      ItemStackWrapper.register(event);
-      CustomNpcs.debugData.end("Item");
    }
 
    @SubscribeEvent
@@ -263,7 +246,7 @@ public class ServerEventsHandler {
 
    @SubscribeEvent
    public void cnpcStartTracking(StartTracking event) {
-      if (event.getTarget() instanceof LivingEntity && !event.getTarget().level().isClientSide) {
+      if (event.getTarget() instanceof LivingEntity && !event.getTarget().level().isClientSide()) {
          CustomNpcs.debugData.start(event.getEntity());
          if (event.getTarget() instanceof EntityNPCInterface npc) {
             npc.tracking.add(event.getEntity().getId());
@@ -311,8 +294,8 @@ public class ServerEventsHandler {
             CommandContext<CommandSourceStack> context = event.getParseResults().getContext().build(event.getParseResults().getReader().getString());
             Collection<ServerPlayer> players = EntityArgument.getPlayers(context, "targets");
              for (ServerPlayer pl : players) {
-                if (pl.getServer() == null) { continue; }
-                pl.getServer().execute(ListenableFutureTask.create(Executors.callable(() -> {
+                if (noppes.npcs.util.Compat.getServer(pl) == null) { continue; }
+                noppes.npcs.util.Compat.getServer(pl).execute(ListenableFutureTask.create(Executors.callable(() -> {
                     PlayerQuestData playerdata = PlayerData.get(pl).questData;
                     for (QuestData data : playerdata.activeQuests.values()) {
                        for (QuestObjective obj : data.quest.getObjectives(pl)) {

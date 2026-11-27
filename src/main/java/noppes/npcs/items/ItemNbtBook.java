@@ -23,7 +23,7 @@ import java.util.List;
 public class ItemNbtBook extends Item implements INPCToolItem {
 
    public ItemNbtBook() {
-      super((new Properties()).stacksTo(1));
+      super((noppes.npcs.util.Reg.itemProps()).stacksTo(1));
    }
 
    public void blockEvent(ServerPlayer player, BlockPos pos) {
@@ -31,7 +31,7 @@ public class ItemNbtBook extends Item implements INPCToolItem {
       Packets.send(player, new PacketGuiOpen(EnumGuiType.NbtBook, pos));
       CompoundTag data = new CompoundTag();
       BlockEntity tile = player.level().getBlockEntity(pos);
-      if (tile != null) { data = tile.saveWithFullMetadata(); }
+      if (tile != null) { data = noppes.npcs.util.Compat.saveBlockEntity(tile); }
       CompoundTag compound = new CompoundTag();
       compound.put("Data", data);
       Packets.send(player, new PacketGuiData(compound));
@@ -41,7 +41,7 @@ public class ItemNbtBook extends Item implements INPCToolItem {
       if (player == null || target == null) { return; }
       Packets.send(player, new PacketGuiOpen(EnumGuiType.NbtBook, BlockPos.ZERO));
       CompoundTag data = new CompoundTag();
-      target.saveAsPassenger(data);
+      noppes.npcs.util.Compat.saveEntity(target, data);
       CompoundTag compound = new CompoundTag();
       compound.putInt("EntityId", target.getId());
       compound.put("Data", data);
@@ -54,13 +54,18 @@ public class ItemNbtBook extends Item implements INPCToolItem {
       Packets.send(player, new PacketGuiOpen(EnumGuiType.NbtBook, new BlockPos((int) Math.floor(player.getX()), (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()))));
       CompoundTag compound = new CompoundTag();
       compound.putBoolean("Item", true);
-      compound.put("Data", player.getOffhandItem().save(new CompoundTag()));
+      compound.put("Data", noppes.npcs.util.Compat.saveStack(player.getOffhandItem()));
       Packets.send(player, new PacketGuiData(compound));
    }
 
    @Override
-   public void appendHoverText(@Nonnull ItemStack stack, @Nullable Level level, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
+   public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, net.minecraft.world.item.component.TooltipDisplay tooltipDisplay, java.util.function.Consumer<Component> tooltipAdder, net.minecraft.world.item.TooltipFlag flagIn) {
+      Level level = tooltipContext.level();
+      List<Component> list = new java.util.ArrayList<>();
+      try {
       list.add(Component.translatable("info.item.nbt.book"));
+   }
+      finally { list.forEach(tooltipAdder); }
    }
 
 }

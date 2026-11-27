@@ -8,8 +8,7 @@ import java.util.Map.Entry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.client.gui.listeners.IGuiInterface;
 import noppes.npcs.shared.client.gui.listeners.IScrollData;
@@ -54,13 +53,12 @@ public class PacketGuiScrollData extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       if (!scrollData.containsKey(id)) { scrollData.put(id, new HashMap<>()); }
       scrollData.get(id).putAll(data);
       if (step == size) {
-         Screen gui = Minecraft.getInstance().screen;
+         Screen gui = Minecraft.getInstance().gui.screen();
          while (gui instanceof IGuiInterface guiMod && guiMod.hasSubGui()) { gui = guiMod.getSubGui(); }
          Map<String, Integer> map = scrollData.getOrDefault(id, new HashMap<>());
          if (gui instanceof IScrollData guiData) { guiData.setData(new Vector<>(map.keySet()), map); }

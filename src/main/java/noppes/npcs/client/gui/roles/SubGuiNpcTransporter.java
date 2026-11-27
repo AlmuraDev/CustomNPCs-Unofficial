@@ -79,7 +79,7 @@ public class SubGuiNpcTransporter extends GuiNPCInterface2
                           .append(Component.literal("; Z: ").withStyle(ChatFormatting.GRAY))
                           .append(Component.literal("" + loc.pos.getZ()).withStyle(ChatFormatting.GOLD))
                           .append(Component.literal("; Dimension: ").withStyle(ChatFormatting.GRAY))
-                          .append(Component.literal(loc.dimension.location().toString()).withStyle(ChatFormatting.BLUE)));
+                          .append(Component.literal(loc.dimension.identifier().toString()).withStyle(ChatFormatting.BLUE)));
                   j++;
                }
             }
@@ -93,17 +93,17 @@ public class SubGuiNpcTransporter extends GuiNPCInterface2
       addLabel(0, x + 2, y - 11, Component.translatable("gui.categories").append(":"));
       x += 147;
       addLabel(1, x, y - 11, Component.translatable("gui.name").append(":"))
-              .setSize(200, 20)
+              .setSizes(200, 20)
               .setIsVisible(scroll.hasSelected());
       int w = font.width("ID:") + 5;
       addLabel(2, x + 200 - w, y - 11, "ID:" + location.id)
-              .setSize(w + 2, 20)
+              .setSizes(w + 2, 20)
               .setIsVisible(scroll.hasSelected());
       addTextField(0, x, y, 200, 20, location.name)
               .setIsVisible(scroll.hasSelected())
               .setHoverTexts("manager.hover.transport.loc.name");
       addButton(0, x, y + 24, false, location.type, "transporter.discovered", "transporter.start", "transporter.interaction")
-              .setSize(200, 20)
+              .setSizes(200, 20)
               .setIsVisible(scroll.hasSelected())
               .setHoverTexts(Component.translatable("manager.hover.transport.type")
                       .append(Component.translatable("manager.hover.transport.addinfo")));
@@ -118,7 +118,7 @@ public class SubGuiNpcTransporter extends GuiNPCInterface2
    public void save() {
       if (dataCat.containsKey(scroll.getNormalSelected())) {
          location.pos = player.blockPosition();
-         location.dimension = player.getCommandSenderWorld().dimension();
+         location.dimension = player.level().dimension();
          Packets.sendServer(new SPacketTransportSave(dataCat.get(scroll.getNormalSelected()).id, location.save()));
       }
    }

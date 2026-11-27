@@ -1,7 +1,9 @@
 package noppes.npcs.client.layer.block;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -29,9 +31,9 @@ public class LayerBlockModel implements ILayerBlockModel {
     // block
     protected BlockWrapper blockModel = BlockWrapper.AIR;
     // obg
-    protected ResourceLocation objModel = null;
+    protected Identifier objModel = null;
     protected List<String> objVisibleMeshes = new ArrayList<>();
-    protected Map<String, ResourceLocation> objMaterialsReplase = new HashMap<>();
+    protected Map<String, Identifier> objMaterialsReplase = new HashMap<>();
     // box
     protected AABB aabb = Shapes.block().bounds();
 
@@ -61,7 +63,7 @@ public class LayerBlockModel implements ILayerBlockModel {
         CompoundTag nbtLayer = new CompoundTag();
         // models
         if (!itemModel.isEmpty()) {
-            nbtLayer.put("ItemModel", itemModel.getMCItemStack().save(new CompoundTag()));
+            nbtLayer.put("ItemModel", noppes.npcs.util.Compat.saveStack(itemModel.getMCItemStack()));
         }
         if (!blockModel.isEmpty()) {
             nbtLayer.put("BlockModel", blockModel.save());
@@ -72,7 +74,7 @@ public class LayerBlockModel implements ILayerBlockModel {
         for (String mesh : objVisibleMeshes) { ovm.add(StringTag.valueOf(mesh)); }
         nbtLayer.put("OBJVisibleMeshes", ovm);
         ListTag omr = new ListTag();
-        for (Map.Entry<String, ResourceLocation> entry : objMaterialsReplase.entrySet()) {
+        for (Map.Entry<String, Identifier> entry : objMaterialsReplase.entrySet()) {
             CompoundTag nbt = new CompoundTag();
             nbt.putString("K", entry.getKey());
             nbt.putString("V", entry.getValue().toString());
@@ -111,53 +113,53 @@ public class LayerBlockModel implements ILayerBlockModel {
     public void setNbt(INbt nbt) {
         CompoundTag nbtLayer = nbt.getMCNBT();
         // models
-        if (nbtLayer.contains("ItemModel", 10)) {
-            itemModel = (ItemStackWrapper) Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(ItemStack.of(nbtLayer.getCompound("ItemModel")));
+        if (NBTTags.has(nbtLayer, "ItemModel", 10)) {
+            itemModel = (ItemStackWrapper) Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(noppes.npcs.util.Compat.loadStack(nbtLayer.getCompoundOrEmpty("ItemModel")));
         }
-        if (nbtLayer.contains("BlockModel", 10)) {
-            blockModel = BlockWrapper.of(nbt.getMCNBT().getCompound("BlockModel"));
+        if (NBTTags.has(nbtLayer, "BlockModel", 10)) {
+            blockModel = BlockWrapper.of(nbt.getMCNBT().getCompoundOrEmpty("BlockModel"));
         }
         // OBJ
-        if (nbtLayer.contains("OBJModel", 8)) { objModel = new ResourceLocation(nbtLayer.getString("OBJModel")); }
+        if (NBTTags.has(nbtLayer, "OBJModel", 8)) { objModel = Identifier.parse(nbtLayer.getStringOr("OBJModel", "")); }
         objVisibleMeshes.clear();
-        ListTag ovm = nbtLayer.getList("OBJVisibleMeshes", 8);
-        for (int i = 0; i < ovm.size(); i++) { objVisibleMeshes.add(ovm.getString(i)); }
+        ListTag ovm = nbtLayer.getListOrEmpty("OBJVisibleMeshes");
+        for (int i = 0; i < ovm.size(); i++) { objVisibleMeshes.add(ovm.getStringOr(i, "")); }
         objMaterialsReplase.clear();
-        ListTag omr = nbtLayer.getList("OBJVisibleMeshes", 10);
+        ListTag omr = nbtLayer.getListOrEmpty("OBJVisibleMeshes");
         for (int i = 0; i < omr.size(); i++) {
-            CompoundTag mcNbt = omr.getCompound(i);
-            objMaterialsReplase.put(mcNbt.getString("K"), new ResourceLocation(NoppesUtilServer.validLocation(mcNbt.getString("V"))));
+            CompoundTag mcNbt = omr.getCompoundOrEmpty(i);
+            objMaterialsReplase.put(mcNbt.getStringOr("K", ""), Identifier.parse(NoppesUtilServer.validLocation(mcNbt.getStringOr("V", ""))));
         }
         // box
-        ListTag box = nbtLayer.getList("AABB", 6);
-        aabb = new AABB(!box.isEmpty() ? box.getDouble(0) : aabb.minX,
-                box.size() > 1 ? box.getDouble(1) : aabb.minY,
-                box.size() > 2 ? box.getDouble(2) : aabb.minZ,
-                box.size() > 3 ? box.getDouble(3) : aabb.maxX,
-                box.size() > 4 ? box.getDouble(4) : aabb.maxY,
-                box.size() > 5 ? box.getDouble(5) : aabb.maxZ);
+        ListTag box = nbtLayer.getListOrEmpty("AABB");
+        aabb = new AABB(!box.isEmpty() ? box.getDoubleOr(0, 0.0D) : aabb.minX,
+                box.size() > 1 ? box.getDoubleOr(1, 0.0D) : aabb.minY,
+                box.size() > 2 ? box.getDoubleOr(2, 0.0D) : aabb.minZ,
+                box.size() > 3 ? box.getDoubleOr(3, 0.0D) : aabb.maxX,
+                box.size() > 4 ? box.getDoubleOr(4, 0.0D) : aabb.maxY,
+                box.size() > 5 ? box.getDoubleOr(5, 0.0D) : aabb.maxZ);
         // rotate
-        if (nbtLayer.getList("RotateAxis", 5).size() == 3) {
-            for (int i = 0; i < nbtLayer.getList("RotateAxis", 5).size(); i++) {
-                rotateAxis[i] = nbtLayer.getList("RotateAxis", 5).getFloat(i);
+        if (nbtLayer.getListOrEmpty("RotateAxis").size() == 3) {
+            for (int i = 0; i < nbtLayer.getListOrEmpty("RotateAxis").size(); i++) {
+                rotateAxis[i] = nbtLayer.getListOrEmpty("RotateAxis").getFloatOr(i, 0.0F);
             }
         }
         // offset
-        if (nbtLayer.getList("OffsetAxis", 5).size() == 3) {
-            for (int i = 0; i < nbtLayer.getList("OffsetAxis", 5).size(); i++) {
-                offsetAxis[i] = nbtLayer.getList("OffsetAxis", 5).getFloat(i);
+        if (nbtLayer.getListOrEmpty("OffsetAxis").size() == 3) {
+            for (int i = 0; i < nbtLayer.getListOrEmpty("OffsetAxis").size(); i++) {
+                offsetAxis[i] = nbtLayer.getListOrEmpty("OffsetAxis").getFloatOr(i, 0.0F);
             }
         }
         // scale
-        if (nbtLayer.getList("ScaleAxis", 5).size() == 3) {
-            for (int i = 0; i < nbtLayer.getList("ScaleAxis", 5).size(); i++) {
-                scaleAxis[i] = nbtLayer.getList("ScaleAxis", 5).getFloat(i);
+        if (nbtLayer.getListOrEmpty("ScaleAxis").size() == 3) {
+            for (int i = 0; i < nbtLayer.getListOrEmpty("ScaleAxis").size(); i++) {
+                scaleAxis[i] = nbtLayer.getListOrEmpty("ScaleAxis").getFloatOr(i, 0.0F);
             }
         }
         // main
-        if (nbtLayer.getByteArray("isRotate").length == 3) { isRotate = nbtLayer.getByteArray("isRotate"); }
-        id = nbtLayer.contains("Pos", 3) ? nbtLayer.getInt("Pos") : nbtLayer.getInt("Id");
-        setRotateSpeed(nbtLayer.getInt("Speed"));
+        if (nbtLayer.getByteArray("isRotate").orElse(new byte[0]).length == 3) { isRotate = nbtLayer.getByteArray("isRotate").orElse(new byte[0]); }
+        id = NBTTags.has(nbtLayer, "Pos", 3) ? nbtLayer.getIntOr("Pos", 0) : nbtLayer.getIntOr("Id", 0);
+        setRotateSpeed(nbtLayer.getIntOr("Speed", 0));
     }
 
     @Override
@@ -167,7 +169,7 @@ public class LayerBlockModel implements ILayerBlockModel {
     public List<String> getOBJVisibleMeshes() { return objVisibleMeshes; }
 
     @Override
-    public Map<String, ResourceLocation> getOBJMaterialsReplase() { return objMaterialsReplase; }
+    public Map<String, Identifier> getOBJMaterialsReplase() { return objMaterialsReplase; }
 
     @Override
     public float getOffset(int axis) {
@@ -236,17 +238,17 @@ public class LayerBlockModel implements ILayerBlockModel {
     public void setOBJModel(String path) {
         itemModel = ItemStackWrapper.AIR;
         blockModel = BlockWrapper.AIR;
-        objModel = new ResourceLocation(NoppesUtilServer.validLocation(path));
+        objModel = Identifier.parse(NoppesUtilServer.validLocation(path));
         objVisibleMeshes = new ArrayList<>();
         objMaterialsReplase = new HashMap<>();
         tile.needsClientUpdate = true;
     }
 
     @Override
-    public void setOBJModel(String path, List<String> meshes,  Map<String, ResourceLocation> materials) {
+    public void setOBJModel(String path, List<String> meshes,  Map<String, Identifier> materials) {
         itemModel = ItemStackWrapper.AIR;
         blockModel = BlockWrapper.AIR;
-        objModel = new ResourceLocation(NoppesUtilServer.validLocation(path));
+        objModel = Identifier.parse(NoppesUtilServer.validLocation(path));
         objVisibleMeshes = meshes;
         objMaterialsReplase = materials;
         tile.needsClientUpdate = true;

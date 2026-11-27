@@ -1,7 +1,8 @@
 package noppes.npcs.client.model;
 
 import com.google.common.collect.ImmutableList;
-import net.minecraft.client.model.AgeableListModel;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -9,7 +10,8 @@ import noppes.npcs.client.parts.ModelData;
 import noppes.npcs.entity.EntityCustomNpc;
 import org.jetbrains.annotations.NotNull;
 
-public class ModelNpcElytra<T extends LivingEntity> extends AgeableListModel<T> {
+/** NPC elytra wings: 1.20 AgeableListModel drawing its body parts; the layer calls the legacy methods. */
+public class ModelNpcElytra<T extends LivingEntity> extends LegacyModel<T> {
 
     private final ModelPart rightWing;
     private final ModelPart leftWing;
@@ -19,12 +21,14 @@ public class ModelNpcElytra<T extends LivingEntity> extends AgeableListModel<T> 
         rightWing = p_170538_.getChild("right_wing");
     }
 
-    protected @NotNull Iterable<ModelPart> headParts() {
-        return ImmutableList.of();
-    }
-
     protected @NotNull Iterable<ModelPart> bodyParts() {
         return ImmutableList.of(leftWing, rightWing);
+    }
+
+    @Override
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+        int color = net.minecraft.util.ARGB.colorFromFloat(alpha, red, green, blue);
+        for (ModelPart part : bodyParts()) { part.render(poseStack, buffer, light, overlay, color); }
     }
 
     public void setupAnim(T p_102544_, float p_102545_, float p_102546_, float p_102547_, float p_102548_, float p_102549_) {

@@ -1,7 +1,9 @@
 package noppes.npcs.entity.data;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.entity.MobType;
+import noppes.npcs.constants.EnumCreatureType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.CustomNPCsException;
@@ -31,7 +33,7 @@ public class DataStats implements INPCStats {
    public boolean ignoreCobweb = false;
    public int healthRegen = 1;
    public int combatRegen = 0;
-   public MobType creatureType;
+   public EnumCreatureType creatureType;
    public DataMelee melee;
    public DataRanged ranged;
    private final EntityNPCInterface npc;
@@ -45,39 +47,39 @@ public class DataStats implements INPCStats {
    private float chanceBlockDamage = 2.0f;
 
    public DataStats(EntityNPCInterface npcIn) {
-      creatureType = MobType.UNDEFINED;
+      creatureType = EnumCreatureType.UNDEFINED;
       npc = npcIn;
       melee = new DataMelee(npc);
       ranged = new DataRanged(npc);
    }
 
    public void load(CompoundTag compound) {
-      setMaxHealth(compound.getInt("MaxHealth"));
-      hideKilledBody = compound.getBoolean("HideBodyWhenKilled");
-      aggroRange = compound.getInt("AggroRange");
-      respawnTime = compound.getInt("RespawnTime");
-      spawnCycle = compound.getInt("SpawnCycle");
-      setCreatureType(compound.getInt("CreatureType"));
-      healthRegen = compound.getInt("HealthRegen");
-      combatRegen = compound.getInt("CombatRegen");
-      immuneToFire = compound.getBoolean("ImmuneToFire");
-      potionImmune = compound.getBoolean("PotionImmune");
-      canDrown = compound.getBoolean("CanDrown");
-      burnInSun = compound.getBoolean("BurnInSun");
-      noFallDamage = compound.getBoolean("NoFallDamage");
+      setMaxHealth(compound.getIntOr("MaxHealth", 0));
+      hideKilledBody = compound.getBooleanOr("HideBodyWhenKilled", false);
+      aggroRange = compound.getIntOr("AggroRange", 0);
+      respawnTime = compound.getIntOr("RespawnTime", 0);
+      spawnCycle = compound.getIntOr("SpawnCycle", 0);
+      setCreatureType(compound.getIntOr("CreatureType", 0));
+      healthRegen = compound.getIntOr("HealthRegen", 0);
+      combatRegen = compound.getIntOr("CombatRegen", 0);
+      immuneToFire = compound.getBooleanOr("ImmuneToFire", false);
+      potionImmune = compound.getBooleanOr("PotionImmune", false);
+      canDrown = compound.getBooleanOr("CanDrown", false);
+      burnInSun = compound.getBooleanOr("BurnInSun", false);
+      noFallDamage = compound.getBooleanOr("NoFallDamage", false);
       npc.setImmuneToFire(immuneToFire);
-      ignoreCobweb = compound.getBoolean("IgnoreCobweb");
+      ignoreCobweb = compound.getBooleanOr("IgnoreCobweb", false);
       melee.load(compound);
       ranged.load(compound);
 
       // New from Unofficial (BetaZavr)
-      if (compound.contains("ChanceBlockDamage", 5)) { setChanceBlockDamage(compound.getFloat("ChanceBlockDamage")); }
-      if (compound.contains("Resistances", 9)) { resistances.load(compound.getList("Resistances", 10)); }
-      else { resistances.oldLoad(compound.getCompound("Resistances")); }
-      level = compound.getInt("NPCLevel");
-      rarity = EnumCreatureRarity.values()[compound.getInt("NPCRarity")];
-      rarityTitle = compound.getString("RarityTitle");
-      if (compound.contains("CalmdownRange", 1)) { calmdown = compound.getBoolean("CalmdownRange"); }
+      if (NBTTags.has(compound, "ChanceBlockDamage", 5)) { setChanceBlockDamage(compound.getFloatOr("ChanceBlockDamage", 0.0F)); }
+      if (NBTTags.has(compound, "Resistances", 9)) { resistances.load(compound.getListOrEmpty("Resistances")); }
+      else { resistances.oldLoad(compound.getCompoundOrEmpty("Resistances")); }
+      level = compound.getIntOr("NPCLevel", 0);
+      rarity = EnumCreatureRarity.values()[compound.getIntOr("NPCRarity", 0)];
+      rarityTitle = compound.getStringOr("RarityTitle", "");
+      if (NBTTags.has(compound, "CalmdownRange", 1)) { calmdown = compound.getBooleanOr("CalmdownRange", false); }
    }
 
    public CompoundTag save(CompoundTag compound) {
@@ -167,21 +169,21 @@ public class DataStats implements INPCStats {
 
    @Override
    public int getCreatureType() {
-      if (creatureType == MobType.UNDEAD) { return 1; }
-      else if (creatureType == MobType.ARTHROPOD) { return 2; }
-      else if (creatureType == MobType.ILLAGER) { return 3; }
-      else if (creatureType == MobType.WATER) { return 4; }
+      if (creatureType == EnumCreatureType.UNDEAD) { return 1; }
+      else if (creatureType == EnumCreatureType.ARTHROPOD) { return 2; }
+      else if (creatureType == EnumCreatureType.ILLAGER) { return 3; }
+      else if (creatureType == EnumCreatureType.WATER) { return 4; }
       return 0;
    }
 
    @Override
    public void setCreatureType(int type) {
       creatureType = switch (type) {
-         case 1 -> MobType.UNDEAD;
-         case 2 -> MobType.ARTHROPOD;
-         case 3 -> MobType.ILLAGER;
-         case 4 -> MobType.WATER;
-         default -> MobType.UNDEFINED;
+         case 1 -> EnumCreatureType.UNDEAD;
+         case 2 -> EnumCreatureType.ARTHROPOD;
+         case 3 -> EnumCreatureType.ILLAGER;
+         case 4 -> EnumCreatureType.WATER;
+         default -> EnumCreatureType.UNDEFINED;
       };
    }
 
@@ -212,7 +214,7 @@ public class DataStats implements INPCStats {
 
    public void setAggroRange(int range) {
       aggroRange = range;
-      npc.restrictTo(npc.ais.startPos(), aggroRange * 2);
+      npc.setHomeTo(npc.ais.startPos(), aggroRange * 2);
    }
 
    // New from Unofficial (BetaZavr)

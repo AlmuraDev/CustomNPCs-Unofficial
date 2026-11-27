@@ -1,12 +1,15 @@
 package noppes.npcs.items.custom;
 
+import net.minecraft.world.InteractionResult;
+
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.*;
@@ -21,79 +24,63 @@ import noppes.npcs.api.wrapper.NBTWrapper;
 
 import javax.annotation.Nonnull;
 
-public class CustomFishingRod extends FishingRodItem implements ICustomElement, Vanishable {
+public class CustomFishingRod extends FishingRodItem implements ICustomElement {
 
     protected final @Nonnull CompoundTag nbtData;
-    protected final ItemStack repairItemStack;
-    protected final int enchantability;
     protected final int fishingLineColor;
-    protected final ResourceLocation fishingLineTexture;
+    protected final Identifier fishingLineTexture;
 
     public CustomFishingRod(@Nonnull Item.Properties properties, @Nonnull CompoundTag nbtItem) {
-        super(properties);
+        super(CustomItem.applyCommon(properties, nbtItem, 1));
         nbtData = nbtItem;
-        if (nbtItem.contains("Enchantability", 3) && nbtItem.getInt("Enchantability") > 0) { enchantability = nbtItem.getInt("Enchantability"); }
-        else { enchantability = 1; }
-        if (nbtItem.contains("RepairItem", 10)) { repairItemStack = ItemStack.of(nbtItem.getCompound("RepairItem")); }
-        else { repairItemStack = null; }
 
-        fishingLineColor = nbtData.contains("FishingLineColor", 3) ? nbtData.getInt("FishingLineColor") : 0;
-        fishingLineTexture = nbtData.contains("FishingHookTexture", 8) ?
-                new ResourceLocation(CustomNpcs.MODID, "textures/entity/" + nbtData.getString("FishingHookTexture") + ".png") : null;
+        fishingLineColor = NBTTags.has(nbtData, "FishingLineColor", 3) ? nbtData.getIntOr("FishingLineColor", 0) : 0;
+        fishingLineTexture = NBTTags.has(nbtData, "FishingHookTexture", 8) ?
+                Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/entity/" + nbtData.getStringOr("FishingHookTexture", "") + ".png") : null;
     }
 
     @Override
-    public @Nonnull InteractionResultHolder<ItemStack> use(@Nonnull Level level, @Nonnull Player player, @Nonnull InteractionHand hand) {
+    public @Nonnull InteractionResult use(@Nonnull Level level, @Nonnull Player player, @Nonnull InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
         if (player.fishing != null) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 int i = player.fishing.retrieve(itemstack);
-                itemstack.hurtAndBreak(i, player, (pl) -> pl.broadcastBreakEvent(hand));
+                itemstack.hurtAndBreak(i, player, hand.asEquipmentSlot());
             }
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL, 1.0F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
-            player.gameEvent(GameEvent.ITEM_INTERACT_FINISH);
+            itemstack.causeUseVibration(player, GameEvent.ITEM_INTERACT_FINISH);
         }
         else {
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
-            if (!level.isClientSide) {
-                int speedBonus = EnchantmentHelper.getFishingSpeedBonus(itemstack) + nbtData.getInt("AddSpeedBonus");
-                int luckBonus = EnchantmentHelper.getFishingLuckBonus(itemstack) + nbtData.getInt("AddLuckBonus");
-                level.addFreshEntity(new FishingHook(player, level, luckBonus, speedBonus));
+            if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                // one lure level was 5 seconds; 26.3 counts the reduction in ticks
+                int speedBonus = (int)(EnchantmentHelper.getFishingTimeReduction(serverLevel, itemstack, player) * 20.0F) + nbtData.getIntOr("AddSpeedBonus", 0) * 100;
+                int luckBonus = EnchantmentHelper.getFishingLuckBonus(serverLevel, itemstack, player) + nbtData.getIntOr("AddLuckBonus", 0);
+                net.minecraft.world.entity.projectile.Projectile.spawnProjectile(new FishingHook(player, level, luckBonus, speedBonus), serverLevel, itemstack);
             }
             player.awardStat(Stats.ITEM_USED.get(this));
-            player.gameEvent(GameEvent.ITEM_INTERACT_START);
+            itemstack.causeUseVibration(player, GameEvent.ITEM_INTERACT_START);
         }
-        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public int getEnchantmentValue() { return enchantability; }
-
-    @Override
-    public boolean isValidRepairItem(@Nonnull ItemStack armorStack, @Nonnull ItemStack repairStack) {
-        if (repairItemStack != null) {
-            return NoppesUtilPlayer.compareItems(repairItemStack, repairStack, false, false);
-        }
-        return super.isValidRepairItem(armorStack, repairStack);
-    }
-
-    @Override
-    public String getCustomName() { return nbtData.getString("RegistryName"); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", ""); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
     public int getElementType() {
-        if (nbtData.contains("ItemType", 1)) { return nbtData.getByte("ItemType"); }
+        if (NBTTags.has(nbtData, "ItemType", 1)) { return nbtData.getByteOr("ItemType", (byte) 0); }
         return 8;
     }
 
     @Override
-    public boolean showInCreative() { return !nbtData.contains("ShowInCreative", 1) || nbtData.getBoolean("ShowInCreative"); }
+    public boolean showInCreative() { return !NBTTags.has(nbtData, "ShowInCreative", 1) || nbtData.getBooleanOr("ShowInCreative", false); }
 
     public int getFishingLineColor() { return fishingLineColor; }
 
-    public ResourceLocation getFishingHookTexture() { return fishingLineTexture; }
+    public Identifier getFishingHookTexture() { return fishingLineTexture; }
 
 }

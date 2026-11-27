@@ -8,10 +8,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.wrapper.gui.CustomGuiButtonWrapper;
@@ -27,8 +27,8 @@ import org.jetbrains.annotations.NotNull;
 
 public class GuiModelColor extends GuiCustom implements ITextfieldListener {
 
-   protected static final ResourceLocation colorPicker = new ResourceLocation("moreplayermodels","textures/gui/color.png");
-   protected static final ResourceLocation colorGui = new ResourceLocation("moreplayermodels","textures/gui/color_gui.png");
+   protected static final Identifier colorPicker = Identifier.fromNamespaceAndPath("moreplayermodels", "textures/gui/color.png");
+   protected static final Identifier colorGui = Identifier.fromNamespaceAndPath("moreplayermodels", "textures/gui/color_gui.png");
    protected final CustomGuiButton button;
    protected final GuiModelColor.ColorCallback callback;
    protected int colorX;
@@ -64,12 +64,12 @@ public class GuiModelColor extends GuiCustom implements ITextfieldListener {
       this.colorY = this.topPos + 50;
    }
 
-   public void render(@NotNull GuiGraphics graphics, int par1, int limbSwingAmount, float par3) {
+   public void render(@NotNull GuiGraphicsExtractor graphics, int par1, int limbSwingAmount, float par3) {
       super.render(graphics, par1, limbSwingAmount, par3);
-      RenderSystem.setShader(GameRenderer::getPositionTexShader);
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-      RenderSystem.setShaderTexture(0, colorPicker);
-      graphics.blit(colorPicker, this.colorX, this.colorY, 0, 0, 120, 120);
+      // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+      noppes.npcs.client.util.GuiDraw.bindTexture( colorPicker);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, colorPicker, this.colorX, this.colorY, 0, 0, 120, 120);
    }
 
    public boolean mouseClicked(double i, double j, int k) {

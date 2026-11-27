@@ -1,11 +1,13 @@
 package noppes.npcs.client.gui.global;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 import java.util.Map.Entry;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -61,15 +63,15 @@ public class GuiNpcManageFactions
       int y = guiTop + 8;
       // add
       addButton(0, x, y, "gui.add")
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("faction.hover.add");
       // del
       addButton(1, x, y += 18, "gui.remove")
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("faction.hover.del");
       // get flag
       addButton(11, x, y + 87, "gui.get")
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setIsVisible(faction.id > -1)
               .setHoverTexts("faction.hover.flag.get");
       // factions list
@@ -77,7 +79,7 @@ public class GuiNpcManageFactions
       add(scroll.setPos(guiLeft + 220, guiTop + 4));
       // sort
       GuiButtonNop button = addCheckBox(14, x, y + 18, "gui.name" ,"ID", sortByName)
-              .setSize(45, 12);
+              .setSizes(45, 12);
       button.setHoverTexts(Component.translatable("hover.sort",
               Component.translatable("global.factions").getString(),
               button.getMessage().getString()));
@@ -94,7 +96,7 @@ public class GuiNpcManageFactions
       StringBuilder color = new StringBuilder(Integer.toHexString(faction.color));
       while (color.length() < 6) { color.insert(0, "0"); }
       addButton(10, guiLeft + 40, guiTop + 26, color.toString())
-              .setSize(60, 16)
+              .setSizes(60, 16)
               .setHoverTexts("faction.hover.color")
               .setColor(faction.color);
       addLabel(1, guiLeft + 8, guiTop + 31, "gui.color");
@@ -103,47 +105,47 @@ public class GuiNpcManageFactions
       y = guiTop + 26;
       int x0 = guiLeft + 8;
       addButton(24, x, y, "gui.reset")
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("hover.reset.id");
       // points
       addLabel(2, x0, (y += 18) + 5, "faction.points");
       addButton(2, x, y, "selectServer.edit")
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("faction.hover.points");
       // hidden
       addLabel(3, x0, (y += 18) + 5, "faction.hidden");
       addYesNo(3, x, y, faction.hideFaction)
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("faction.hover.hide");
       // attacked
       addLabel(4, x0, (y += 18) + 5, "faction.attacked");
       addYesNo(4, x, y, faction.getsAttacked)
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("faction.hover.mobs");
       // death points
       addLabel(5, x0, (y += 18) + 5, "faction.ondeath");
       addButton(5, x, y, "faction.points")
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("faction.hover.dead.points");
       // hostiles
       addLabel(6, x0, (y += 18) + 5, "faction.hostiles");
       addButton(6, x, y, "selectServer.edit")
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("faction.hover.hostiles");
       // friends
       addLabel(7, x0, (y += 18) + 5, "faction.friends");
       addButton(7, x, y, "selectServer.edit")
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("faction.hover.addfrends");
       // description
       addLabel(8, x0, (y += 18) + 5, "faction.description");
       addButton(8, x, y, "selectServer.edit")
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("faction.hover.description");
       // flag
       addLabel(9, x0, (y += 18) + 5, "faction.flag");
       addButton( 9, x, y, "selectServer.edit")
-              .setSize(45, 16)
+              .setSizes(45, 16)
               .setHoverTexts("faction.hover.flag.txr");
       addTextField(1, x0, y + 18, 208, 16, faction.flag.toString())
               .setHoverTexts("faction.hover.flag.txr");
@@ -210,7 +212,7 @@ public class GuiNpcManageFactions
             break;
          } // select frend factions
          case 8: {
-            setSubGui(new GuiTextAreaScreen(0, Component.Serializer.toJson(faction.description)));
+            setSubGui(new GuiTextAreaScreen(0, noppes.npcs.util.Compat.componentToJson(faction.description)));
             break;
          } // description set
          case 9: {
@@ -223,13 +225,10 @@ public class GuiNpcManageFactions
          } // color
          case 11: {
             if (faction.id >= 0) {
-               ItemStack stack = new ItemStack(Items.WHITE_BANNER);
-               stack.setHoverName(Component.literal(faction.name));
-               CompoundTag nbt = stack.getTag();
-               if (nbt == null) { stack.setTag(nbt = new CompoundTag()); }
-               nbt.put("BlockEntityTag", new CompoundTag());
-               nbt.getCompound("BlockEntityTag").putInt("FactionID", faction.id);
-               Packets.sendServer(new SPacketGiveStack(stack.save(new CompoundTag())));
+               ItemStack stack = new ItemStack(Items.BANNER.pick(net.minecraft.world.item.DyeColor.WHITE));
+               noppes.npcs.util.Compat.setCustomName(stack, Component.literal(faction.name));
+               noppes.npcs.util.Compat.updateBlockEntityData(stack, net.minecraft.world.level.block.entity.BlockEntityTypes.BANNER, tag -> tag.putInt("FactionID", faction.id));
+               Packets.sendServer(new SPacketGiveStack(noppes.npcs.util.Compat.saveStack(stack)));
             }
             break;
          } // get flag
@@ -258,15 +257,15 @@ public class GuiNpcManageFactions
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-      PoseStack matrixStack = graphics.pose();
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       matrixStack.pushPose();
       matrixStack.translate(guiLeft + 380.0f, guiTop + 70.0f, 1.0f);
       graphics.fillGradient(-1, -1, 21, 40, 0xFF404040, 0xFF404040);
       graphics.fillGradient(0, 0, 20, 39, 0xFFA0A0A0, 0xFFA0A0A0);
       if (faction.id > -1) {
          matrixStack.scale(0.5f, 0.305f, 1.0f);
-         graphics.blit(faction.flag, 0, 0, 4, 4, 40, 128);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, faction.flag, 0, 0, 4, 4, 40, 128);
       }
       matrixStack.popPose();
       super.render(graphics, mouseX, mouseY, partialTicks);
@@ -350,10 +349,10 @@ public class GuiNpcManageFactions
    @Override
    public void setGuiData(CompoundTag compound) {
       if (compound == null) { return; }
-      if (compound.contains("MinimumID", 3)) {
-         if (faction.id != compound.getInt("MinimumID")) {
+      if (NBTTags.has(compound, "MinimumID", 3)) {
+         if (faction.id != compound.getIntOr("MinimumID", 0)) {
             Packets.sendServer(new SPacketFactionRemove(faction.id));
-            faction.id = compound.getInt("MinimumID");
+            faction.id = compound.getIntOr("MinimumID", 0);
             compound = new CompoundTag();
             faction.save(compound);
             Packets.sendServer(new SPacketFactionSave(compound));
@@ -383,7 +382,7 @@ public class GuiNpcManageFactions
          init();
       }
       if (subgui instanceof GuiTextAreaScreen gui) {
-         faction.description = Component.Serializer.fromJson(gui.text);
+         faction.description = noppes.npcs.util.Compat.componentFromJson(gui.text);
       }
       else if (subgui instanceof SubGuiColorSelector gui) {
          faction.color = gui.color;

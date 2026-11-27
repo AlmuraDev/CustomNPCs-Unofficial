@@ -2,8 +2,6 @@ package noppes.npcs.client;
 
 import com.google.common.collect.Lists;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
-import com.mojang.blaze3d.platform.TextureUtil;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -21,7 +19,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import noppes.npcs.CustomNpcs;
@@ -33,11 +31,10 @@ import noppes.npcs.shared.client.util.ImageDownloadAlt;
 import noppes.npcs.shared.client.util.ResourceDownloader;
 import noppes.npcs.shared.common.util.LogWriter;
 import org.apache.commons.compress.utils.IOUtils;
-import org.lwjgl.opengl.GL11;
 
 public class SkinUtil {
 
-   private static final HashSet<ResourceLocation> createdSkins = new HashSet<>();
+   private static final HashSet<Identifier> createdSkins = new HashSet<>();
 
    public static void resetSkin(UUID uuid) {
       if (uuid == null) { return; }
@@ -49,8 +46,7 @@ public class SkinUtil {
       if (connection == null) { return; }
       PlayerInfo playerInfo = connection.getPlayerInfo(uuid);
       if (playerInfo == null) { return; }
-      Map<MinecraftProfileTexture.Type, ResourceLocation> map = ((IPlayerInfoMixin) playerInfo).getTextureLocations();
-      map.clear();
+      Map<MinecraftProfileTexture.Type, Identifier> map = new java.util.EnumMap<>(MinecraftProfileTexture.Type.class);
       for (SkinData skinData : data.values()) {
          if (!skinData.isValid()) {
             LogWriter.debug("Check not valid skinData: " + skinData);
@@ -60,17 +56,31 @@ public class SkinUtil {
          LogWriter.debug("Set: "+skinData.type()+" = \""+skinData.getLocation()+"\"");
          map.put(skinData.type(), skinData.getLocation());
       }
+      // 26.3: the player info's skin is a PlayerSkin from a lookup; the mod's textures replace its parts
+      IPlayerInfoMixin info = (IPlayerInfoMixin) playerInfo;
+      java.util.function.Supplier<net.minecraft.world.entity.player.PlayerSkin> base = info.getSkinLookup();
+      info.setSkinLookup(() -> {
+         net.minecraft.world.entity.player.PlayerSkin skin = base != null ? base.get() : DefaultPlayerSkin.get(uuid);
+         return net.minecraft.world.entity.player.PlayerSkin.insecure(
+                 map.containsKey(MinecraftProfileTexture.Type.SKIN) ? asset(map.get(MinecraftProfileTexture.Type.SKIN)) : skin.body(),
+                 map.containsKey(MinecraftProfileTexture.Type.CAPE) ? asset(map.get(MinecraftProfileTexture.Type.CAPE)) : skin.cape(),
+                 map.containsKey(MinecraftProfileTexture.Type.ELYTRA) ? asset(map.get(MinecraftProfileTexture.Type.ELYTRA)) : skin.elytra(),
+                 skin.model());
+      });
    }
+
+   /** A texture location as a 26.3 skin asset. */
+   public static net.minecraft.core.ClientAsset.Texture asset(Identifier texture) { return new net.minecraft.core.ClientAsset.ResourceTexture(texture, texture); }
 
    public static void createPlayerSkin(SkinData skinData) {
       TextureManager texturemanager = Minecraft.getInstance().getTextureManager();
       ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
-      ResourceLocation location = skinData.getLocation();
+      Identifier location = skinData.getLocation();
       if (skinData.isUrl()) {
          if (createdSkins.contains(location)) { return; }
          String locSkin = String.format("assets/%s/%s", location.getNamespace(), location.getPath());
          File file = new File(CustomNpcs.Dir, locSkin);
-         if (!file.exists()) { ResourceDownloader.load(new ImageDownloadAlt(file, skinData.getUrl(), location, DefaultPlayerSkin.getDefaultSkin(), true, () -> {})); }
+         if (!file.exists()) { ResourceDownloader.load(new ImageDownloadAlt(file, skinData.getUrl(), location, DefaultPlayerSkin.getDefaultTexture(), true, () -> {})); }
          createdSkins.add(location);
          return;
       }
@@ -117,14 +127,11 @@ public class SkinUtil {
          LogWriter.debug("Create new skin: " + file.getAbsolutePath());
       }
       catch (Exception ignored) { }
-      SimpleTexture texture = new SimpleTexture(location);
-      TextureUtil.prepareImage(texture.getId(), skinImage.getWidth(), skinImage.getHeight());
-      uploadBufferedImageContents(skinImage, texture.getId());
-      texturemanager.register(location, texture);
+      texturemanager.register(location, new net.minecraft.client.renderer.texture.DynamicTexture(location::toString, toNativeImage(skinImage)));
       createdSkins.add(location);
    }
 
-   private static BufferedImage readBufferedImage(ResourceManager resourceManager, ResourceLocation location) {
+   private static BufferedImage readBufferedImage(ResourceManager resourceManager, Identifier location) {
       if (resourceManager == null || location == null) { return null; }
       InputStream imageStream = null;
       try {
@@ -139,31 +146,13 @@ public class SkinUtil {
       return null;
    }
 
-   private static void uploadBufferedImageContents(BufferedImage bufferedimage, int id) {
-      int width = bufferedimage.getWidth();
-      int height = bufferedimage.getHeight();
-      int[] lvt_8_1_ = new int[width * height];
-      bufferedimage.getRGB(0, 0, width, height, lvt_8_1_, 0, width);
-      IntBuffer intbuffer = ByteBuffer.allocateDirect(4 * width * height).order(ByteOrder.nativeOrder()).asIntBuffer();
-      intbuffer.put(lvt_8_1_);
-      intbuffer.flip();
-      RenderSystem.activeTexture(33984);
-      RenderSystem.bindTexture(id);
-      initTexture(intbuffer, width, height);
-   }
-
-   public static void initTexture(IntBuffer intBuffer, int width, int height) {
-      GL11.glPixelStorei(GL11.GL_UNPACK_SWAP_BYTES, 0);
-      GL11.glPixelStorei(GL11.GL_UNPACK_LSB_FIRST, 0);
-      GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-      GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-      GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-      GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
-      GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, width, height, 0, 32993, 33639, intBuffer);
-      GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
-      GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
-      GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-      GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+   /** The composed skin as a 26.3 texture image (ARGB pixels). */
+   private static com.mojang.blaze3d.platform.NativeImage toNativeImage(BufferedImage image) {
+      com.mojang.blaze3d.platform.NativeImage nativeImage = new com.mojang.blaze3d.platform.NativeImage(image.getWidth(), image.getHeight(), false);
+      for (int y = 0; y < image.getHeight(); y++) {
+         for (int x = 0; x < image.getWidth(); x++) { nativeImage.setPixel(x, y, image.getRGB(x, y)); }
+      }
+      return nativeImage;
    }
 
    private static BufferedImage colorTexture(BufferedImage buffer, Color color) {
@@ -241,7 +230,7 @@ public class SkinUtil {
    // New from Unofficial (BetaZavr)
    public static void checkTexture(@Nonnull EntityNPCInterface npc) {
       if (npc.display.skinType == 0) {
-         ResourceLocation skin = new ResourceLocation(npc.display.getSkinTexture());
+         Identifier skin = Identifier.parse(npc.display.getSkinTexture());
          if (skin.getNamespace().equals(CustomNpcs.MODID) &&
                  (skin.getPath().toLowerCase().contains("textures/entity/custom/female_") ||
                          skin.getPath().toLowerCase().contains("textures/entity/custom/male_"))) {

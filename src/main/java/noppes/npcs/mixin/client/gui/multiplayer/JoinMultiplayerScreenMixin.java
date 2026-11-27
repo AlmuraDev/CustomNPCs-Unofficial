@@ -29,19 +29,20 @@ public class JoinMultiplayerScreenMixin {
             if (ScriptController.Instance.notAgreement(ScriptController.getLevelKey())) {
                 ci.cancel();
                 Minecraft minecraft = Minecraft.getInstance();
-                Screen backScreen = minecraft.screen;
-                minecraft.setScreen(new ConfirmScreen((agree) -> {
+                Screen backScreen = minecraft.gui.screen();
+                minecraft.gui.setScreen(new ConfirmScreen((agree) -> {
                     if (agree && backScreen != null) {
                         ScriptController.Instance.setAgreement(ScriptController.getLevelKey(), true);
-                        ConnectScreen.startConnecting(backScreen, minecraft, ServerAddress.parseString(server.ip), server, false);
+                        ConnectScreen.startConnecting(backScreen, minecraft, ServerAddress.parseString(server.ip), server, false, null);
                     }
                     else {
-                        minecraft.setScreen(backScreen);
+                        minecraft.gui.setScreen(backScreen);
                         ScriptController.setLevelKey("");
                     }
                 },
                         Component.empty(),
-                        Component.translatable("system.check.scripts.agree"),
+                        // 26.3 confirm screens wrap only the message: the warning goes there, before the question
+                        Component.translatable("system.check.scripts.title").append("\n\n").append(Component.translatable("system.check.scripts.agree")),
                         Component.translatable("gui.agree"),
                         Component.translatable("gui.cancel")));
             }

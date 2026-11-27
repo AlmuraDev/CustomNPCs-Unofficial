@@ -1,5 +1,7 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 
 import net.minecraft.ChatFormatting;
@@ -112,7 +114,7 @@ public class Availability implements ICompatibilty, IAvailability {
    public boolean isAvailable(Player player) {
       if (!hasOptions) { return true; }
       if (daytime[0] >= 0 && daytime[0] <= 23 && daytime[1] >= 0 && daytime[1] <= 23 && daytime[0] != daytime[1]) {
-         int time = (int) ((player.level().getDayTime() + 30000L) % 24000L) / 1000;
+         int time = (int) ((player.level().getOverworldClockTime() + 30000L) % 24000L) / 1000;
          boolean bo;
          if (daytime[0] < daytime[1]) { bo = time >= daytime[0] && time <= daytime[1]; }
          else { bo = time >= daytime[0] || time <= daytime[1]; }
@@ -215,9 +217,9 @@ public class Availability implements ICompatibilty, IAvailability {
 
    public boolean scoreboardAvailable(Player player, String objective, EnumAvailabilityScoreboard type, int value) {
       if (!objective.isEmpty()) {
-         Objective sbObjective = player.getScoreboard().getObjective(objective);
-         if (sbObjective == null || !player.getScoreboard().hasPlayerScore(player.getName().getString(), sbObjective)) { return false; }
-         int i = player.getScoreboard().getOrCreatePlayerScore(player.getName().getString(), sbObjective).getScore();
+         Objective sbObjective = player.level().getScoreboard().getObjective(objective);
+         if (sbObjective == null || player.level().getScoreboard().getPlayerScoreInfo(player, sbObjective) == null) { return false; }
+         int i = player.level().getScoreboard().getOrCreatePlayerScore(player, sbObjective).get();
          if (type == EnumAvailabilityScoreboard.EQUAL) { return i == value; }
          if (type == EnumAvailabilityScoreboard.BIGGER) { return i > value; }
          return i < value;
@@ -281,7 +283,7 @@ public class Availability implements ICompatibilty, IAvailability {
 
    public boolean regionAvailable(Player player, EnumAvailabilityRegion aData, Zone3D region) {
       if (aData != EnumAvailabilityRegion.Always) {
-         boolean inSide = player.level().dimension().location().equals(region.dimension) && region.contains(player.getX(), player.getY(), player.getZ(), player.getBbHeight());
+         boolean inSide = player.level().dimension().identifier().equals(region.dimension) && region.contains(player.getX(), player.getY(), player.getZ(), player.getBbHeight());
          return (!inSide || aData != EnumAvailabilityRegion.OutSide) && (inSide || aData != EnumAvailabilityRegion.InSide);
       }
       return true;
@@ -370,7 +372,7 @@ public class Availability implements ICompatibilty, IAvailability {
             if (so != null) {
                Set<Objective> addedObjectives = ((IServerScoreboardMixin) board).getTrackedObjectives();
                if (addedObjectives != null && !addedObjectives.contains(so)) {
-                  board.addObjective(so.getName(), so.getCriteria(), so.getDisplayName(), so.getRenderType());
+                  board.addObjective(so.getName(), so.getCriteria(), so.getDisplayName(), so.getRenderType(), so.displayAutoUpdate(), so.numberFormat());
                }
             }
          }
@@ -380,15 +382,15 @@ public class Availability implements ICompatibilty, IAvailability {
    public void load(CompoundTag compound) {
       clear();
 
-      version = compound.getInt("ModRev");
+      version = compound.getIntOr("ModRev", 0);
       VersionCompatibility.CheckAvailabilityCompatibility(this, compound);
-      minPlayerLevel = compound.getInt("AvailabilityMinPlayerLevel");
+      minPlayerLevel = compound.getIntOr("AvailabilityMinPlayerLevel", 0);
 
-      if (compound.contains("AvailabilityDayTime", Tag.TAG_INT_ARRAY)) {
-         daytime = compound.getIntArray("AvailabilityDayTime");
+      if (NBTTags.has(compound, "AvailabilityDayTime", Tag.TAG_INT_ARRAY)) {
+         daytime = compound.getIntArray("AvailabilityDayTime").orElse(new int[0]);
       }
       else {
-         int v = compound.getInt("AvailabilityDayTime");
+         int v = compound.getIntOr("AvailabilityDayTime", 0);
          if (v < 0) { v *= -1; }
          if (v >= EnumDayTime.values().length) { v %= EnumDayTime.values().length; }
          switch (EnumDayTime.values()[v]) {
@@ -409,115 +411,115 @@ public class Availability implements ICompatibilty, IAvailability {
          }
       } // OLD versions
 
-      if (compound.contains("AvailabilityDialogs", Tag.TAG_LIST)) {
-         for (int d = 0; d < max && d < compound.getList("AvailabilityDialogs", 10).size(); d++) {
-            CompoundTag nbtDialog = compound.getList("AvailabilityDialogs", 10).getCompound(d);
-            int v = nbtDialog.getInt("Availability");
+      if (NBTTags.has(compound, "AvailabilityDialogs", Tag.TAG_LIST)) {
+         for (int d = 0; d < max && d < compound.getListOrEmpty("AvailabilityDialogs").size(); d++) {
+            CompoundTag nbtDialog = compound.getListOrEmpty("AvailabilityDialogs").getCompoundOrEmpty(d);
+            int v = nbtDialog.getIntOr("Availability", 0);
             if (v < 0) { v *= -1; }
             if (v >= EnumAvailabilityDialog.values().length) { v %= EnumAvailabilityDialog.values().length; }
-            dialogues.put(nbtDialog.getInt("ID"), EnumAvailabilityDialog.values()[v]);
+            dialogues.put(nbtDialog.getIntOr("ID", 0), EnumAvailabilityDialog.values()[v]);
          }
       }
-      else if (compound.contains("AvailabilityDialogId", Tag.TAG_INT)) {
+      else if (NBTTags.has(compound, "AvailabilityDialogId", Tag.TAG_INT)) {
          for (int i = 0; i < 4; i++) {
             String key = i == 0 ? "" : "" + (i + 1);
-            if (compound.getInt("AvailabilityDialog" + key + "Id") > 0) {
-               int v = compound.getInt("AvailabilityDialog" + key);
+            if (compound.getIntOr("AvailabilityDialog" + key + "Id", 0) > 0) {
+               int v = compound.getIntOr("AvailabilityDialog" + key, 0);
                if (v < 0) { v *= -1; }
                if (v >= EnumAvailabilityDialog.values().length) { v %= EnumAvailabilityDialog.values().length; }
-               dialogues.put(compound.getInt("AvailabilityDialog" + key + "Id"), EnumAvailabilityDialog.values()[v]);
+               dialogues.put(compound.getIntOr("AvailabilityDialog" + key + "Id", 0), EnumAvailabilityDialog.values()[v]);
             }
          }
       } // OLD versions
 
-      if (compound.contains("AvailabilityQuests", Tag.TAG_LIST)) {
-         for (int q = 0; q < max && q < compound.getList("AvailabilityQuests", 10).size(); q++) {
-            CompoundTag nbtQuest = compound.getList("AvailabilityQuests", 10).getCompound(q);
-            int v = nbtQuest.getInt("Availability");
+      if (NBTTags.has(compound, "AvailabilityQuests", Tag.TAG_LIST)) {
+         for (int q = 0; q < max && q < compound.getListOrEmpty("AvailabilityQuests").size(); q++) {
+            CompoundTag nbtQuest = compound.getListOrEmpty("AvailabilityQuests").getCompoundOrEmpty(q);
+            int v = nbtQuest.getIntOr("Availability", 0);
             if (v < 0) { v *= -1; }
             if (v >= EnumAvailabilityQuest.values().length) { v %= EnumAvailabilityQuest.values().length; }
-            quests.put(nbtQuest.getInt("ID"), EnumAvailabilityQuest.values()[v]);
+            quests.put(nbtQuest.getIntOr("ID", 0), EnumAvailabilityQuest.values()[v]);
          }
       }
-      else if (compound.contains("AvailabilityQuestId", Tag.TAG_INT)) {
+      else if (NBTTags.has(compound, "AvailabilityQuestId", Tag.TAG_INT)) {
          for (int i = 0; i < 4; i++) {
             String key = i == 0 ? "" : "" + (i + 1);
-            if (compound.getInt("AvailabilityQuest" + key + "Id") > 0) {
-               int v = compound.getInt("AvailabilityQuest" + key);
+            if (compound.getIntOr("AvailabilityQuest" + key + "Id", 0) > 0) {
+               int v = compound.getIntOr("AvailabilityQuest" + key, 0);
                if (v < 0) { v *= -1; }
                if (v >= EnumAvailabilityDialog.values().length) { v %= EnumAvailabilityDialog.values().length; }
-               dialogues.put(compound.getInt("AvailabilityQuest" + key + "Id"), EnumAvailabilityDialog.values()[v]);
+               dialogues.put(compound.getIntOr("AvailabilityQuest" + key + "Id", 0), EnumAvailabilityDialog.values()[v]);
             }
          }
       } // OLD versions
 
-      if (compound.contains("AvailabilityFactions", Tag.TAG_LIST)) {
-         for (int f = 0; f < max && f < compound.getList("AvailabilityFactions", 10).size(); f++) {
-            CompoundTag nbtFaction = compound.getList("AvailabilityFactions", 10).getCompound(f);
-            int v = nbtFaction.getInt("Stance");
+      if (NBTTags.has(compound, "AvailabilityFactions", Tag.TAG_LIST)) {
+         for (int f = 0; f < max && f < compound.getListOrEmpty("AvailabilityFactions").size(); f++) {
+            CompoundTag nbtFaction = compound.getListOrEmpty("AvailabilityFactions").getCompoundOrEmpty(f);
+            int v = nbtFaction.getIntOr("Stance", 0);
             if (v < 0) { v *= -1; }
             if (v >= EnumAvailabilityFaction.values().length) { v %= EnumAvailabilityFaction.values().length; }
-            int g = nbtFaction.getInt("Availability");
+            int g = nbtFaction.getIntOr("Availability", 0);
             if (g < 0) { g *= -1; }
             if (g >= EnumAvailabilityFactionType.values().length) { v %= EnumAvailabilityFactionType.values().length; }
-            factions.put(nbtFaction.getInt("ID"), new AvailabilityFactionData(EnumAvailabilityFactionType.values()[g], EnumAvailabilityFaction.values()[v]));
+            factions.put(nbtFaction.getIntOr("ID", 0), new AvailabilityFactionData(EnumAvailabilityFactionType.values()[g], EnumAvailabilityFaction.values()[v]));
          }
       }
-      else if (compound.contains("AvailabilityFactionId", Tag.TAG_INT)) {
+      else if (NBTTags.has(compound, "AvailabilityFactionId", Tag.TAG_INT)) {
          for (int i = 0; i < 4; i++) {
             String key = i == 0 ? "" : "2";
-            if (compound.getInt("AvailabilityFaction" + key + "Id") > 0) {
-               int v = compound.getInt("AvailabilityFaction" + key + "Stance");
+            if (compound.getIntOr("AvailabilityFaction" + key + "Id", 0) > 0) {
+               int v = compound.getIntOr("AvailabilityFaction" + key + "Stance", 0);
                if (v < 0) { v *= -1; }
                if (v >= EnumAvailabilityFaction.values().length) { v %= EnumAvailabilityFaction.values().length; }
-               int g = compound.getInt("AvailabilityFaction" + key);
+               int g = compound.getIntOr("AvailabilityFaction" + key, 0);
                if (g < 0) { g *= -1; }
                if (g >= EnumAvailabilityFactionType.values().length) { g %= EnumAvailabilityFactionType.values().length; }
-               factions.put(compound.getInt("AvailabilityFaction" + key + "Id"),
+               factions.put(compound.getIntOr("AvailabilityFaction" + key + "Id", 0),
                        new AvailabilityFactionData(EnumAvailabilityFactionType.values()[g], EnumAvailabilityFaction.values()[v]));
             }
          }
       } // OLD versions
 
-      if (compound.contains("AvailabilityScoreboards", Tag.TAG_LIST)) {
-         for (int s = 0; s < max && s < compound.getList("AvailabilityScoreboards", 10).size(); s++) {
-            CompoundTag nbtScoreboard = compound.getList("AvailabilityScoreboards", 10).getCompound(s);
-            int v = nbtScoreboard.getInt("Availability");
+      if (NBTTags.has(compound, "AvailabilityScoreboards", Tag.TAG_LIST)) {
+         for (int s = 0; s < max && s < compound.getListOrEmpty("AvailabilityScoreboards").size(); s++) {
+            CompoundTag nbtScoreboard = compound.getListOrEmpty("AvailabilityScoreboards").getCompoundOrEmpty(s);
+            int v = nbtScoreboard.getIntOr("Availability", 0);
             if (v < 0) { v *= -1; }
             v %= EnumAvailabilityScoreboard.values().length;
-            scoreboards.put(nbtScoreboard.getString("Objective"), new AvailabilityScoreboardData(
-                    EnumAvailabilityScoreboard.values()[v], nbtScoreboard.getInt("Value")));
-            initScore(nbtScoreboard.getString("Objective"));
+            scoreboards.put(nbtScoreboard.getStringOr("Objective", ""), new AvailabilityScoreboardData(
+                    EnumAvailabilityScoreboard.values()[v], nbtScoreboard.getIntOr("Value", 0)));
+            initScore(nbtScoreboard.getStringOr("Objective", ""));
          }
       }
-      else if (compound.contains("AvailabilityScoreboardObjective", Tag.TAG_STRING)) {
+      else if (NBTTags.has(compound, "AvailabilityScoreboardObjective", Tag.TAG_STRING)) {
          for (int i = 0; i < 2; i++) {
             String key = i == 0 ? "" : "2";
             if (!compound.getString("AvailabilityScoreboard" + key + "Objective").isEmpty()) {
-               String objective = compound.getString("AvailabilityScoreboard" + key + "Objective");
-               int v = compound.getInt("AvailabilityScoreboardType" + key);
+               String objective = compound.getStringOr("AvailabilityScoreboard" + key + "Objective", "");
+               int v = compound.getIntOr("AvailabilityScoreboardType" + key, 0);
                if (v < 0) { v *= -1; }
                v %= EnumAvailabilityScoreboard.values().length;
                scoreboards.put(objective,
-                       new AvailabilityScoreboardData(EnumAvailabilityScoreboard.values()[v], compound.getInt("AvailabilityScoreboard" + key + "Value")));
+                       new AvailabilityScoreboardData(EnumAvailabilityScoreboard.values()[v], compound.getIntOr("AvailabilityScoreboard" + key + "Value", 0)));
                initScore(objective);
             }
          }
       } // OLD versions
 
-      if (compound.contains("AvailabilityPlayerNames", Tag.TAG_LIST)) {
-         for (int s = 0; s < compound.getList("AvailabilityPlayerNames", 10).size(); s++) {
-            CompoundTag nbtName = compound.getList("AvailabilityPlayerNames", 10).getCompound(s);
-            int v = compound.getInt("Availability");
+      if (NBTTags.has(compound, "AvailabilityPlayerNames", Tag.TAG_LIST)) {
+         for (int s = 0; s < compound.getListOrEmpty("AvailabilityPlayerNames").size(); s++) {
+            CompoundTag nbtName = compound.getListOrEmpty("AvailabilityPlayerNames").getCompoundOrEmpty(s);
+            int v = compound.getIntOr("Availability", 0);
             if (v < 0) { v *= -1; }
             if (v >= EnumAvailabilityPlayerName.values().length) { v %= EnumAvailabilityPlayerName.values().length; }
-            playerNames.put(nbtName.getString("Name"), EnumAvailabilityPlayerName.values()[v]);
+            playerNames.put(nbtName.getStringOr("Name", ""), EnumAvailabilityPlayerName.values()[v]);
          }
       }
 
-      if (compound.contains("AvailabilityStoredData", Tag.TAG_LIST)) {
-         for (int i = 0; i < compound.getList("AvailabilityStoredData", 10).size(); i++) {
-            AvailabilityStoredData asd = new AvailabilityStoredData(compound.getList("AvailabilityStoredData", 10).getCompound(i));
+      if (NBTTags.has(compound, "AvailabilityStoredData", Tag.TAG_LIST)) {
+         for (int i = 0; i < compound.getListOrEmpty("AvailabilityStoredData").size(); i++) {
+            AvailabilityStoredData asd = new AvailabilityStoredData(compound.getListOrEmpty("AvailabilityStoredData").getCompoundOrEmpty(i));
             boolean found = false;
             for (AvailabilityStoredData sd : storeddata) {
                if (sd.key.equals(asd.key)) {
@@ -531,32 +533,32 @@ public class Availability implements ICompatibilty, IAvailability {
          }
       }
 
-      if (compound.contains("AvailabilityMoneys", Tag.TAG_LIST)) {
-         for (int i = 0; i < compound.getList("AvailabilityMoneys", 10).size(); i++) {
-            CompoundTag nbtMoney = compound.getList("AvailabilityMoneys", 10).getCompound(i);
-            int t = nbtMoney.getInt("EqualsType");
+      if (NBTTags.has(compound, "AvailabilityMoneys", Tag.TAG_LIST)) {
+         for (int i = 0; i < compound.getListOrEmpty("AvailabilityMoneys").size(); i++) {
+            CompoundTag nbtMoney = compound.getListOrEmpty("AvailabilityMoneys").getCompoundOrEmpty(i);
+            int t = nbtMoney.getIntOr("EqualsType", 0);
             if (t < 0) { t *= -1; }
             moneys.put(EnumAvailabilityMoney.values()[t % EnumAvailabilityMoney.values().length], new AvailabilityMoneyData(nbtMoney));
          }
       }
 
-      if (compound.contains("AvailabilityHealth", Tag.TAG_INT)) {
-         health = compound.getInt("AvailabilityHealth");
+      if (NBTTags.has(compound, "AvailabilityHealth", Tag.TAG_INT)) {
+         health = compound.getIntOr("AvailabilityHealth", 0);
          if (health < 0) { health = 0; }
          if (health > 100) { health = 100; }
-         healthType = compound.getInt("AvailabilityHealthType");
+         healthType = compound.getIntOr("AvailabilityHealthType", 0);
          if (healthType < 0) { healthType *= -1; }
          if (healthType > 2) { healthType = healthType % 3; }
       }
 
-      onlyGM = compound.getBoolean("OnlyGM");
+      onlyGM = compound.getBooleanOr("OnlyGM", false);
 
       stacks.clearContent();
-      if (compound.contains("NpcMiscInv", Tag.TAG_LIST)) { stacks.load(compound); }
+      if (NBTTags.has(compound, "NpcMiscInv", Tag.TAG_LIST)) { stacks.load(compound); }
       stacksData.clear();
-      if (compound.contains("AvailabilityMiscInv", Tag.TAG_LIST)) {
-         for (int i = 0; i < compound.getList("AvailabilityMiscInv", 10).size() && i < 9; i++) {
-            stacksData.put(i, new AvailabilityStackData(compound.getList("AvailabilityMiscInv", 10).getCompound(i)));
+      if (NBTTags.has(compound, "AvailabilityMiscInv", Tag.TAG_LIST)) {
+         for (int i = 0; i < compound.getListOrEmpty("AvailabilityMiscInv").size() && i < 9; i++) {
+            stacksData.put(i, new AvailabilityStackData(compound.getListOrEmpty("AvailabilityMiscInv").getCompoundOrEmpty(i)));
          }
       }
       for (int i = 0; i < 9; i++) {
@@ -884,7 +886,7 @@ public class Availability implements ICompatibilty, IAvailability {
       boolean gm = player.isCreative();
       // daytime
       if (daytime[0] >= 0 && daytime[0] <= 23 && daytime[1] >= 0 && daytime[1] <= 23 && daytime[0] != daytime[1]) {
-         int time = (int) ((player.level().getDayTime() + 30000L) % 24000L) / 1000;
+         int time = (int) ((player.level().getOverworldClockTime() + 30000L) % 24000L) / 1000;
          boolean bo;
          if (daytime[0] < daytime[1]) { bo = time >= daytime[0] && time <= daytime[1]; }
          else { bo = time >= daytime[0] || time <= daytime[1]; }
@@ -1165,7 +1167,7 @@ public class Availability implements ICompatibilty, IAvailability {
             if (!entry.getValue().equals(avblt.stacksData.get(entry.getKey()))) { return false; }
          }
          for (int i = 0; i < 9; i++) {
-            if (!ItemStack.isSameItemSameTags(stacks.getItem(i), avblt.stacks.getItem(i))) { return false; }
+            if (!ItemStack.isSameItemSameComponents(stacks.getItem(i), avblt.stacks.getItem(i))) { return false; }
          }
          for (int i = 0; i < storeddata.size(); i++) {
             if (i >= avblt.storeddata.size() ||

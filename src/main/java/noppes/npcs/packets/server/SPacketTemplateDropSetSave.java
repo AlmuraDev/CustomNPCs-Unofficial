@@ -3,7 +3,7 @@ package noppes.npcs.packets.server;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.controllers.DropController;
@@ -60,8 +60,8 @@ public class SPacketTemplateDropSetSave extends PacketServerBasic {
             DropController dData = DropController.getInstance();
             DropsTemplate template = dData.templates.get(templateId);
             if (template != null) {
-                int slot = compound.getInt("Slot");
-                ItemStack stack = ItemStack.of(compound.getCompound("Item"));
+                int slot = compound.getIntOr("Slot", 0);
+                ItemStack stack = noppes.npcs.util.Compat.loadStack(compound.getCompoundOrEmpty("Item"));
                 if (stack.isEmpty()) {
                     if (slot < 0) { template.removeGroup(groupId); }
                     else { template.removeDrop(groupId, slot); }

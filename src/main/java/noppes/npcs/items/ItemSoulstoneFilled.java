@@ -1,5 +1,7 @@
 package noppes.npcs.items;
 
+import noppes.npcs.NBTTags;
+
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -15,8 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.controllers.data.PlayerData;
 import noppes.npcs.entity.EntityNPCInterface;
 import noppes.npcs.roles.RoleCompanion;
@@ -26,19 +27,21 @@ import javax.annotation.Nonnull;
 
 public class ItemSoulstoneFilled extends Item {
 
-   public ItemSoulstoneFilled() { super((new Properties()).stacksTo(1)); }
+   public ItemSoulstoneFilled() { super((noppes.npcs.util.Reg.itemProps()).stacksTo(1)); }
 
    @Override
-   @OnlyIn(Dist.CLIENT)
-   public void appendHoverText(@Nonnull ItemStack stack, Level level, @Nonnull List<Component> list, @Nonnull TooltipFlag flag) {
-      CompoundTag compound = stack.getTag();
-      if (compound != null && compound.contains("Entity", 10)) {
-         MutableComponent name = Component.translatable(compound.getString("Name"));
+   public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, net.minecraft.world.item.component.TooltipDisplay tooltipDisplay, java.util.function.Consumer<Component> tooltipAdder, net.minecraft.world.item.TooltipFlag flag) {
+      Level level = tooltipContext.level();
+      List<Component> list = new java.util.ArrayList<>();
+      try {
+      CompoundTag compound = noppes.npcs.util.Compat.getTag(stack);
+      if (compound != null && NBTTags.has(compound, "Entity", 10)) {
+         MutableComponent name = Component.translatable(compound.getStringOr("Name", ""));
          if (compound.contains("DisplayName")) {
-            String key = compound.getString("DisplayName");
+            String key = compound.getStringOr("DisplayName", "");
             MutableComponent displayName = Component.empty();
             try {
-               MutableComponent preName = Component.Serializer.fromJson(key);
+               MutableComponent preName = noppes.npcs.util.Compat.componentFromJson(key);
                if (preName != null) {
                   preName.withStyle(ChatFormatting.BLUE);
                   displayName.append(preName);
@@ -52,19 +55,21 @@ public class ItemSoulstoneFilled extends Item {
             }
          }
          list.add(name);
-         if (stack.getTag().contains("ExtraText")) {
+         if (noppes.npcs.util.Compat.getTag(stack).contains("ExtraText")) {
             MutableComponent text = Component.literal("");
-            String[] split = compound.getString("ExtraText").split(",");
+            String[] split = compound.getStringOr("ExtraText", "").split(",");
             for (String s : split) { text.append(Component.translatable(s)); }
             list.add(text);
          }
       }
       else { list.add(Component.literal(ChatFormatting.RED + "Error")); }
    }
+      finally { list.forEach(tooltipAdder); }
+   }
 
    @Override
    public @Nonnull InteractionResult useOn(UseOnContext context) {
-      if (context.getLevel().isClientSide) { return InteractionResult.SUCCESS; }
+      if (context.getLevel().isClientSide()) { return InteractionResult.SUCCESS; }
       ItemStack stack = context.getItemInHand();
       if (Spawn(context.getPlayer(), stack, context.getLevel(), context.getClickedPos()) == null) { return InteractionResult.FAIL; }
       if (context.getPlayer() != null && !context.getPlayer().isCreative()) { stack.split(1); }
@@ -72,9 +77,9 @@ public class ItemSoulstoneFilled extends Item {
    }
 
    public static Entity Spawn(Player player, ItemStack stack, Level level, BlockPos pos) {
-      if (!level.isClientSide && stack.getTag() != null && stack.getTag().contains("Entity", 10)) {
-         CompoundTag compound = stack.getTag().getCompound("Entity");
-         Entity entity = EntityType.create(compound, level).orElse(null);
+      if (!level.isClientSide() && noppes.npcs.util.Compat.getTag(stack) != null && NBTTags.has(noppes.npcs.util.Compat.getTag(stack), "Entity", 10)) {
+         CompoundTag compound = noppes.npcs.util.Compat.getTag(stack).getCompoundOrEmpty("Entity");
+         Entity entity = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, level)).orElse(null);
          if (entity != null) {
             entity.setPos(pos.getX() + 0.5D, pos.getY() + 1.2D, pos.getZ() + 0.5D);
             if (entity instanceof EntityNPCInterface npc) {

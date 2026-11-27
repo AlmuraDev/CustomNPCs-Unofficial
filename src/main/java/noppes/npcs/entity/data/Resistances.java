@@ -1,5 +1,7 @@
 package noppes.npcs.entity.data;
 
+import noppes.npcs.NBTTags;
+
 import java.io.*;
 import java.util.*;
 import java.util.zip.GZIPInputStream;
@@ -15,9 +17,13 @@ import noppes.npcs.shared.common.util.LogWriter;
 
 public class Resistances {
 
-    public static final List<String> allDamageNames = new ArrayList<>();
+    /** 26.3 decodes registry entries (damage types) on several threads at once: readers iterate a copy-on-write list and writers lock. */
+    public static final List<String> allDamageNames = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final Object LOCK = new Object();
 
-    private static void loadAllDamages() {
+    private static void loadAllDamages() { synchronized (LOCK) { if (allDamageNames.isEmpty()) { loadAllDamagesLocked(); } } }
+
+    private static void loadAllDamagesLocked() {
         CustomNpcs.debugData.start("Mod");
         allDamageNames.add("arrow");
         allDamageNames.add("mob");
@@ -29,10 +35,10 @@ public class Resistances {
             File file = new File(saveDir, "resistances.dat");
             if (file.exists()) {
                 DataInputStream stream = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new FileInputStream(file))));
-                CompoundTag compound = NbtIo.read(stream);
-                if (compound.contains("names", 9)) {
-                    for (int i = 0; i < compound.getList("names", 8).size(); ++i) {
-                        String name = compound.getList("Data", 10).getString(i);
+                CompoundTag compound = noppes.npcs.util.Compat.readNbt(stream);
+                if (NBTTags.has(compound, "names", 9)) {
+                    for (int i = 0; i < compound.getListOrEmpty("names").size(); ++i) {
+                        String name = compound.getListOrEmpty("names").getStringOr(i, ""); // 1.20 read "Data" here and never loaded the saved names
                         if (!name.isEmpty()) { allDamageNames.add(name); }
                     }
                 }
@@ -55,7 +61,7 @@ public class Resistances {
             ListTag list = new ListTag();
             for (String name : allDamageNames) { list.add(StringTag.valueOf(name)); }
             compound.put("names", list);
-            NbtIo.writeCompressed(compound, new FileOutputStream(file));
+            noppes.npcs.util.Compat.writeCompressed(compound, new FileOutputStream(file));
         }
         catch (Exception e) { LogWriter.error(e); }
         CustomNpcs.debugData.end("Mod");
@@ -68,9 +74,12 @@ public class Resistances {
                 damageType.equals("null") || damageType.equals("thrown") ||
                 damageType.equals("player") || damageType.equals("explosion.player") ||
                 damageType.equals("generic") || damageType.equals("outOfWorld")) { return; }
-        allDamageNames.add(damageType);
-        Collections.sort(allDamageNames);
-        saveAll();
+        synchronized (LOCK) {
+            if (allDamageNames.contains(damageType)) { return; }
+            allDamageNames.add(damageType);
+            allDamageNames.sort(null);
+            saveAll();
+        }
     }
 
     public final Map<String, Float> data = new HashMap<>();
@@ -99,18 +108,18 @@ public class Resistances {
     public void load(ListTag list) {
         data.clear();
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag nbt = list.getCompound(i);
-            String key = nbt.getString("K");
-            data.put(key, nbt.getFloat("V"));
-            if (!allDamageNames.contains(key)) { allDamageNames.add(key); }
+            CompoundTag nbt = list.getCompoundOrEmpty(i);
+            String key = nbt.getStringOr("K", "");
+            data.put(key, nbt.getFloatOr("V", 0.0F));
+            if (!allDamageNames.contains(key)) { synchronized (LOCK) { if (!allDamageNames.contains(key)) { allDamageNames.add(key); } } }
         }
     }
 
     public void oldLoad(CompoundTag compound) {
-        data.put("arrow", compound.getFloat("Arrow"));
-        data.put("mob", compound.getFloat("Melee"));
-        data.put("knockback", compound.getFloat("Knockback"));
-        data.put("explosion", compound.getFloat("Explosion"));
+        data.put("arrow", compound.getFloatOr("Arrow", 0.0F));
+        data.put("mob", compound.getFloatOr("Melee", 0.0F));
+        data.put("knockback", compound.getFloatOr("Knockback", 0.0F));
+        data.put("explosion", compound.getFloatOr("Explosion", 0.0F));
     }
 
     public ListTag save() {

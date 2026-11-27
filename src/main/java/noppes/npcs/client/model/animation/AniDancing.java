@@ -7,10 +7,10 @@ import net.minecraft.world.entity.LivingEntity;
 
 public class AniDancing implements AnimationBase {
 
-   public void animatePost(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<? extends LivingEntity> model, int animationStart) {
+   public void animatePost(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<?> model, int animationStart) {
       float dancing = (float)entity.tickCount / 4.0F;
       float dancing2 = (float)(entity.tickCount + 1) / 4.0F;
-      dancing += (dancing2 - dancing) * Minecraft.getInstance().getDeltaFrameTime();
+      dancing += (dancing2 - dancing) * Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();
       float x = (float)Math.sin(dancing);
       float y = (float)Math.abs(Math.cos(dancing));
       model.hat.x = model.head.x = x * 0.75F;
@@ -23,7 +23,7 @@ public class AniDancing implements AnimationBase {
       model.body.x = x * 0.25F;
    }
 
-   public void animatePre(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<? extends LivingEntity> model, int animationStart) {
+   public void animatePre(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<?> model, int animationStart) {
    }
 
 }

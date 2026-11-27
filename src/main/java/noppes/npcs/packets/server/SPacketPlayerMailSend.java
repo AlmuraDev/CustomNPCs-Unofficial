@@ -4,7 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.NoppesUtilServer;
@@ -78,7 +78,7 @@ public class SPacketPlayerMailSend extends PacketServerBasic {
                NoppesUtilServer.sendGuiClose(player, comp);
                EntityNPCInterface npc2 = NoppesUtilServer.getEditingNpc(player);
                if (npc2 == null || !EventHooks.onNPCRole(npc2, new RoleEvent.MailmanEvent(player, npc2.wrappedNPC, mail))) {
-                  PlayerDataController.instance.addPlayerMessage(player.getServer(), name, mail);
+                  PlayerDataController.instance.addPlayerMessage(noppes.npcs.util.Compat.getServer(player), name, mail);
                   player.sendSystemMessage(Component.translatable("mailbox.success", name));
                }
             }

@@ -3,28 +3,42 @@ package noppes.npcs.client.layer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import noppes.npcs.entity.EntityNPCInterface;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public class LayerNpcCloak<T extends EntityNPCInterface, M extends HumanoidModel<T>> extends LayerInterface<T, M> {
+public class LayerNpcCloak<T extends EntityNPCInterface, M extends net.minecraft.client.model.HumanoidModel<net.minecraft.client.renderer.entity.state.AvatarRenderState>> extends LayerInterface<T, M> {
 
-   public LayerNpcCloak(LivingEntityRenderer<T, M> render) {
+   public LayerNpcCloak(LivingEntityRenderer<T, net.minecraft.client.renderer.entity.state.AvatarRenderState, M> render) {
       super(render);
    }
 
-   public void render(PoseStack mStack, MultiBufferSource typeBuffer, int lightMapUV, float limbSwing, float limbSwingAmount, float partialTicks, float age, float netHeadYaw, float headPitch) {
+   private static net.minecraft.client.model.geom.ModelPart cloak;
+
+   /** 1.20 PlayerModel's cloak part (26.3 players have a separate cape model). */
+   private static net.minecraft.client.model.geom.ModelPart cloak() {
+      if (cloak == null) {
+         net.minecraft.client.model.geom.builders.MeshDefinition mesh = new net.minecraft.client.model.geom.builders.MeshDefinition();
+         mesh.getRoot().addOrReplaceChild("cloak", net.minecraft.client.model.geom.builders.CubeListBuilder.create().texOffs(0, 0)
+                 .addBox(-5.0F, 0.0F, -1.0F, 10.0F, 16.0F, 1.0F, net.minecraft.client.model.geom.builders.CubeDeformation.NONE, 1.0F, 0.5F),
+                 net.minecraft.client.model.geom.PartPose.ZERO);
+         cloak = net.minecraft.client.model.geom.builders.LayerDefinition.create(mesh, 64, 64).bakeRoot().getChild("cloak");
+      }
+      return cloak;
+   }
+
+   public void render(PoseStack mStack, noppes.npcs.client.util.NopBufferSource typeBuffer, int lightMapUV, float limbSwing, float limbSwingAmount, float partialTicks, float age, float netHeadYaw, float headPitch) {
       if (npc.textureCloakLocation == null) {
          if (npc.display.getCapeTexture() == null || npc.display.getCapeTexture().isEmpty() || !(base instanceof PlayerModel)) { return; }
-         npc.textureCloakLocation = ResourceLocation.tryParse(npc.display.getCapeTexture());
+         npc.textureCloakLocation = Identifier.tryParse(npc.display.getCapeTexture());
       }
       ItemStack chestStack = npc.getItemBySlot(EquipmentSlot.CHEST);
       if (!chestStack.is(Items.ELYTRA)) {
@@ -44,13 +58,13 @@ public class LayerNpcCloak<T extends EntityNPCInterface, M extends HumanoidModel
          f3 = Mth.clamp(f3, -20.0F, 20.0F);
          if (f2 < 0.0F) { f2 = 0.0F; }
 
-         f1 += Mth.sin(Mth.lerp(partialTicks, npc.walkDistO, npc.walkDist) * 6.0F) * 32.0F * partialTicks;
+         f1 += Mth.sin(npc.moveDist * 6.0F) * 32.0F * partialTicks; // 26.3 entities keep only the moved distance
          if (npc.isCrouching()) { f1 += 25.0F; }
 
-         mStack.mulPose(Axis.XP.rotationDegrees(6.0F + f2 / 2.0F + f1));
-         mStack.mulPose(Axis.ZP.rotationDegrees(f3 / 2.0F));
-         mStack.mulPose(Axis.YP.rotationDegrees(180.0F - f3 / 2.0F));
-         ((PlayerModel<T>)base).renderCloak(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(npc.textureCloakLocation)), lightMapUV, OverlayTexture.NO_OVERLAY);
+         mStack.rotate(Axis.XP.rotationDegrees(6.0F + f2 / 2.0F + f1));
+         mStack.rotate(Axis.ZP.rotationDegrees(f3 / 2.0F));
+         mStack.rotate(Axis.YP.rotationDegrees(180.0F - f3 / 2.0F));
+         cloak().render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(npc.textureCloakLocation)), lightMapUV, OverlayTexture.NO_OVERLAY);
          mStack.popPose();
       }
    }

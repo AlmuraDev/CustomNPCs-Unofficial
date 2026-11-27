@@ -1,8 +1,8 @@
 package noppes.npcs.client.gui.util;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import noppes.npcs.CustomNpcs;
@@ -18,7 +18,7 @@ public abstract class GuiContainerNPCInterface2<T extends AbstractContainerMenu>
         implements INpcMenuGui {
 
    protected final @Nonnull GuiNpcMenu menuTabs;
-   protected final ResourceLocation rightBackground = getResource("menubg.png");
+   protected final Identifier rightBackground = getResource("menubg.png");
    protected EnumGuiType backGui = EnumGuiType.MainMenuDisplay;
    public int menuYOffset;
 
@@ -53,10 +53,10 @@ public abstract class GuiContainerNPCInterface2<T extends AbstractContainerMenu>
    }
 
    @Override
-   protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int x, int y) {
+   protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int x, int y) {
       renderBackground(graphics);
-      graphics.blit(background != null ? background : rightBackground, guiLeft, guiTop, 0, 0, 256, 256);
-      graphics.blit(rightBackground, guiLeft + imageWidth - 200, guiTop, 56, 0, 200, 220);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, background != null ? background : rightBackground, guiLeft, guiTop, 0, 0, 256, 256);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, rightBackground, guiLeft + imageWidth - 200, guiTop, 56, 0, 200, 220);
       if (npc != null) { menuTabs.drawElements(graphics, x, y, partialTicks); }
    }
 

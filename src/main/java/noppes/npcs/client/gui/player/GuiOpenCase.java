@@ -5,15 +5,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -28,10 +27,13 @@ import java.util.*;
 
 public class GuiOpenCase extends GuiBasic {
 
+   /** Whether this screen hid the HUD (1.20 set options.hideGui). */
+   private boolean hidHud;
+
     protected final Screen parent;
     protected final Map<ItemStack, Integer> map = new LinkedHashMap<>();
-    protected final ResourceLocation objModel;
-    protected final Map<String, ResourceLocation> materialTextures = new HashMap<>();
+    protected final Identifier objModel;
+    protected final Map<String, Identifier> materialTextures = new HashMap<>();
     protected int scrollX;
     protected int step;
     protected long startTicks = 0L;
@@ -67,14 +69,14 @@ public class GuiOpenCase extends GuiBasic {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (map.isEmpty()) {
             onClose();
             return;
         }
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        minecraft.options.hideGui = true;
-        PoseStack matrixStack = graphics.pose();
+        if (!minecraft.gui.hud.isHidden()) { minecraft.gui.hud.toggle(); hidHud = true; }
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         float rotTop = 0.0f;
         float x = width * 0.5f - 10.0f;
@@ -104,8 +106,8 @@ public class GuiOpenCase extends GuiBasic {
                         float cos = ValueUtil.correctFloat((float) Math.cos(90.0d * tick / (double) maxTick * Math.PI / 180.0d), 0.0f, 1.0f);
                         matrixStack.translate(x, y, 0.0f);
                         matrixStack.translate(8.0f, 18.0f, 36.0f);
-                        matrixStack.mulPose(Axis.XP.rotationDegrees(-30.0f));
-                        matrixStack.mulPose(Axis.YP.rotationDegrees(cos * -360.0f));
+                        matrixStack.rotate(Axis.XP.rotationDegrees(-30.0f));
+                        matrixStack.rotate(Axis.YP.rotationDegrees(cos * -360.0f));
                         matrixStack.translate(-8.0f, 0.0f, -36.0f);
                         if (tick <= 0.0f) {
                             maxTick = 10;
@@ -215,15 +217,15 @@ public class GuiOpenCase extends GuiBasic {
                 matrixStack.translate(x, y, 0.0f);
             }
         }
-        if (isRotX) { matrixStack.mulPose(Axis.XP.rotationDegrees(-30.0f)); }
-        matrixStack.mulPose(Axis.YP.rotationDegrees(-75.0f));
+        if (isRotX) { matrixStack.rotate(Axis.XP.rotationDegrees(-30.0f)); }
+        matrixStack.rotate(Axis.YP.rotationDegrees(-75.0f));
         matrixStack.scale(caseScale, -caseScale, caseScale);
         if (rotTop != 0.0f) {
-            ModelBuffer.render(CHEST_BODY, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            matrixStack.mulPose(Axis.ZP.rotationDegrees(rotTop));
-            ModelBuffer.render(CHEST_TOP, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_BODY, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
+            matrixStack.rotate(Axis.ZP.rotationDegrees(rotTop));
+            noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_TOP, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
         }
-        else { ModelBuffer.render(CHEST_FULL, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY); }
+        else { ModelBuffer.render(CHEST_FULL, noppes.npcs.client.util.GuiPose.of(graphics), noppes.npcs.client.util.GuiPip.buffers(graphics), net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY); noppes.npcs.client.util.GuiPip.flush(graphics); }
         matrixStack.popPose();
         if (startTicks == 0 && step == 6) { super.render(graphics, mouseX, mouseY, partialTicks); }
     }
@@ -247,15 +249,15 @@ public class GuiOpenCase extends GuiBasic {
     @Override
     public void onClose() {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        minecraft.popGuiLayer();
-        minecraft.options.hideGui = false;
-        minecraft.setScreen(parent);
+        minecraft.gui.popScreenLayer();
+        if (hidHud) { minecraft.gui.hud.toggle(); hidHud = false; }
+        minecraft.gui.setScreen(parent);
     }
 
-    private void drawStacks(GuiGraphics graphics, float scale, float posX, float posY, int mouseX, int mouseY) {
+    private void drawStacks(GuiGraphicsExtractor graphics, float scale, float posX, float posY, int mouseX, int mouseY) {
         if (map.isEmpty()) { return; }
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         float s = 4.0f * scale;
         int h = (int) (height * 0.5f) - 32;
@@ -267,10 +269,10 @@ public class GuiOpenCase extends GuiBasic {
         ArrayList<Map.Entry<ItemStack, Integer>> list = new ArrayList<>(map.entrySet());
         if (map.size() == 1) {
             stack = list.get(0).getKey();
-            graphics.renderItem(stack, 0, 0);
+            graphics.item(stack, 0, 0);
             // hovers
             if (scale == 1.0f && isMouseHover(mouseX, mouseY, w0, h, 64, 64)) {
-                hovers = stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                hovers = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                 if (hovers.get(0) instanceof MutableComponent component) { component.append(" ").append(Component.literal(" x" + list.get(0).getValue()).withStyle(ChatFormatting.RESET)); }
                 hoverText.addAll(hovers);
             }
@@ -278,19 +280,19 @@ public class GuiOpenCase extends GuiBasic {
         else if (list.size() == 2) {
             stack = list.get(0).getKey();
             matrixStack.translate(-9.0f, 0.0f, 0.0f);
-            graphics.renderItem(stack, 0, 0);
+            graphics.item(stack, 0, 0);
             // hover 0
             if (scale == 1.0f && isMouseHover(mouseX, mouseY, w0 - 36, h, 64, 64)) {
-                hovers = stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                hovers = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                 if (hovers.get(0) instanceof MutableComponent component) { component.append(" ").append(Component.literal(" x" + list.get(0).getValue()).withStyle(ChatFormatting.RESET)); }
                 hoverText.addAll(hovers);
             }
             stack = list.get(1).getKey();
             matrixStack.translate(18.0f, 0.0f, 0.0f);
-            graphics.renderItem(stack, 0, 0);
+            graphics.item(stack, 0, 0);
             // hover 1
             if (scale == 1.0f && isMouseHover(mouseX, mouseY, w0 + 36, h, 64, 64)) {
-                hovers = stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                hovers = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                 if (hovers.get(0) instanceof MutableComponent component) { component.append(" ").append(Component.literal(" x" + list.get(1).getValue()).withStyle(ChatFormatting.RESET)); }
                 hoverText.addAll(hovers);
             }
@@ -298,21 +300,21 @@ public class GuiOpenCase extends GuiBasic {
         else if (list.size() == 3) {
             stack = list.get(0).getKey();
             matrixStack.translate(-18.0f, 0.0f, 0.0f);
-            graphics.renderItem(stack, 0, 0);
+            graphics.item(stack, 0, 0);
             // hover 0
             w0 -= 72;
             if (scale == 1.0f && isMouseHover(mouseX, mouseY, w0, h, 64, 64)) {
-                hovers = stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                hovers = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                 if (hovers.get(0) instanceof MutableComponent component) { component.append(" ").append(Component.literal(" x" + list.get(0).getValue()).withStyle(ChatFormatting.RESET)); }
                 hoverText.addAll(hovers);
             }
             for (int i = 1; i < 3; i++) {
                 matrixStack.translate(18.0f, 0.0f, 0.0f);
                 stack = list.get((i + scrollX) % list.size()).getKey();
-                graphics.renderItem(stack, 0, 0);
+                graphics.item(stack, 0, 0);
                 // hover i
                 if (scale == 1.0f && isMouseHover(mouseX, mouseY, w0 + i * 72, h, 64, 64)) {
-                    hovers = stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                    hovers = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                     if (hovers.get(0) instanceof MutableComponent component) { component.append(" ").append(Component.literal(" x" + list.get((i + scrollX) % list.size()).getValue()).withStyle(ChatFormatting.RESET)); }
                     hoverText.addAll(hovers);
                 }
@@ -321,21 +323,21 @@ public class GuiOpenCase extends GuiBasic {
         else if (list.size() == 4) {
             stack = list.get(0).getKey();
             matrixStack.translate(-27.0f, 0.0f, 0.0f);
-            graphics.renderItem(stack, 0, 0);
+            graphics.item(stack, 0, 0);
             // hover 0
             w0 -= 108;
             if (scale == 1.0f && isMouseHover(mouseX, mouseY, w0, h, 64, 64)) {
-                hovers = stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                hovers = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                 if (hovers.get(0) instanceof MutableComponent component) { component.append(" ").append(Component.literal(" x" + list.get(0).getValue()).withStyle(ChatFormatting.RESET)); }
                 hoverText.addAll(hovers);
             }
             for (int i = 1; i < 4; i++) {
                 matrixStack.translate(18.0f, 0.0f, 0.0f);
                 stack = list.get((i + scrollX) % list.size()).getKey();
-                graphics.renderItem(stack, 0, 0);
+                graphics.item(stack, 0, 0);
                 // hover i
                 if (scale == 1.0f && isMouseHover(mouseX, mouseY, w0 + i * 72, h, 64, 64)) {
-                    hovers = stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                    hovers = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                     if (hovers.get(0) instanceof MutableComponent component) { component.append(" ").append(Component.literal(" x" + list.get((i + scrollX) % list.size()).getValue()).withStyle(ChatFormatting.RESET)); }
                     hoverText.addAll(hovers);
                 }
@@ -344,21 +346,21 @@ public class GuiOpenCase extends GuiBasic {
         else {
             stack = list.get(0).getKey();
             matrixStack.translate(-36.0f, 0.0f, 0.0f);
-            graphics.renderItem(stack, 0, 0);
+            graphics.item(stack, 0, 0);
             // hover 0
             w0 -= 144;
             if (scale == 1.0f && isMouseHover(mouseX, mouseY, w0, h, 64, 64)) {
-                hovers = stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                hovers = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                 if (hovers.get(0) instanceof MutableComponent component) { component.append(" ").append(Component.literal(" x" + list.get(0).getValue()).withStyle(ChatFormatting.RESET)); }
                 hoverText.addAll(hovers);
             }
             for (int i = 1; i < 5; i++) {
                 matrixStack.translate(18.0f, 0.0f, 0.0f);
                 stack = list.get((i + scrollX) % list.size()).getKey();
-                graphics.renderItem(stack, 0, 0);
+                graphics.item(stack, 0, 0);
                 // hover i
                 if (scale == 1.0f && isMouseHover(mouseX, mouseY, w0 + i * 72, h, 64, 64)) {
-                    hovers = stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                    hovers = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                     if (hovers.get(0) instanceof MutableComponent component) { component.append(" ").append(Component.literal(" x" + list.get((i + scrollX) % list.size()).getValue()).withStyle(ChatFormatting.RESET)); }
                     hoverText.addAll(hovers);
                 }

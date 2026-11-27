@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -38,8 +38,9 @@ public class TileBorder extends TileNpcEntity implements Predicate<Entity> {
    public boolean apply(Entity entity) { return entity instanceof ServerPlayer || entity instanceof ThrownEnderpearl; }
 
    @Override
-   public void load(@NotNull CompoundTag compound) {
-      super.load(compound);
+   protected void loadAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput input) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(input);
+      super.loadAdditional(input);
       readExtraNBT(compound);
       if (getLevel() != null) {
          getLevel().setBlockAndUpdate(getBlockPos(), CustomBlocks.border.defaultBlockState().setValue(BlockBorder.ROTATION, rotation));
@@ -47,17 +48,21 @@ public class TileBorder extends TileNpcEntity implements Predicate<Entity> {
    }
 
    public void readExtraNBT(CompoundTag compound) {
-      availability.load(compound.getCompound("BorderAvailability"));
-      rotation = compound.getInt("BorderRotation");
-      height = compound.getInt("BorderHeight");
-      message = compound.getString("BorderMessage");
-      creative = compound.getBoolean("Bordercreative");
+      availability.load(compound.getCompoundOrEmpty("BorderAvailability"));
+      rotation = compound.getIntOr("BorderRotation", 0);
+      height = compound.getIntOr("BorderHeight", 0);
+      message = compound.getStringOr("BorderMessage", "");
+      creative = compound.getBooleanOr("Bordercreative", false);
    }
 
    @Override
-   public void saveAdditional(@NotNull CompoundTag compound) {
+   protected void saveAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueOutput output) {
+      CompoundTag compound = new CompoundTag();
+      try {
       writeExtraNBT(compound);
-      super.saveAdditional(compound);
+      super.saveAdditional(output);
+   }
+      finally { noppes.npcs.util.Compat.writeAll(output, compound); }
    }
 
    public void writeExtraNBT(CompoundTag compound) {
@@ -69,7 +74,7 @@ public class TileBorder extends TileNpcEntity implements Predicate<Entity> {
    }
 
    public static void tick(Level level, BlockPos pos, BlockState ignoredState, TileBorder tile) {
-      if (level.isClientSide || tile.level == null) { return; }
+      if (level.isClientSide() || tile.level == null) { return; }
       List<Entity> list = new ArrayList<>();
       AABB box = new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + tile.height + 1, pos.getZ() + 1);
       try { list = level.getEntitiesOfClass(Entity.class, box, tile); }
@@ -98,23 +103,24 @@ public class TileBorder extends TileNpcEntity implements Predicate<Entity> {
       }
       player.teleportTo(newPos.getX() + 0.5, newPos.getY(), newPos.getZ() + 0.5);
       if (!tile.message.isEmpty()) {
-         player.displayClientMessage(Component.translatable(tile.message), true);
+         player.sendOverlayMessage(Component.translatable(tile.message));
       }
       return true;
    }
 
-   public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
-      handleUpdateTag(Objects.requireNonNull(pkt.getTag()));
+   public void onDataPacket(Connection net, net.minecraft.world.level.storage.ValueInput pktInput) {
+      handleUpdateTag(pktInput);
    }
 
-   public void handleUpdateTag(CompoundTag compound) {
-      rotation = compound.getInt("Rotation");
-      height = compound.getInt("Height");
+   public void handleUpdateTag(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput updateInput) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(updateInput);
+      rotation = compound.getIntOr("Rotation", 0);
+      height = compound.getIntOr("Height", 0);
    }
 
    public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
-   public @NotNull CompoundTag getUpdateTag() {
+   public @NotNull CompoundTag getUpdateTag(@javax.annotation.Nonnull net.minecraft.core.HolderLookup.Provider registries) {
       CompoundTag compound = new CompoundTag();
       compound.putInt("x", worldPosition.getX());
       compound.putInt("y", worldPosition.getY());

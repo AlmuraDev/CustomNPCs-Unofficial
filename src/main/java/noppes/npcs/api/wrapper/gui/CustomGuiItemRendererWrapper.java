@@ -66,7 +66,7 @@ public class CustomGuiItemRendererWrapper extends CustomGuiComponentWrapper impl
    @Override
    public CompoundTag toNBT(CompoundTag nbt) {
       super.toNBT(nbt);
-      nbt.put("stack", stack.getMCItemStack().serializeNBT());
+      nbt.put("stack", noppes.npcs.util.Compat.saveStack(stack.getMCItemStack()));
       nbt.putFloat("scale", scale);
       nbt.putInt("width", width);
       nbt.putInt("height", height);
@@ -76,9 +76,9 @@ public class CustomGuiItemRendererWrapper extends CustomGuiComponentWrapper impl
    @Override
    public CustomGuiComponentWrapper fromNBT(CompoundTag nbt) {
       super.fromNBT(nbt);
-      setStack(Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(ItemStack.of(nbt.getCompound("stack"))));
-      setScale(nbt.getFloat("scale"));
-      setHoverBox(nbt.getInt("width"), nbt.getInt("height"));
+      setStack(Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(noppes.npcs.util.Compat.loadStack(nbt.getCompoundOrEmpty("stack"))));
+      setScale(nbt.getFloatOr("scale", 0.0F));
+      setHoverBox(nbt.getIntOr("width", 0), nbt.getIntOr("height", 0));
       return this;
    }
 

@@ -4,7 +4,7 @@ import java.util.*;
 import java.util.List;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
@@ -102,42 +102,42 @@ public class GuiNpcManageQuest
       int x = guiLeft + 350, y = guiTop + 8;
       addLabel(3, guiLeft + 356, guiTop + 8, "quest.quests");
       addButton(13, x, y += 10, "selectServer.edit")
-              .setSize(64, 15)
+              .setSizes(64, 15)
               .setIsEnabled(!selectedQuest.getString().isEmpty())
               .setHoverTexts("manager.hover.quest.edit", selectedQuest);
       addButton(12, x, y += 17, "gui.remove")
-              .setSize(64, 15)
+              .setSizes(64, 15)
               .setIsEnabled(!selectedQuest.getString().isEmpty())
               .setHoverTexts("manager.hover.quest.del", selectedQuest);
       addButton(11, x, y += 17, "gui.add")
-              .setSize(64, 15)
+              .setSizes(64, 15)
               .setIsEnabled(!selectedCategory.getString().isEmpty())
               .setHoverTexts("manager.hover.quest.add", selectedCategory);
       addButton(10, x, y += 21, "gui.copy")
-              .setSize(64, 15)
+              .setSizes(64, 15)
               .setIsEnabled(!selectedQuest.getString().isEmpty())
               .setHoverTexts("manager.hover.quest.copy", selectedQuest);
       addButton(9, x, y += 17, "gui.paste")
-              .setSize(64, 15)
+              .setSizes(64, 15)
               .setIsEnabled(copyQuest != null)
               .setHoverTexts("manager.hover.quest.paste." + (copyQuest != null), copyQuest != null ? copyQuest.getLineKey() : "");
       GuiButtonNop checkBox = addCheckBox(14, x, y + 17, "gui.name", "ID", GuiNpcManageQuest.sortByName)
-              .setSize(64, 15);
+              .setSizes(64, 15);
       checkBox.setHoverTexts(Component.translatable("hover.sort", Component.translatable("dialog.dialogs").getString(), checkBox.getMessage().getString()));
 
       // category buttons
       y = guiTop + 140;
       addLabel(2, x + 2, y, "gui.categories");
       addButton(3, x, y += 10, "selectServer.edit")
-              .setSize(64, 15)
+              .setSizes(64, 15)
               .setIsEnabled(!selectedCategory.getString().isEmpty())
               .setHoverTexts("manager.hover.category.edit");
       addButton(2, x, y += 17, "gui.remove")
-              .setSize(64, 15)
+              .setSizes(64, 15)
               .setIsEnabled(!selectedCategory.getString().isEmpty())
               .setHoverTexts("manager.hover.category.del");
       addButton(1, x, y + 17, "gui.add")
-              .setSize(64, 15)
+              .setSizes(64, 15)
               .setHoverTexts("manager.hover.category.add");
 
       if (scrollCategories == null) { scrollCategories = addScroll(0).setSize(170, 198); }
@@ -231,10 +231,10 @@ public class GuiNpcManageQuest
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       if (!hasSubGui()) {
-         graphics.hLine(guiLeft + 348, guiLeft + 414, guiTop + 128, 0x80000000);
+         graphics.horizontalLine(guiLeft + 348, guiLeft + 414, guiTop + 128, 0x80000000);
       }
    }
 

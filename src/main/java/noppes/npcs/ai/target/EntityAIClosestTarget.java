@@ -19,7 +19,7 @@ public class EntityAIClosestTarget<T extends LivingEntity> extends NearestAttack
    private int unseenTicks1;
 
    public EntityAIClosestTarget(EntityNPCInterface npc, Class<T> c, int range, EnumSeeTarget mustSee, boolean mustReach, @Nullable Predicate<LivingEntity> selector) {
-      super(npc, c, range, mustSee != EnumSeeTarget.NONE && mustSee != EnumSeeTarget.BLIND, mustReach, selector);
+      super(npc, c, range, mustSee != EnumSeeTarget.NONE && mustSee != EnumSeeTarget.BLIND, mustReach, selector == null ? null : (target, level) -> selector.test(target));
       if (npc.ais.attackInvisible) { targetConditions.ignoreInvisibilityTesting(); }
       if (mustSee == EnumSeeTarget.NONE || mustSee == EnumSeeTarget.BLIND) { targetConditions.ignoreLineOfSight(); }
    }

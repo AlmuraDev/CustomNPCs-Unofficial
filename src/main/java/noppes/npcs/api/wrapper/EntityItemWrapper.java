@@ -1,5 +1,7 @@
 package noppes.npcs.api.wrapper;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerLevel;
 import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -21,7 +23,10 @@ public class EntityItemWrapper<T extends ItemEntity> extends EntityWrapper<T> im
    }
 
    public void setOwner(String uuid) {
-      this.entity.setThrower(UUID.fromString(uuid));
+      if (this.entity.level() instanceof ServerLevel serverLevel) {
+         Entity thrower = serverLevel.getEntity(UUID.fromString(uuid));
+         if (thrower != null) { this.entity.setThrower(thrower); }
+      }
    }
 
    public int getPickupDelay() {

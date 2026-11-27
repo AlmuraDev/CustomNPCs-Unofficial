@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -34,14 +34,14 @@ public class CommonUtil {
       if (CustomNpcs.Server != null) {
           for (ServerPlayer player : CustomNpcs.Server.getPlayerList().getPlayers()) {
               if (CustomNpcsPermissions.hasPermission(player, CustomNpcsPermissions.ADMIN) ||
-                      (player.shouldInformAdmins() && isOp(player))) {
+                      (player.commandSource().shouldInformAdmins() && isOp(player))) {
                  if (isScriptError) { Packets.send(player, new PacketScriptError(component)); }
                  else if (CustomNpcs.DisplayErrorInChat) { player.sendSystemMessage(component); }
                  isSend = true;
               }
           }
          ServerLevel level = CustomNpcs.Server.getLevel(Level.OVERWORLD);
-         if (level != null && level.getGameRules().getBoolean(GameRules.RULE_LOGADMINCOMMANDS)) {
+         if (level != null && level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.LOG_ADMIN_COMMANDS)) {
             LogWriter.info(component.getString());
          }
       }
@@ -58,8 +58,8 @@ public class CommonUtil {
    }
 
    public static boolean isOp(Player player) {
-      if (player == null || player.getServer() == null) { return false; }
-      return player.getServer().getPlayerList().isOp(player.getGameProfile());
+      if (player == null || noppes.npcs.util.Compat.getServer(player) == null) { return false; }
+      return noppes.npcs.util.Compat.getServer(player).getPlayerList().isOp(new net.minecraft.server.players.NameAndId(player.getGameProfile()));
    }
 
    // New from Unofficial (BetaZavr)

@@ -36,7 +36,7 @@ public class TileRedstoneBlock extends TileNpcEntity {
    }
 
    public static void tick(Level level, BlockPos pos, BlockState state, TileRedstoneBlock tile) {
-      if (tile.level == null || tile.level.isClientSide) { return; }
+      if (tile.level == null || tile.level.isClientSide()) { return; }
       --tile.ticks;
       if (tile.ticks > 0) { return; }
 
@@ -93,7 +93,7 @@ public class TileRedstoneBlock extends TileNpcEntity {
       this.setChanged();
       if (level != null) {
          level.sendBlockUpdated(this.worldPosition, state, state, 3);
-         block.onPlace(state, level, this.worldPosition, state, false);
+         state.onPlace(level, this.worldPosition, state, false);
       }
    }
 
@@ -102,29 +102,32 @@ public class TileRedstoneBlock extends TileNpcEntity {
       return level.getEntitiesOfClass(Player.class, (new AABB(this.worldPosition.getX(), this.worldPosition.getY(), this.worldPosition.getZ(), this.worldPosition.getX() + 1, this.worldPosition.getY() + 1, this.worldPosition.getZ() + 1)).inflate(x, y, z));
    }
 
-   public void load(@NotNull CompoundTag compound) {
-      super.load(compound);
-      this.onRange = compound.getInt("BlockOnRange");
-      this.offRange = compound.getInt("BlockOffRange");
-      this.isDetailed = compound.getBoolean("BlockIsDetailed");
+   protected void loadAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput input) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(input);
+      super.loadAdditional(input);
+      this.onRange = compound.getIntOr("BlockOnRange", 0);
+      this.offRange = compound.getIntOr("BlockOffRange", 0);
+      this.isDetailed = compound.getBooleanOr("BlockIsDetailed", false);
       if (compound.contains("BlockOnRangeX")) {
          this.isDetailed = true;
-         this.onRangeX = compound.getInt("BlockOnRangeX");
-         this.onRangeY = compound.getInt("BlockOnRangeY");
-         this.onRangeZ = compound.getInt("BlockOnRangeZ");
-         this.offRangeX = compound.getInt("BlockOffRangeX");
-         this.offRangeY = compound.getInt("BlockOffRangeY");
-         this.offRangeZ = compound.getInt("BlockOffRangeZ");
+         this.onRangeX = compound.getIntOr("BlockOnRangeX", 0);
+         this.onRangeY = compound.getIntOr("BlockOnRangeY", 0);
+         this.onRangeZ = compound.getIntOr("BlockOnRangeZ", 0);
+         this.offRangeX = compound.getIntOr("BlockOffRangeX", 0);
+         this.offRangeY = compound.getIntOr("BlockOffRangeY", 0);
+         this.offRangeZ = compound.getIntOr("BlockOffRangeZ", 0);
       }
 
       if (compound.contains("BlockActivated")) {
-         this.isActivated = compound.getBoolean("BlockActivated");
+         this.isActivated = compound.getBooleanOr("BlockActivated", false);
       }
 
       this.availability.load(compound);
    }
 
-   public void saveAdditional(@NotNull CompoundTag compound) {
+   protected void saveAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueOutput output) {
+      CompoundTag compound = new CompoundTag();
+      try {
       compound.putInt("BlockOnRange", this.onRange);
       compound.putInt("BlockOffRange", this.offRange);
       compound.putBoolean("BlockActivated", this.isActivated);
@@ -139,7 +142,9 @@ public class TileRedstoneBlock extends TileNpcEntity {
       }
 
       this.availability.save(compound);
-      super.saveAdditional(compound);
+      super.saveAdditional(output);
+   }
+      finally { noppes.npcs.util.Compat.writeAll(output, compound); }
    }
 
 }

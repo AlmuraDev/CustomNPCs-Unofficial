@@ -80,10 +80,10 @@ public class SubGuiNpcFactionSelect extends GuiNPCInterface implements ICustomSc
                 .setSelectedList(set));
         y = guiTop + imageHeight - 24;
         addButton(66, guiLeft + imageWidth - 49, y, "gui.done")
-                .setSize(45, 20)
+                .setSizes(45, 20)
                 .setHoverTexts("hover.back");
         GuiButtonNop checkBox = addCheckBox(14, x, y + 3, "gui.name", "ID", GuiNpcManageFactions.sortByName)
-                .setSize(60, 12);
+                .setSizes(60, 12);
         checkBox.setHoverTexts(Component.translatable("hover.sort",
                 Util.instance.getOldFormattedText(Component.translatable("global.factions")),
                 Util.instance.getOldFormattedText(checkBox.getMessage())));

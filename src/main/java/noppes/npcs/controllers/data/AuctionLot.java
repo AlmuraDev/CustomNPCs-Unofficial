@@ -1,5 +1,7 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import noppes.npcs.api.NpcAPI;
@@ -114,17 +116,17 @@ public class AuctionLot implements IAuctionLot {
     public boolean isItemValid() { return !inventory.getItem(0).isEmpty(); }
 
     public void load(CompoundTag compound) {
-        setCreationDate(compound.getLong("CreationDate"));
-        setOwnerName(compound.getString("OwnerName"));
-        setDuration(compound.getLong("Duration"));
-        inventory.load(compound.getCompound("Item"));
-        startingPrice = compound.getInt("StartingPrice");
-        buyoutPrice = compound.getInt("BuyoutPrice");
-        currencyType = compound.getBoolean("CurrencyType");
-        canBuyout = compound.getBoolean("CanBuyout");
-        description = compound.contains("Description", 8) ? compound.getString("Description") : "";
-        currentBidderName = compound.contains("CurrentBidderName", 8) ? compound.getString("CurrentBidderName") : "";
-        currentBidPrice = compound.getInt("CurrentBidPrice");
+        setCreationDate(compound.getLongOr("CreationDate", 0L));
+        setOwnerName(compound.getStringOr("OwnerName", ""));
+        setDuration(compound.getLongOr("Duration", 0L));
+        inventory.load(compound.getCompoundOrEmpty("Item"));
+        startingPrice = compound.getIntOr("StartingPrice", 0);
+        buyoutPrice = compound.getIntOr("BuyoutPrice", 0);
+        currencyType = compound.getBooleanOr("CurrencyType", false);
+        canBuyout = compound.getBooleanOr("CanBuyout", false);
+        description = NBTTags.has(compound, "Description", 8) ? compound.getStringOr("Description", "") : "";
+        currentBidderName = NBTTags.has(compound, "CurrentBidderName", 8) ? compound.getStringOr("CurrentBidderName", "") : "";
+        currentBidPrice = compound.getIntOr("CurrentBidPrice", 0);
     }
 
     public CompoundTag save() {

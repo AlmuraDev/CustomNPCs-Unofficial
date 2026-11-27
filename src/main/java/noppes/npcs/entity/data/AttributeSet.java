@@ -24,7 +24,7 @@ public class AttributeSet implements IAttributeSet {
     public AttributeSet(DropSet p) {
         parent = p;
         values = new double[] { 0.0d, 0.05d };
-        attr = new RangedAttribute(Attributes.MAX_HEALTH.getDescriptionId(), Attributes.MAX_HEALTH.getDefaultValue(),-1024.0d, 1024.0d);
+        attr = new RangedAttribute(Attributes.MAX_HEALTH.value().getDescriptionId(), Attributes.MAX_HEALTH.value().getDefaultValue(),-1024.0d, 1024.0d);
         chance = 100.0d;
         slot = 0;
     }
@@ -93,11 +93,11 @@ public class AttributeSet implements IAttributeSet {
 
     public void load(CompoundTag nbtAS) {
         double[] newVs = new double[2];
-        for (int i = 0; i < 2; i++) { newVs[i] = nbtAS.getList("Values", 6).getDouble(i); }
+        for (int i = 0; i < 2; i++) { newVs[i] = nbtAS.getListOrEmpty("Values").getDoubleOr(i, 0.0D); }
         values = newVs;
-        setAttribute(nbtAS.getString("Name"));
-        chance = nbtAS.getDouble("Chance");
-        slot = nbtAS.getInt("Slot");
+        setAttribute(nbtAS.getStringOr("Name", ""));
+        chance = nbtAS.getDoubleOr("Chance", 0.0D);
+        slot = nbtAS.getIntOr("Slot", 0);
     }
 
     @Override
@@ -109,14 +109,14 @@ public class AttributeSet implements IAttributeSet {
     @Override
     public void setAttribute(String name) {
         attr = switch (name) {
-            case "generic.maxHealth" -> Attributes.MAX_HEALTH;
-            case "generic.followRange" -> Attributes.FOLLOW_RANGE;
-            case "generic.knockbackResistance" -> Attributes.KNOCKBACK_RESISTANCE;
-            case "generic.movementSpeed" -> Attributes.MOVEMENT_SPEED;
-            case "generic.attackDamage" -> Attributes.ATTACK_DAMAGE;
-            case "generic.attackSpeed" -> Attributes.ATTACK_SPEED;
-            case "generic.armor" -> Attributes.ARMOR;
-            case "generic.luck" -> Attributes.LUCK;
+            case "generic.maxHealth" -> Attributes.MAX_HEALTH.value();
+            case "generic.followRange" -> Attributes.FOLLOW_RANGE.value();
+            case "generic.knockbackResistance" -> Attributes.KNOCKBACK_RESISTANCE.value();
+            case "generic.movementSpeed" -> Attributes.MOVEMENT_SPEED.value();
+            case "generic.attackDamage" -> Attributes.ATTACK_DAMAGE.value();
+            case "generic.attackSpeed" -> Attributes.ATTACK_SPEED.value();
+            case "generic.armor" -> Attributes.ARMOR.value();
+            case "generic.luck" -> Attributes.LUCK.value();
             default -> new RangedAttribute(name, 0.0D, -1024.0D, 1024.0D);
         };
     }

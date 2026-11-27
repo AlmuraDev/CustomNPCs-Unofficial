@@ -9,10 +9,10 @@ import java.io.InputStream;
 import javax.imageio.ImageIO;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.client.gui.GuiBasic;
 import noppes.npcs.shared.client.gui.components.*;
@@ -24,7 +24,7 @@ public class SubGuiColorSelector
         extends GuiBasic
         implements ITextfieldListener, ISliderListener {
 
-   protected static final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID , "textures/gui/color.png");
+   protected static final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/color.png");
 
    protected final BufferedImage bufferedimage;
    protected int colorX;
@@ -94,11 +94,11 @@ public class SubGuiColorSelector
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       // background
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-      graphics.blit(resource, colorX, colorY, 0, 0, 120, 120);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, resource, colorX, colorY, 0, 0, 120, 120);
       hoverTexture = !(mouseX < (double) colorX) && !(mouseX > (double) (colorX + 117)) && !(mouseY < (double) colorY) && !(mouseY > (double) (colorY + 117));
       if (textfield == null) { return; }
       int x = textfield.getX() + textfield.getWidth() + 4;
@@ -139,12 +139,12 @@ public class SubGuiColorSelector
               .setIsFocused(true)
               .setMaxStringLength(hasAlpha ? 8 : 6);
       addButton(66, guiLeft + 112, guiTop + 198, "gui.done")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setHoverTexts("hover.back");
       if (hasAlpha) {
-         alpha = FastColor.ARGB32.alpha(color) / 255.0f;
+         alpha = ARGB.alpha(color) / 255.0f;
          alphaSlider = addSlider(0, guiLeft + 30, guiTop + 173, alpha)
-                 .setSize(84, 14)
+                 .setSizes(84, 14)
                  .setHoverTexts("color.alpha");
          alphaField = addTextField(1, guiLeft + 117, guiTop + 170, 30, 20, "" + ((int) (alpha * 255.0f)))
                  .setMinMaxDefault(0, 255, ((int) (alpha * 255.0f)));

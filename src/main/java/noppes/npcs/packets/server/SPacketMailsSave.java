@@ -5,7 +5,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.packets.Packets;
@@ -41,12 +41,12 @@ public class SPacketMailsSave extends PacketServerBasic {
     @Override
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        CustomNpcs.MailTimeWhenLettersWillBeDeleted = compound.getInt("LettersBeDeleted");
-        int[] vs = compound.getIntArray("LettersBeReceived");
+        CustomNpcs.MailTimeWhenLettersWillBeDeleted = compound.getIntOr("LettersBeDeleted", 0);
+        int[] vs = compound.getIntArray("LettersBeReceived").orElse(new int[0]);
         System.arraycopy(vs, 0, CustomNpcs.MailTimeWhenLettersWillBeReceived, 0, vs.length);
-        vs = compound.getIntArray("CostSendingLetter");
+        vs = compound.getIntArray("CostSendingLetter").orElse(new int[0]);
         System.arraycopy(vs, 0, CustomNpcs.MailCostSendingLetter, 0, vs.length);
-        CustomNpcs.MailSendToYourself = compound.getBoolean("SendToYourself");
+        CustomNpcs.MailSendToYourself = compound.getBooleanOr("SendToYourself", false);
         compound.putInt("LettersBeDeleted", CustomNpcs.MailTimeWhenLettersWillBeDeleted);
         compound.putIntArray("LettersBeReceived", CustomNpcs.MailTimeWhenLettersWillBeReceived);
         compound.putIntArray("CostSendingLetter", CustomNpcs.MailCostSendingLetter);

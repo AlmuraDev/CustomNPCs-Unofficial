@@ -17,12 +17,12 @@ import org.jetbrains.annotations.NotNull;
 public class ItemScriptedDoor extends DoubleHighBlockItem implements INPCToolItem {
 
    public ItemScriptedDoor(Block block) {
-      super(block, (new Properties()).stacksTo(1));
+      super(block, (noppes.npcs.util.Reg.itemProps()).useBlockDescriptionPrefix().stacksTo(1));
    }
 
    public @NotNull InteractionResult useOn(@NotNull UseOnContext context) {
       InteractionResult res = super.useOn(context);
-      if (res == InteractionResult.SUCCESS && !context.getLevel().isClientSide && context.getPlayer() != null) {
+      if (res == InteractionResult.SUCCESS && !context.getLevel().isClientSide() && context.getPlayer() != null) {
          PlayerData.get(context.getPlayer()).scriptBlockPos = context.getClickedPos();
          SPacketGuiOpen.sendOpenGui((ServerPlayer) context.getPlayer(), EnumGuiType.ScriptDoor, null, context.getClickedPos().above());
          return InteractionResult.SUCCESS;

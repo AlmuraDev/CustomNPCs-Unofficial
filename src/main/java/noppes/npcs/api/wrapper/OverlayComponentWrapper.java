@@ -52,8 +52,8 @@ public abstract class OverlayComponentWrapper implements IOverlayComponent {
       id = iNbt.getInteger("id");
       scale = 1.0f;
       alignment = AlignmentType.NONE;
-      if (iNbt.has("scale", Tag.TAG_ANY_NUMERIC)) { setScale(iNbt.getFloat("scale")); }
-      if (iNbt.has("alignment", Tag.TAG_ANY_NUMERIC)) { setAlignment(iNbt.getInteger("alignment")); }
+      if (iNbt.has("scale", 99)) { setScale(iNbt.getFloat("scale")); }
+      if (iNbt.has("alignment", 99)) { setAlignment(iNbt.getInteger("alignment")); }
    }
 
    @Override

@@ -30,14 +30,14 @@ public class BlockCarpentryBench extends BlockInterface {
    public static final IntegerProperty ROTATION = IntegerProperty.create("rotation", 0, 3);
 
    public BlockCarpentryBench() {
-      super(Properties.copy(Blocks.CRAFTING_TABLE).sound(SoundType.WOOD).strength(5.0F, 10.0F));
+      super(noppes.npcs.util.Reg.blockPropsFrom(Blocks.CRAFTING_TABLE).sound(SoundType.WOOD).strength(5.0F, 10.0F));
    }
 
    @Override
    @SuppressWarnings("deprecation")
-   public @NotNull InteractionResult use(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player playerIn,
-                                         @NotNull InteractionHand hand, @NotNull BlockHitResult ray) {
-      if (!level.isClientSide && playerIn instanceof ServerPlayer player) {
+   protected @NotNull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player playerIn, BlockHitResult ray) {
+      InteractionHand hand = InteractionHand.MAIN_HAND;
+      if (!level.isClientSide() && playerIn instanceof ServerPlayer player) {
          NoppesUtilServer.openContainerGui(player, EnumGuiType.PlayerAnvil, (buffer) -> buffer.writeBlockPos(pos));
       }
 
@@ -46,13 +46,13 @@ public class BlockCarpentryBench extends BlockInterface {
 
    @Override
    @SuppressWarnings("deprecation")
-   public @NotNull VoxelShape getOcclusionShape(@NotNull BlockState state, @NotNull BlockGetter getter, @NotNull BlockPos pos) {
+   protected @NotNull VoxelShape getOcclusionShape(BlockState state) {
       return Shapes.empty();
    }
 
    @Override
    @SuppressWarnings("deprecation")
-   public boolean isPathfindable(@NotNull BlockState state, @NotNull BlockGetter getter, @NotNull BlockPos pos, @NotNull PathComputationType pathType) {
+   protected boolean isPathfindable(BlockState state, PathComputationType pathType) {
       return false;
    }
 

@@ -80,8 +80,8 @@ public class ContainerMail extends ContainerNpcInterface {
                Slot slot = getSlot(i);
                if (!slot.hasItem()) { continue;}
                ItemStack itemstack = slot.getItem();
-               if (playerIn.isAlive() && !((ServerPlayer) playerIn).hasDisconnected()) { playerIn.getInventory().placeItemBackInInventory(itemstack); }
-               else { playerIn.drop(itemstack, false); }
+               if (playerIn.isAlive() && !((ServerPlayer) playerIn).hasDisconnected()) { playerIn.getInventory().placeItemBackInInventory(itemstack, net.minecraft.util.Prediction.SERVER_ONLY); }
+               else { playerIn.drop(itemstack, false, net.minecraft.util.Prediction.SERVER_ONLY); }
             }
          }
       }

@@ -59,16 +59,16 @@ public class JobItemGiver extends JobInterface implements IJobItemGiver {
    public void load(CompoundTag compound) {
       super.load(compound);
       type = JobType.ITEM_GIVER;
-      itemGiverId = compound.getInt("ItemGiverId");
-      cooldownType = compound.getInt("igCooldownType");
-      givingMethod = compound.getInt("igGivingMethod");
-      cooldown = compound.getInt("igCooldown");
-      lines = NBTTags.getStringList(compound.getList("igLines", 10));
-      inventory.load(compound.getCompound("igJobInventory"));
+      itemGiverId = compound.getIntOr("ItemGiverId", 0);
+      cooldownType = compound.getIntOr("igCooldownType", 0);
+      givingMethod = compound.getIntOr("igGivingMethod", 0);
+      cooldown = compound.getIntOr("igCooldown", 0);
+      lines = NBTTags.getStringList(compound.getListOrEmpty("igLines"));
+      inventory.load(compound.getCompoundOrEmpty("igJobInventory"));
       if (itemGiverId == 0 && GlobalDataController.instance != null) {
          itemGiverId = GlobalDataController.instance.incrementItemGiverId();
       }
-      availability.load(compound.getCompound("igAvailability"));
+      availability.load(compound.getCompoundOrEmpty("igAvailability"));
    }
 
    private boolean giveItems(Player player) {
@@ -88,7 +88,7 @@ public class JobItemGiver extends JobInterface implements IJobItemGiver {
             }
          }
          else if (isRandomGiver()) {
-            int index = npc != null ? npc.level().random.nextInt(items.size()) : new Random().nextInt(items.size());
+            int index = npc != null ? npc.level().getRandom().nextInt(items.size()) : new Random().nextInt(items.size());
             toGive.add((items.get(index)).copy());
          }
          else if (isGiverWhenNotOwnedAny()) {
@@ -143,10 +143,12 @@ public class JobItemGiver extends JobInterface implements IJobItemGiver {
    }
 
    private boolean playerHasItem(Player player, Item item) {
-      for (ItemStack is : player.getInventory().items) {
+      for (ItemStack is : player.getInventory().getNonEquipmentItems()) {
          if (!is.isEmpty() && is.getItem() == item) { return true; }
       }
-      for (ItemStack is : player.getInventory().armor) {
+      for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+         if (!slot.isArmor()) { continue; }
+         ItemStack is = player.getItemBySlot(slot);
          if (!is.isEmpty() && is.getItem() == item) { return true; }
       }
       return false;
@@ -154,7 +156,7 @@ public class JobItemGiver extends JobInterface implements IJobItemGiver {
 
    private int freeInventorySlots(Player player) {
       int i = 0;
-      for (ItemStack is : player.getInventory().items) {
+      for (ItemStack is : player.getInventory().getNonEquipmentItems()) {
          if (NoppesUtilServer.isItemStackNull(is)) { ++i; }
       }
       return i;

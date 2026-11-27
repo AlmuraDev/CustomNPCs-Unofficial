@@ -2,8 +2,7 @@ package noppes.npcs.packets.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.player.GuiNPCBankChest;
 import noppes.npcs.packets.Packets;
@@ -21,10 +20,9 @@ public class PacketBankReOpen extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        if (Minecraft.getInstance().screen instanceof GuiNPCBankChest gui) {
+        if (Minecraft.getInstance().gui.screen() instanceof GuiNPCBankChest gui) {
             gui.isWait = true;
             Packets.sendServer(new SPacketBankOpen(gui.getMenu().data.bank.id,
                     gui.getMenu().ceil, gui.ceilPos, gui.scrollY, gui.ceilsUpdate));

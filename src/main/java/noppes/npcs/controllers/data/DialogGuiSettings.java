@@ -1,7 +1,9 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.packets.Packets;
 import noppes.npcs.packets.client.PacketSync;
@@ -41,37 +43,37 @@ public class DialogGuiSettings {
     public int npcPosX;
     public int npcPosY;
 
-    public ResourceLocation backTexture;
-    public ResourceLocation windowTexture;
+    public Identifier backTexture;
+    public Identifier windowTexture;
 
     public void load(CompoundTag compound) {
-        showNPC = compound.getBoolean("ShowNPC");
-        npcInLeft = compound.getBoolean("NPCInLeft");
+        showNPC = compound.getBooleanOr("ShowNPC", false);
+        npcInLeft = compound.getBooleanOr("NPCInLeft", false);
 
-        setType(compound.getInt("WindowType"));
-        setShowVerticalLines(compound.getInt("ShowVerticalLines"));
-        setShowHorizontalLines(compound.getInt("ShowHorizontalLines"));
-        backBorderColor = compound.getInt("BackBorderColor");
-        backWindowColor = compound.getInt("BackWindowColor");
-        linesColor = compound.getInt("LinesColor");
-        scrollLineColor = compound.getInt("ScrollLineColor");
-        hoverLineColor = compound.getInt("HoverLineColor");
-        pointerColor = compound.getInt("PointerColor");
-        sliderColor = compound.getInt("SliderColor");
-        selectOptionLeftColor = compound.getInt("SelectOptionLeftColor");
-        selectOptionRightColor = compound.getInt("SelectOptionRightColor");
+        setType(compound.getIntOr("WindowType", 0));
+        setShowVerticalLines(compound.getIntOr("ShowVerticalLines", 0));
+        setShowHorizontalLines(compound.getIntOr("ShowHorizontalLines", 0));
+        backBorderColor = compound.getIntOr("BackBorderColor", 0);
+        backWindowColor = compound.getIntOr("BackWindowColor", 0);
+        linesColor = compound.getIntOr("LinesColor", 0);
+        scrollLineColor = compound.getIntOr("ScrollLineColor", 0);
+        hoverLineColor = compound.getIntOr("HoverLineColor", 0);
+        pointerColor = compound.getIntOr("PointerColor", 0);
+        sliderColor = compound.getIntOr("SliderColor", 0);
+        selectOptionLeftColor = compound.getIntOr("SelectOptionLeftColor", 0);
+        selectOptionRightColor = compound.getIntOr("SelectOptionRightColor", 0);
 
-        setNpcPos(compound.getFloat("NPCPosX"), compound.getFloat("NPCPosY"));
-        setNpcScale(compound.getFloat("NPCScale"));
-        setBlurringLine(compound.getFloat("BlurringLine"));
+        setNpcPos(compound.getFloatOr("NPCPosX", 0.0F), compound.getFloatOr("NPCPosY", 0.0F));
+        setNpcScale(compound.getFloatOr("NPCScale", 0.0F));
+        setBlurringLine(compound.getFloatOr("BlurringLine", 0.0F));
 
-        setWidth(compound.getDouble("WindowWidth"));
-        setOptionHeight(compound.getDouble("OptionHeight"));
+        setWidth(compound.getDoubleOr("WindowWidth", 0.0D));
+        setOptionHeight(compound.getDoubleOr("OptionHeight", 0.0D));
 
         backTexture = null;
         windowTexture = null;
-        if (compound.contains("BackTexture", 8)) { backTexture = new ResourceLocation(compound.getString("BackTexture")); }
-        if (compound.contains("WindowTexture", 8)) { windowTexture = new ResourceLocation(compound.getString("WindowTexture")); }
+        if (NBTTags.has(compound, "BackTexture", 8)) { backTexture = Identifier.parse(compound.getStringOr("BackTexture", "")); }
+        if (NBTTags.has(compound, "WindowTexture", 8)) { windowTexture = Identifier.parse(compound.getStringOr("WindowTexture", "")); }
     }
 
     public CompoundTag save() {
@@ -191,8 +193,8 @@ public class DialogGuiSettings {
         if (CustomNpcs.Server != null) { Packets.sendAll(new PacketSync(10, save(), false)); }
     }
 
-    public ResourceLocation getBackgroundTexture() { return backTexture; }
+    public Identifier getBackgroundTexture() { return backTexture; }
 
-    public ResourceLocation getWindowTexture() { return windowTexture; }
+    public Identifier getWindowTexture() { return windowTexture; }
 
 }

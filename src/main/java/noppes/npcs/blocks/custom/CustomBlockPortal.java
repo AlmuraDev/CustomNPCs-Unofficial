@@ -1,5 +1,7 @@
 package noppes.npcs.blocks.custom;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,7 +12,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,7 +38,7 @@ import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomItems;
 import noppes.npcs.EventHooks;
 import noppes.npcs.NoppesUtilServer;
@@ -126,10 +128,10 @@ public class CustomBlockPortal extends EndPortalBlock implements ICustomElement 
     public void setPlacedBy(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState state,
                             @Nullable LivingEntity placer, @Nonnull ItemStack item) {
         if (level.getBlockEntity(pos) instanceof CustomTileEntityPortal portalTile) {
-            if (nbtData.contains("RenderData", 10)) {
-                CompoundTag nbtRender = nbtData.getCompound("RenderData");
-                if (nbtRender.contains("Transparency", 5)) {
-                    portalTile.setAlpha(nbtRender.getFloat("Transparency"));
+            if (NBTTags.has(nbtData, "RenderData", 10)) {
+                CompoundTag nbtRender = nbtData.getCompoundOrEmpty("RenderData");
+                if (NBTTags.has(nbtRender, "Transparency", 5)) {
+                    portalTile.setAlpha(nbtRender.getFloatOr("Transparency", 0.0F));
                 }
             }
             CustomTileEntityPortal adjacent = null;
@@ -138,8 +140,8 @@ public class CustomBlockPortal extends EndPortalBlock implements ICustomElement 
                 if (adjacent != null) break;
             }
             if (adjacent != null) {
-                if (adjacent.posTp.getY() > -1) { portalTile.posTp = new BlockPos(adjacent.posTp); }
-                if (adjacent.posHomeTp.getY() > -1) { portalTile.posHomeTp = new BlockPos(adjacent.posHomeTp); }
+                if (adjacent.posTp.getY() > -1) { portalTile.posTp = new BlockPos(adjacent.posTp.getX(), adjacent.posTp.getY(), adjacent.posTp.getZ()); }
+                if (adjacent.posHomeTp.getY() > -1) { portalTile.posHomeTp = new BlockPos(adjacent.posHomeTp.getX(), adjacent.posHomeTp.getY(), adjacent.posHomeTp.getZ()); }
                 portalTile.dimensionId = adjacent.dimensionId;
                 portalTile.homeDimensionId = adjacent.homeDimensionId;
                 portalTile.setAlpha(adjacent.getAlpha());
@@ -150,7 +152,7 @@ public class CustomBlockPortal extends EndPortalBlock implements ICustomElement 
             }
             portalTile.type = state.getValue(TYPE);
 
-            if (!level.isClientSide && placer instanceof ServerPlayer player) {
+            if (!level.isClientSide() && placer instanceof ServerPlayer player) {
                 if (adjacent == null) { SPacketGuiOpen.sendOpenGui(player, EnumGuiType.Portal, null, pos); }
                 else {
                     player.sendSystemMessage(Component.translatable("copy.settings.adjacent.block",
@@ -164,8 +166,8 @@ public class CustomBlockPortal extends EndPortalBlock implements ICustomElement 
     }
 
     @Override
-    public void entityInside(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Entity entityIn) {
-        if (level instanceof ServerLevel sLevel && entityIn.canChangeDimensions() &&
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entityIn, net.minecraft.world.entity.InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+        if (level instanceof ServerLevel sLevel && entityIn.canUsePortal(false) &&
                 Shapes.joinIsNotEmpty(Shapes.create(entityIn.getBoundingBox().move(-pos.getX(), -pos.getY(), -pos.getZ())),
                         state.getShape(sLevel, pos), BooleanOp.AND)) {
             if (entityIn instanceof ServerPlayer player && (player.getMainHandItem().getItem() instanceof INPCToolItem ||
@@ -182,11 +184,11 @@ public class CustomBlockPortal extends EndPortalBlock implements ICustomElement 
                 homeId = tile.homeDimensionId;
             }
             else {
-                if (nbtData.contains("DimensionID", 8)) {
-                    id = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(nbtData.getString("DimensionID")));
+                if (NBTTags.has(nbtData, "DimensionID", 8)) {
+                    id = ResourceKey.create(Registries.DIMENSION, Identifier.parse(nbtData.getStringOr("DimensionID", "")));
                 }
-                if (nbtData.contains("HomeDimensionID", 8)) {
-                    homeId = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(nbtData.getString("HomeDimensionID")));
+                if (NBTTags.has(nbtData, "HomeDimensionID", 8)) {
+                    homeId = ResourceKey.create(Registries.DIMENSION, Identifier.parse(nbtData.getStringOr("HomeDimensionID", "")));
                 }
             }
             if (notRegisterDimension(sLevel.getServer(), id)) { id = Level.OVERWORLD; }
@@ -197,13 +199,13 @@ public class CustomBlockPortal extends EndPortalBlock implements ICustomElement 
             if (blockTile instanceof CustomTileEntityPortal tile) { p = tile.getPosTp(getHome); }
             if (p == null) {
                 ServerLevel world = Objects.requireNonNull(sLevel.getServer()).getLevel(getHome ? homeId : id);
-                p = Objects.requireNonNull(world).getSharedSpawnPos();
+                p = noppes.npcs.util.Compat.getSharedSpawnPos(Objects.requireNonNull(world));
                 while (p.getY() < 253 && (!sLevel.isEmptyBlock(p) || !sLevel.isEmptyBlock(p.above()))) { p = p.above(); }
             }
             if (entityIn instanceof ServerPlayer player) {
                 PlayerEvent.CustomTeleport event = EventHooks.onPlayerTeleport(player, p, pos, getHome ? homeId : id);
                 if (!event.isCanceled()) {
-                    ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(NoppesUtilServer.validLocation(event.dimension)));
+                    ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, Identifier.parse(NoppesUtilServer.validLocation(event.dimension)));
                     if (notRegisterDimension(sLevel.getServer(), dimension)) { dimension = Level.OVERWORLD; }
                     SPacketDimensionTeleport.teleportPlayer(player, dimension, event.pos.getX() + 0.5d,
                             event.pos.getY(), event.pos.getZ() + 0.5d, entityIn.getYRot(),
@@ -215,22 +217,23 @@ public class CustomBlockPortal extends EndPortalBlock implements ICustomElement 
                 if (entityIn instanceof EntityNPCInterface) {
                     NpcEvent.CustomNpcTeleport event = EventHooks.onNpcTeleport((EntityNPCInterface) entityIn, p, pos, getHome ? homeId : id);
                     if (event.isCanceled() || entityIn.getRemovalReason() != null) { return; }
-                    dimension = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(NoppesUtilServer.validPath(event.dimension)));
+                    dimension = ResourceKey.create(Registries.DIMENSION, Identifier.parse(NoppesUtilServer.validPath(event.dimension)));
                     if (notRegisterDimension(sLevel.getServer(), dimension)) { dimension = Level.OVERWORLD; }
                 }
                 ServerLevel world = level.getServer().getLevel(dimension);
-                if (world != null && !entityIn.level().equals(world)) { entityIn = entityIn.changeDimension(world); }
-                if (entityIn != null) { entityIn.setPos(p.getX() + 0.5d, p.getY(), p.getZ() + 0.5d); }
+                if (world != null) {
+                    entityIn.teleport(noppes.npcs.CustomTeleporter.to(world, new net.minecraft.world.phys.Vec3(p.getX() + 0.5d, p.getY(), p.getZ() + 0.5d), entityIn.getYRot(), entityIn.getXRot()));
+                }
             }
         }
     }
 
     @Override
     @SuppressWarnings("deprecation")
-    public @Nonnull InteractionResult use(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Player player,
-                                          @Nonnull InteractionHand hand, @Nonnull BlockHitResult ray) {
-        if (level.isClientSide) { return InteractionResult.SUCCESS; }
-        if (player instanceof ServerPlayer sPlayer && player.getInventory().getSelected().getItem() == CustomItems.wand) {
+    protected @Nonnull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult ray) {
+      InteractionHand hand = InteractionHand.MAIN_HAND;
+        if (level.isClientSide()) { return InteractionResult.SUCCESS; }
+        if (player instanceof ServerPlayer sPlayer && player.getInventory().getSelectedItem().getItem() == CustomItems.wand) {
             SPacketGuiOpen.sendOpenGui(sPlayer, EnumGuiType.Portal, null, pos);
             return InteractionResult.SUCCESS;
         }
@@ -239,16 +242,16 @@ public class CustomBlockPortal extends EndPortalBlock implements ICustomElement 
 
     @Override
     public void animateTick(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull RandomSource rndSource) {
-        if (nbtData.contains("RenderData", 10)) {
-            CompoundTag compound = nbtData.getCompound("RenderData");
-            float f0 = compound.contains("ChanceParticle", 3) ?
-                    ValueUtil.correctInt(compound.getInt("ChanceParticle"), 0, 100) / 100.0f : 0.1f;
+        if (NBTTags.has(nbtData, "RenderData", 10)) {
+            CompoundTag compound = nbtData.getCompoundOrEmpty("RenderData");
+            float f0 = NBTTags.has(compound, "ChanceParticle", 3) ?
+                    ValueUtil.correctInt(compound.getIntOr("ChanceParticle", 0), 0, 100) / 100.0f : 0.1f;
             if (Math.random() < f0) {
                 double d0 = (double) pos.getX() + rndSource.nextDouble();
                 double d1 = (double) pos.getY() + 0.8D;
                 double d2 = (double) pos.getZ() + rndSource.nextDouble();
                 SimpleParticleType particle = ParticleTypes.CRIT;
-                ParticleType<?> ept = ForgeRegistries.PARTICLE_TYPES.getValue(new ResourceLocation(compound.getString("SpawnParticle")));
+                ParticleType<?> ept = BuiltInRegistries.PARTICLE_TYPE.getValue(Identifier.parse(compound.getStringOr("SpawnParticle", "")));
                 if (ept instanceof SimpleParticleType p) { particle = p; }
                 level.addParticle(particle, d0, d1, d2, 0.0D, 0.0D, 0.0D);
             }
@@ -257,7 +260,7 @@ public class CustomBlockPortal extends EndPortalBlock implements ICustomElement 
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
         return new ItemStack(this);
     }
 
@@ -275,19 +278,19 @@ public class CustomBlockPortal extends EndPortalBlock implements ICustomElement 
     }
 
     @Override
-    public String getCustomName() { return nbtData.getString("RegistryName"); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", ""); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
     public int getElementType() {
-        if (nbtData.contains("BlockType", 1)) { return nbtData.getByte("BlockType"); }
+        if (NBTTags.has(nbtData, "BlockType", 1)) { return nbtData.getByteOr("BlockType", (byte) 0); }
         return 1;
     }
 
     @Override
-    public boolean showInCreative() { return !nbtData.contains("ShowInCreative", 1) || nbtData.getBoolean("ShowInCreative"); }
+    public boolean showInCreative() { return !NBTTags.has(nbtData, "ShowInCreative", 1) || nbtData.getBooleanOr("ShowInCreative", false); }
 
 
 }

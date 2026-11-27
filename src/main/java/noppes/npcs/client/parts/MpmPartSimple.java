@@ -44,15 +44,15 @@ public class MpmPartSimple extends MpmPartAbstractClient {
       pose.scale(this.scale.x, this.scale.y, this.scale.z);
       pose.translate(this.pos.x / 16.0F, this.pos.y / 16.0F, this.pos.z / 16.0F);
       if (this.rot.z != 0.0F) {
-         pose.mulPose(Axis.ZP.rotation(this.rot.z));
+         pose.rotate(Axis.ZP.rotation(this.rot.z));
       }
 
       if (this.rot.y != 0.0F) {
-         pose.mulPose(Axis.YP.rotation(this.rot.y));
+         pose.rotate(Axis.YP.rotation(this.rot.y));
       }
 
       if (this.rot.x != 0.0F) {
-         pose.mulPose(Axis.XP.rotation(this.rot.x));
+         pose.rotate(Axis.XP.rotation(this.rot.x));
       }
 
       float f = 0.0625F;

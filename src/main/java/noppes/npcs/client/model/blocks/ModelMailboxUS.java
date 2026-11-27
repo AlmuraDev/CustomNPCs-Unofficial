@@ -3,11 +3,13 @@ package noppes.npcs.client.model.blocks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import noppes.npcs.shared.client.model.NopModelPart;
 import org.jetbrains.annotations.NotNull;
 
-public class ModelMailboxUS extends Model {
+/** A 1.20 block model drawn straight into a buffer (26.3 Models need a baked root part). */
+public class ModelMailboxUS {
 
    NopModelPart Shape1 = new NopModelPart(64, 128, 0, 48);
    NopModelPart Shape2;
@@ -24,7 +26,6 @@ public class ModelMailboxUS extends Model {
    NopModelPart Shape13;
 
    public ModelMailboxUS() {
-      super(RenderType::entityCutout);
       this.Shape1.addBox(0.0F, 0.0F, 0.0F, 16.0F, 14.0F, 16.0F);
       this.Shape1.setPos(-8.0F, 8.0F, -8.0F);
       this.Shape2 = new NopModelPart(64, 128, 0, 79);

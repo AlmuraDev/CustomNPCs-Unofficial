@@ -74,7 +74,7 @@ public class CustomGuiItemSlotWrapper extends CustomGuiComponentWrapper implemen
    @Override
    public CompoundTag toNBT(CompoundTag nbt) {
       super.toNBT(nbt);
-      nbt.put("stack", stack.getMCItemStack().serializeNBT());
+      nbt.put("stack", noppes.npcs.util.Compat.saveStack(stack.getMCItemStack()));
       nbt.putInt("guiType", guiType);
       nbt.putBoolean("playerSlot", isPlayerSlot());
       return nbt;
@@ -83,9 +83,9 @@ public class CustomGuiItemSlotWrapper extends CustomGuiComponentWrapper implemen
    @Override
    public CustomGuiComponentWrapper fromNBT(CompoundTag nbt) {
       super.fromNBT(nbt);
-      setStack(Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(ItemStack.of(nbt.getCompound("stack"))));
-      setGuiType(nbt.getInt("guiType"));
-      if (nbt.getBoolean("playerSlot")) { player = CustomNpcs.proxy.getPlayer(); }
+      setStack(Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(noppes.npcs.util.Compat.loadStack(nbt.getCompoundOrEmpty("stack"))));
+      setGuiType(nbt.getIntOr("guiType", 0));
+      if (nbt.getBooleanOr("playerSlot", false)) { player = CustomNpcs.proxy.getPlayer(); }
       return this;
    }
 

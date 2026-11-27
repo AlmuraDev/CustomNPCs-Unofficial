@@ -4,8 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.player.GuiNpcAuction;
 import noppes.npcs.controllers.AuctionController;
@@ -37,19 +36,23 @@ public class PacketAuctionHouseAddLots extends PacketBasic {
         return channelId;
     }
 
-    @OnlyIn(Dist.CLIENT)
-    protected void handle() {
-        CustomNpcs.debugData.start("Packets");
-        AuctionHouse auction = AuctionController.getInstance().getAuction(auctionId);
-        if (auction != null) {
-            GuiNpcAuction gui = null;
-            if (Minecraft.getInstance().screen instanceof GuiNpcAuction) { gui = (GuiNpcAuction) Minecraft.getInstance().screen; }
-            ListTag list = compound.getList("Lots", 10);
-            for (int i = 0; i < list.size(); i++) {
-                PacketAuctionLotUpdate.processUpdateAuctionLot(gui, auction, list.getCompound(i));
+    protected void handle() { new Client().run(); }
+
+    /** Client-only handling, in its own class so a dedicated server never loads or verifies it (1.20 stripped it with @OnlyIn). */
+    private final class Client {
+        void run() {
+            CustomNpcs.debugData.start("Packets");
+            AuctionHouse auction = AuctionController.getInstance().getAuction(auctionId);
+            if (auction != null) {
+                GuiNpcAuction gui = null;
+                if (Minecraft.getInstance().gui.screen() instanceof GuiNpcAuction) { gui = (GuiNpcAuction) Minecraft.getInstance().gui.screen(); }
+                ListTag list = compound.getListOrEmpty("Lots");
+                for (int i = 0; i < list.size(); i++) {
+                    PacketAuctionLotUpdate.Lots.processUpdateAuctionLot(gui, auction, list.getCompoundOrEmpty(i));
+                }
             }
+            CustomNpcs.debugData.end("Packets");
         }
-        CustomNpcs.debugData.end("Packets");
     }
 
 }

@@ -1,5 +1,7 @@
 package noppes.npcs.roles;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -44,8 +46,8 @@ public class RoleTrader extends RoleInterface implements IRoleTrader {
    public void load(CompoundTag compound) {
       super.load(compound);
       type = RoleType.TRADER;
-      if (!compound.contains("MarketID", 3)) { marcetId = MarcetController.getInstance().loadOld(compound); }
-      else { marcetId = compound.getInt("MarketID"); }
+      if (!NBTTags.has(compound, "MarketID", 3)) { marcetId = MarcetController.getInstance().loadOld(compound); }
+      else { marcetId = compound.getIntOr("MarketID", 0); }
    }
 
    @Override

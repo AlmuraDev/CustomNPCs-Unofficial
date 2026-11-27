@@ -7,11 +7,11 @@ import java.awt.*;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import noppes.npcs.CustomNpcs;
@@ -69,7 +69,7 @@ public class GuiNpcCompanionTalents extends GuiNPCInterface {
             if (button.id >= 10) {
                if (minecraft == null) { minecraft = Minecraft.getInstance(); }
                selected = button;
-               lastPressedTime = startPressedTime = (minecraft.level == null ? 0L : minecraft.level.getDayTime());
+               lastPressedTime = startPressedTime = (minecraft.level == null ? 0L : minecraft.level.getOverworldClockTime());
                addExperience(1);
             }
             break;
@@ -78,13 +78,13 @@ public class GuiNpcCompanionTalents extends GuiNPCInterface {
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       super.render(graphics, mouseX, mouseY, partialTicks);
-      long time = (minecraft.level == null ? 0L : minecraft.level.getDayTime());
+      long time = (minecraft.level == null ? 0L : minecraft.level.getOverworldClockTime());
       if (selected != null && time - startPressedTime > 4L && lastPressedTime < time && time % 4L == 0L) {
          if (selected.mouseClicked(mouseX, mouseY, 0)) {
-            lastPressedTime = minecraft.level.getDayTime();
+            lastPressedTime = minecraft.level.getOverworldClockTime();
             if (lastPressedTime - startPressedTime < 20L) { addExperience(1); }
             else if (lastPressedTime - startPressedTime < 40L) { addExperience(2); }
             else if (lastPressedTime - startPressedTime < 60L) { addExperience(4); }
@@ -96,14 +96,14 @@ public class GuiNpcCompanionTalents extends GuiNPCInterface {
             selected = null;
          }
       }
-      graphics.blit(GuiNpcCompanionStats.GUI_ICONS_LOCATION, guiLeft + 4, guiTop + 20, 10, 64, 162, 5);
+      graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace("hud/experience_bar_background"), 182, 5, 10, 0, guiLeft + 4, guiTop + 20, 162, 5); // 26.3 sprite
       if (role.currentExp > 0) {
          float v = (float) role.currentExp / (float)role.getMaxExp();
          if (v > 1.0F) { v = 1.0F; }
-         graphics.blit(GuiNpcCompanionStats.GUI_ICONS_LOCATION, guiLeft + 4, guiTop + 20, 10, 69, (int)(v * 162.0F), 5);
+         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace("hud/experience_bar_progress"), 182, 5, 10, 0, guiLeft + 4, guiTop + 20, (int)(v * 162.0F), 5); // 26.3 sprite
       }
       String s = role.currentExp + "\\" + role.getMaxExp();
-      graphics.drawString(minecraft.font, s, guiLeft + imageWidth / 2 - minecraft.font.width(s) / 2, guiTop + 10, CustomNpcResourceListener.DefaultTextColor);
+      graphics.text(minecraft.font, s, guiLeft + imageWidth / 2 - minecraft.font.width(s) / 2, guiTop + 10, noppes.npcs.client.util.GuiDraw.argb(CustomNpcResourceListener.DefaultTextColor));
       for (GuiTalent talent : talents.values()) { talent.render(graphics, mouseX, mouseY, partialTicks); }
    }
 
@@ -112,7 +112,7 @@ public class GuiNpcCompanionTalents extends GuiNPCInterface {
       int y = guiTop + 28 + i / 2 * 26;
       int x = guiLeft + 4 + i % 2 * 84;
       GuiNpcCompanionTalents.GuiTalent gui = new GuiNpcCompanionTalents.GuiTalent(role, talent, x, y);
-      gui.init(minecraft, width, height);
+      gui.init(width, height);
       talents.put(i, gui);
       if (role.getTalentLevel(talent) < 5) {
          addButton(i + 10, x + 26, y, "+")
@@ -139,7 +139,7 @@ public class GuiNpcCompanionTalents extends GuiNPCInterface {
       private final int x;
       private final int y;
       private final RoleCompanion role;
-      private static final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "textures/gui/talent.png");
+      private static final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/talent.png");
 
       public GuiTalent(RoleCompanion roleIn, EnumCompanionTalent talentIn, int xIn, int yIn) {
          super(Component.empty());
@@ -150,27 +150,27 @@ public class GuiNpcCompanionTalents extends GuiNPCInterface {
       }
 
       @SuppressWarnings("all")
-      public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
          Minecraft mc = Minecraft.getInstance();
-         PoseStack matrixStack = graphics.pose();
-         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderSystem.setShaderTexture(0, resource);
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
+         // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiDraw.bindTexture( resource);
          ItemStack item = talent.item;
          if (item.getItem() == null) { item = new ItemStack(Blocks.DIRT); }
 
          matrixStack.pushPose();
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderSystem.enableBlend();
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+         // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
          boolean hover = x < mouseX && x + 24 > mouseX && y < mouseY && y + 24 > mouseY;
-         graphics.blit(resource, x, y, 0, hover ? 24 : 0, 24, 24);
-         graphics.pose().pushPose();
-         graphics.pose().translate(0.0F, 0.0F, 100.0F);
-         graphics.renderItem(item, x + 4, y + 4);
-         graphics.renderItemDecorations(mc.font, item, x + 4, y + 4);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, resource, x, y, 0, hover ? 24 : 0, 24, 24);
+         noppes.npcs.client.util.GuiPose.of(graphics).pushPose();
+         noppes.npcs.client.util.GuiPose.of(graphics).translate(0.0F, 0.0F, 100.0F);
+         graphics.item(item, x + 4, y + 4);
+         graphics.itemDecorations(mc.font, item, x + 4, y + 4);
          matrixStack.translate(0.0F, 0.0F, 200.0F);
-         graphics.drawCenteredString(mc.font, "" + role.getTalentLevel(talent), x + 20, y + 16, new Color(0xFFFFFF).getRGB());
-         graphics.pose().popPose();
+         graphics.centeredText(mc.font, "" + role.getTalentLevel(talent), x + 20, y + 16, noppes.npcs.client.util.GuiDraw.argb(new Color(0xFFFFFF).getRGB()));
+         noppes.npcs.client.util.GuiPose.of(graphics).popPose();
          matrixStack.popPose();
       }
    }

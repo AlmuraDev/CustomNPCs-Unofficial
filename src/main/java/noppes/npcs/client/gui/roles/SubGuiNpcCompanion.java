@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import noppes.npcs.client.gui.player.companion.GuiNpcCompanionTalents;
@@ -72,7 +72,7 @@ public class SubGuiNpcCompanion extends GuiNPCInterface2
       addSlider(12, x3, y + 2, (float)role.getExp(EnumCompanionTalent.SWORD) / 5000.0F)
               .setSize(100, 20);
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-      for (GuiNpcCompanionTalents.GuiTalent gui : talents) { gui.init(minecraft, width, height); }
+      for (GuiNpcCompanionTalents.GuiTalent gui : talents) { gui.init(width, height); }
    }
 
    @Override
@@ -90,7 +90,7 @@ public class SubGuiNpcCompanion extends GuiNPCInterface2
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       for (GuiNpcCompanionTalents.GuiTalent talent : new ArrayList<>(talents)) { talent.render(graphics, mouseX, mouseY, partialTicks); }
    }

@@ -1,11 +1,13 @@
 package noppes.npcs.client.model.animation;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.entity.data.IAnimationFrame;
@@ -56,7 +58,7 @@ public class AnimationFrameConfig implements IAnimationFrame {
      * 7:right stack
      */
     public final Map<Integer, PartConfig> parts = new TreeMap<>();
-    public ResourceLocation sound = null;
+    public Identifier sound = null;
     public int emotionId = -1;
 
     public AnimationFrameConfig(int id) {
@@ -153,15 +155,15 @@ public class AnimationFrameConfig implements IAnimationFrame {
     }
 
     public void load(CompoundTag compound) {
-        id = compound.getInt("ID");
-        setSmooth(compound.getBoolean("IsSmooth"));
-        setSpeed(compound.getInt("Speed"));
-        setEndDelay(compound.getInt("EndDelay"));
-        if (compound.contains("StartSound", 8)) { this.setStartSound(compound.getString("StartSound")); }
-        if (compound.contains("EmotionID", 3)) { this.setStartEmotion(compound.getInt("EmotionID")); }
-        if (compound.contains("IsNowDamage", 1)) { this.isNowDamage = compound.getBoolean("IsNowDamage"); }
-        if (compound.contains("ShowStacks", 7)) {
-            byte[] array = compound.getByteArray("ShowStacks");
+        id = compound.getIntOr("ID", 0);
+        setSmooth(compound.getBooleanOr("IsSmooth", false));
+        setSpeed(compound.getIntOr("Speed", 0));
+        setEndDelay(compound.getIntOr("EndDelay", 0));
+        if (NBTTags.has(compound, "StartSound", 8)) { this.setStartSound(compound.getStringOr("StartSound", "")); }
+        if (NBTTags.has(compound, "EmotionID", 3)) { this.setStartEmotion(compound.getIntOr("EmotionID", 0)); }
+        if (NBTTags.has(compound, "IsNowDamage", 1)) { this.isNowDamage = compound.getBooleanOr("IsNowDamage", false); }
+        if (NBTTags.has(compound, "ShowStacks", 7)) {
+            byte[] array = compound.getByteArray("ShowStacks").orElse(new byte[0]);
             showMainHand = array.length == 0 || array[0] != (byte) 0;
             showOffHand = array.length < 1 || array[1] != (byte) 0;
             showHelmet = array.length < 2 || array[2] != (byte) 0;
@@ -170,21 +172,21 @@ public class AnimationFrameConfig implements IAnimationFrame {
             showFeets = array.length < 5 || array[5] != (byte) 0;
         }
 
-        this.setHoldRightStackType(compound.getInt("HoldRightType"));
-        this.setHoldLeftStackType(compound.getInt("HoldLeftType"));
+        this.setHoldRightStackType(compound.getIntOr("HoldRightType", 0));
+        this.setHoldLeftStackType(compound.getIntOr("HoldLeftType", 0));
         NpcAPI api = NpcAPI.Instance();
-        if (compound.contains("HoldRightStack", 10)) {
+        if (NBTTags.has(compound, "HoldRightStack", 10)) {
             assert api != null;
-            this.setHoldRightStack(api.getIItemStack(ItemStack.of(compound.getCompound("HoldRightStack")))); }
-        if (compound.contains("HoldLeftStack", 10)) {
+            this.setHoldRightStack(api.getIItemStack(noppes.npcs.util.Compat.loadStack(compound.getCompoundOrEmpty("HoldRightStack")))); }
+        if (NBTTags.has(compound, "HoldLeftStack", 10)) {
             assert api != null;
-            this.setHoldLeftStack(api.getIItemStack(ItemStack.of(compound.getCompound("HoldLeftStack")))); }
+            this.setHoldLeftStack(api.getIItemStack(noppes.npcs.util.Compat.loadStack(compound.getCompoundOrEmpty("HoldLeftStack")))); }
 
         this.parts.clear();
-        for (int i = 0; i < compound.getList("PartConfigs", 10).size(); i++) {
-            CompoundTag nbt = compound.getList("PartConfigs", 10).getCompound(i);
+        for (int i = 0; i < compound.getListOrEmpty("PartConfigs").size(); i++) {
+            CompoundTag nbt = compound.getListOrEmpty("PartConfigs").getCompoundOrEmpty(i);
             PartConfig pc;
-            if (nbt.contains("Part", 3) && this.parts.containsKey(nbt.getInt("Part"))) { pc = this.parts.get(nbt.getInt("Part")); }
+            if (NBTTags.has(nbt, "Part", 3) && this.parts.containsKey(nbt.getIntOr("Part", 0))) { pc = this.parts.get(nbt.getIntOr("Part", 0)); }
             else { pc = new PartConfig(i, AnimationFrameConfig.getPartType(i)); }
             pc.load(nbt);
             if (pc.type == EnumParts.WRIST_RIGHT || pc.type == EnumParts.WRIST_LEFT || pc.type == EnumParts.FEET_RIGHT || pc.type == EnumParts.FEET_LEFT) { continue; }
@@ -195,15 +197,15 @@ public class AnimationFrameConfig implements IAnimationFrame {
                 this.parts.put(p, new PartConfig(p, AnimationFrameConfig.getPartType(p)));
             }
         }
-        if (compound.contains("Motion", 9) && ((ListTag) Objects.requireNonNull(compound.get("Motion"))).getElementType() == 5) {
-            for (int i = 0; i < 3 && i < compound.getList("Motion", 5).size(); i++) {
-                motions[i] = compound.getList("Motion", 5).getFloat(i);
+        if (NBTTags.has(compound, "Motion", 9) && noppes.npcs.NBTTags.listType(((ListTag) Objects.requireNonNull(compound.get("Motion")))) == 5) {
+            for (int i = 0; i < 3 && i < compound.getListOrEmpty("Motion").size(); i++) {
+                motions[i] = compound.getListOrEmpty("Motion").getFloatOr(i, 0.0F);
             }
         }
         damageHitboxes.clear();
-        ListTag list = compound.getList("DamageHitboxes", 10);
+        ListTag list = compound.getListOrEmpty("DamageHitboxes");
         for (int i = 0; i < list.size(); i++) {
-            damageHitboxes.put(i, new AnimationDamageHitbox(list.getCompound(i), i));
+            damageHitboxes.put(i, new AnimationDamageHitbox(list.getCompoundOrEmpty(i), i));
         }
         if (damageHitboxes.isEmpty()) {
             damageHitboxes.put(0, new AnimationDamageHitbox(0));
@@ -290,8 +292,8 @@ public class AnimationFrameConfig implements IAnimationFrame {
         compound.putInt("Version", 1);
         compound.putInt("HoldRightType", this.holdRightType);
         compound.putInt("HoldLeftType", this.holdLeftType);
-        compound.put("HoldRightStack", this.holdRightStack.getMCItemStack().save(new CompoundTag()));
-        compound.put("HoldLeftStack", this.holdLeftStack.getMCItemStack().save(new CompoundTag()));
+        compound.put("HoldRightStack", noppes.npcs.util.Compat.saveStack(this.holdRightStack.getMCItemStack()));
+        compound.put("HoldLeftStack", noppes.npcs.util.Compat.saveStack(this.holdLeftStack.getMCItemStack()));
         compound.putByteArray("ShowStacks", new byte[] { (byte) (showMainHand ? 1 : 0), (byte) (showOffHand ? 1 : 0), (byte) (showHelmet ? 1 : 0), (byte) (showBody ? 1 : 0), (byte) (showLegs ? 1 : 0), (byte) (showFeets ? 1 : 0) });
 
         ListTag listDHB = new ListTag();
@@ -313,14 +315,14 @@ public class AnimationFrameConfig implements IAnimationFrame {
     public void setStartSound(String sound) {
         if (sound == null || sound.isEmpty()) { this.sound = null; }
         if (sound != null) {
-            this.sound = new ResourceLocation(sound);
+            this.sound = Identifier.parse(sound);
             if (this.sound.getPath().isEmpty() || this.sound.getPath().isEmpty()) {
                 this.sound = null;
             }
         }
     }
 
-    public void setStartSound(ResourceLocation resource) { this.sound = resource; }
+    public void setStartSound(Identifier resource) { this.sound = resource; }
 
     @Override
     public int getStartEmotion() { return emotionId; }

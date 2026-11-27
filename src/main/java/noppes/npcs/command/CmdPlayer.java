@@ -8,9 +8,9 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
@@ -55,7 +55,7 @@ public class CmdPlayer {
 
     public static ArgumentBuilder<CommandSourceStack,?> registerOpenMarcet() {
         return Commands.literal("openmarcet")
-                .requires((source) -> source.hasPermission(2))
+                .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, 2))
                 .then(Commands.argument("player", EntityArgument.player())
                         .then(Commands.argument("marcetID", IntegerArgumentType.integer())
                                 .suggests((context, builder) -> {
@@ -76,7 +76,7 @@ public class CmdPlayer {
 
     private static ArgumentBuilder<CommandSourceStack,?> registerClears() {
         return Commands.literal("clear")
-                .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                 .then(Commands.literal("skins").executes((context) -> {
                     skinsClear(null, context.getSource(), 0);
                     return 1;
@@ -93,7 +93,7 @@ public class CmdPlayer {
 
     private static ArgumentBuilder<CommandSourceStack,?> registerSkins() {
         return Commands.literal("skin")
-                .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                 .then(Commands.literal("get").executes((context) -> {
                     skinsGet(PlayerDataArgument.getData(context, "playername"), context.getSource(), 0);
                     return 1;
@@ -110,8 +110,8 @@ public class CmdPlayer {
                                             return 1;
                                         })))
                         .then(Commands.literal("location")
-                                .then(Commands.argument("locationpath", ResourceLocationArgument.id()).executes((context) -> {
-                                    skinsSet(PlayerDataArgument.getData(context, "playername"), context.getSource(), 0, 1, ResourceLocationArgument.getId(context, "locationpath").toString());
+                                .then(Commands.argument("locationpath", IdentifierArgument.id()).executes((context) -> {
+                                    skinsSet(PlayerDataArgument.getData(context, "playername"), context.getSource(), 0, 1, IdentifierArgument.getId(context, "locationpath").toString());
                                     return 1;
                                 })))
                         .then(Commands.literal("composite")
@@ -186,7 +186,7 @@ public class CmdPlayer {
 
     private static ArgumentBuilder<CommandSourceStack,?> registerCapes() {
         return Commands.literal("cape")
-                .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                 .then(Commands.literal("get").executes((context) -> {
                     skinsGet(PlayerDataArgument.getData(context, "playername"), context.getSource(), 1);
                     return 1;
@@ -203,8 +203,8 @@ public class CmdPlayer {
                                     return 1;
                                 })))
                         .then(Commands.literal("location")
-                                .then(Commands.argument("locationpath", ResourceLocationArgument.id()).executes((context) -> {
-                                    skinsSet(PlayerDataArgument.getData(context, "playername"), context.getSource(), 1, 1, ResourceLocationArgument.getId(context, "locationpath").toString());
+                                .then(Commands.argument("locationpath", IdentifierArgument.id()).executes((context) -> {
+                                    skinsSet(PlayerDataArgument.getData(context, "playername"), context.getSource(), 1, 1, IdentifierArgument.getId(context, "locationpath").toString());
                                     return 1;
                                 })))
                 );
@@ -212,7 +212,7 @@ public class CmdPlayer {
 
     private static ArgumentBuilder<CommandSourceStack,?> registerElytras() {
         return Commands.literal("elytra")
-                .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                 .then(Commands.literal("get").executes((context) -> {
                     skinsGet(PlayerDataArgument.getData(context, "playername"), context.getSource(), 2);
                     return 1;
@@ -229,8 +229,8 @@ public class CmdPlayer {
                                     return 1;
                                 })))
                         .then(Commands.literal("location")
-                                .then(Commands.argument("locationpath", ResourceLocationArgument.id()).executes((context) -> {
-                                    skinsSet(PlayerDataArgument.getData(context, "playername"), context.getSource(), 2, 1, ResourceLocationArgument.getId(context, "locationpath").toString());
+                                .then(Commands.argument("locationpath", IdentifierArgument.id()).executes((context) -> {
+                                    skinsSet(PlayerDataArgument.getData(context, "playername"), context.getSource(), 2, 1, IdentifierArgument.getId(context, "locationpath").toString());
                                     return 1;
                                 })))
                 );
@@ -315,7 +315,7 @@ public class CmdPlayer {
            if (skinData.isUrl()) { skin = "(URL) " + skinData.getUrl(); }
            else if (skinData.isLocation()) { skin = "(Location) " + skinData.getLocation(); }
            else {
-               ResourceLocation location = skinData.getLocation();
+               Identifier location = skinData.getLocation();
                if (location == null) { skin = "(Not set or create texture)"; }
                else { skin = "(Composite) " + skinData.getLocation(); }
            }

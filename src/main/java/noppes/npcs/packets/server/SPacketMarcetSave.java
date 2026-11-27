@@ -1,9 +1,11 @@
 package noppes.npcs.packets.server;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.controllers.MarcetController;
@@ -39,7 +41,7 @@ public class SPacketMarcetSave extends PacketServerBasic {
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         MarcetController mData = MarcetController.getInstance();
-        if (data.contains("MarcetID", 3)) {
+        if (NBTTags.has(data, "MarcetID", 3)) {
             mData.loadMarcet(data);
             mData.save();
         }

@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomTeleporter;
@@ -46,10 +46,10 @@ public class SPacketDimensionTeleport extends PacketServerBasic {
    @Override
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
-      if (player.getServer() != null) {
-         ServerLevel level = player.getServer().getLevel(id);
+      if (noppes.npcs.util.Compat.getServer(player) != null) {
+         ServerLevel level = noppes.npcs.util.Compat.getServer(player).getLevel(id);
          if (level != null) {
-            BlockPos coords = level.getSharedSpawnPos();
+            BlockPos coords = level.getRespawnData().globalPos().pos();
             if (!level.isEmptyBlock(coords)) { coords = level.getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, coords);}
             else {
                while(level.isEmptyBlock(coords) && coords.getY() > 0) { coords = coords.below(); }
@@ -64,15 +64,15 @@ public class SPacketDimensionTeleport extends PacketServerBasic {
    public static void teleportPlayer(ServerPlayer player, ResourceKey<Level> dimension,
                                      double x, double y, double z, float yaw, float pitch) {
       if (player.level().dimension() != dimension) {
-         MinecraftServer server = player.getServer();
+         MinecraftServer server = noppes.npcs.util.Compat.getServer(player);
          ServerLevel level = null;
          if (server != null) { level = server.getLevel(dimension); }
          if (level == null) {
             player.sendSystemMessage(Component.literal("Broken transporter. Dimension does not exist"));
             return;
          }
-         player.moveTo(x, y, z, yaw, pitch);
-         player.changeDimension(level, new CustomTeleporter(level, new Vec3(x, y, z), yaw, pitch));
+         player.snapTo(x, y, z, yaw, pitch);
+         player.teleport(CustomTeleporter.to(level, new Vec3(x, y, z), yaw, pitch));
       } else {
          player.connection.teleport(x, y, z, yaw, pitch);
       }

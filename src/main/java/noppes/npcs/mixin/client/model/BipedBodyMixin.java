@@ -2,9 +2,10 @@ package noppes.npcs.mixin.client.model;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import noppes.npcs.client.renderer.NpcRenderState;
 import noppes.npcs.client.ClientProxy;
 import noppes.npcs.client.model.animation.AnimationHandler;
 import noppes.npcs.client.renderer.RenderCustomNpc;
@@ -15,37 +16,43 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = HumanoidModel.class, priority = 498)
-public class BipedBodyMixin<T extends LivingEntity> {
+public class BipedBodyMixin {
 
-   @SuppressWarnings("unchecked")
+   /** 26.3 models animate from a render state; NPC states carry the NPC, so the 1.20 animation code still gets it. */
    @Inject(
       at = {@At("HEAD")},
-      method = {"setupAnim*"}
+      method = {"setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V"}
    )
-   private void setupAnimPre(T livingEntity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo callbackInfo) {
-      HumanoidModel<T> bipedModel = (HumanoidModel<T>) (Object) this;
-      if (livingEntity instanceof EntityCustomNpc playerEntity && bipedModel instanceof PlayerModel) {
+   private void setupAnimPre(HumanoidRenderState state, CallbackInfo callbackInfo) {
+      HumanoidModel<?> bipedModel = (HumanoidModel<?>) (Object) this;
+      if (state instanceof NpcRenderState npcState && npcState.npc instanceof EntityCustomNpc playerEntity && bipedModel instanceof PlayerModel playerModel) {
          ClientProxy.data = playerEntity.modelData;
-         ClientProxy.playerModel = (PlayerModel<LivingEntity>) bipedModel;
-         RenderCustomNpc<EntityCustomNpc, HumanoidModel<EntityCustomNpc>> renderer = (RenderCustomNpc<EntityCustomNpc, HumanoidModel<EntityCustomNpc>>) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(livingEntity);
-         ClientProxy.armorLayer =  renderer.armorLayer;
-         AnimationHandler.animateBipedPre(ClientProxy.data, bipedModel, livingEntity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+         ClientProxy.playerModel = playerModel;
+         if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(playerEntity) instanceof RenderCustomNpc<?, ?> renderer) {
+            ClientProxy.armorLayer = renderer.armorLayer;
+         }
+         if (playerEntity.currentAnimation == 4) { state.isCrouching = true; } // sneaking animation
+         AnimationHandler.crouching = state.isCrouching;
+         AnimationHandler.state = state;
+         AnimationHandler.animateBipedPre(ClientProxy.data, bipedModel, playerEntity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
       }
    }
 
-   @SuppressWarnings("unchecked")
    @Inject(
       at = {@At("TAIL")},
-      method = {"setupAnim*"}
+      method = {"setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V"}
    )
-   private void setupAnimPost(T livingEntity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo callbackInfo) {
-      HumanoidModel<T> bipedModel = (HumanoidModel<T>) (Object) this;
-      if (livingEntity instanceof EntityCustomNpc npc) {
-         AnimationHandler.animateBipedPost(ClientProxy.data, bipedModel, livingEntity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+   private void setupAnimPost(HumanoidRenderState state, CallbackInfo callbackInfo) {
+      HumanoidModel<?> bipedModel = (HumanoidModel<?>) (Object) this;
+      if (state instanceof NpcRenderState npcState && npcState.npc instanceof EntityCustomNpc npc) {
+         float ageInTicks = state.ageInTicks;
+         // the model is shared by all NPCs and drawn later, so its per-NPC parts are set here, while it is posed
+         RenderCustomNpc.hideParts(bipedModel, npc);
+         AnimationHandler.animateBipedPost(npc.modelData, bipedModel, npc, state.walkAnimationPos, state.walkAnimationSpeed, ageInTicks, state.yRot, state.xRot);
          if (npc.advanced.animationType == 1) {
             if (npc.puppet.isActive()) {
                float pi = (float) Math.PI;
-               float partialTicks = Minecraft.getInstance().getDeltaFrameTime();
+               float partialTicks = state.partialTick;
                if (!npc.puppet.head.disabled) {
                   bipedModel.hat.xRot = bipedModel.head.xRot = npc.puppet.getRotationX(npc.puppet.head, npc.puppet.head2, partialTicks) * pi;
                   bipedModel.hat.yRot = bipedModel.head.yRot = npc.puppet.getRotationY(npc.puppet.head, npc.puppet.head2, partialTicks) * pi;
@@ -86,6 +93,7 @@ public class BipedBodyMixin<T extends LivingEntity> {
                }
             }
          }
+         AnimationHandler.resetOverlays(bipedModel);
       }
    }
 

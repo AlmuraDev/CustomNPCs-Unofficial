@@ -4,7 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.entity.EntityNPCInterface;
 import noppes.npcs.packets.Packets;
@@ -42,7 +42,7 @@ public class SPacketNpcInitData extends PacketServerBasic {
         Entity e = player.level().getEntity(npcId);
         if (e instanceof EntityNPCInterface) {
             CompoundTag compound = new CompoundTag();
-            e.save(compound);
+            noppes.npcs.util.Compat.saveEntity(e, compound);
             Packets.send(player, new PacketNpcInitData(npcId, compound));
         }
         CustomNpcs.debugData.end("Packets");

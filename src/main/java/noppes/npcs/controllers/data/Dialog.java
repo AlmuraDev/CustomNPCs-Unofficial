@@ -1,5 +1,7 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 
 import net.minecraft.ChatFormatting;
@@ -8,7 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import noppes.npcs.NoppesUtilServer;
@@ -47,7 +49,7 @@ public class Dialog implements ICompatibilty, IDialog {
    public Availability availability = new Availability();
    public FactionOptions factionOptions = new FactionOptions();
    public PlayerMail mail = new PlayerMail();
-   public ResourceLocation sound;
+   public Identifier sound;
    public String command = "";
    public boolean hideNPC = false;
    public boolean showWheel = false;
@@ -63,28 +65,28 @@ public class Dialog implements ICompatibilty, IDialog {
    public Dialog(DialogCategory categoryIn) { category = categoryIn; }
 
    public void load(CompoundTag compound) {
-      id = compound.getInt("DialogId");
+      id = compound.getIntOr("DialogId", 0);
       loadPartial(compound);
    }
 
    public void loadPartial(CompoundTag compound) {
-      version = compound.getInt("ModRev");
+      version = compound.getIntOr("ModRev", 0);
       VersionCompatibility.CheckAvailabilityCompatibility(this, compound);
-      title = compound.getString("DialogTitle");
-      text = compound.getString("DialogText");
-      quest = compound.getInt("DialogQuest");
-      command = compound.getString("DialogCommand");
-      mail.load(compound.getCompound("DialogMail"));
-      hideNPC = compound.getBoolean("DialogHideNPC");
-      showWheel = compound.getBoolean("DialogShowWheel");
-      disableEsc = compound.getBoolean("DialogDisableEsc");
+      title = compound.getStringOr("DialogTitle", "");
+      text = compound.getStringOr("DialogText", "");
+      quest = compound.getIntOr("DialogQuest", 0);
+      command = compound.getStringOr("DialogCommand", "");
+      mail.load(compound.getCompoundOrEmpty("DialogMail"));
+      hideNPC = compound.getBooleanOr("DialogHideNPC", false);
+      showWheel = compound.getBooleanOr("DialogShowWheel", false);
+      disableEsc = compound.getBooleanOr("DialogDisableEsc", false);
 
-      ListTag tagList = compound.getList("Options", 10);
+      ListTag tagList = compound.getListOrEmpty("Options");
       options.clear();
       for(int slot = 0; slot < tagList.size(); ++slot) {
-         CompoundTag option = tagList.getCompound(slot);
+         CompoundTag option = tagList.getCompoundOrEmpty(slot);
          DialogOption dia = new DialogOption();
-         dia.load(option.getCompound("Option"));
+         dia.load(option.getCompoundOrEmpty("Option"));
          dia.slot = slot;
          options.put(dia.slot, dia);
       }
@@ -93,17 +95,17 @@ public class Dialog implements ICompatibilty, IDialog {
 
       // New from Unofficial (BetaZavr)
       sound = null;
-      if (compound.contains("DialogSound", 8)) {
-         sound = new ResourceLocation(NoppesUtilServer.validLocation(compound.getString("DialogSound")));
+      if (NBTTags.has(compound, "DialogSound", 8)) {
+         sound = Identifier.parse(NoppesUtilServer.validLocation(compound.getStringOr("DialogSound", "")));
       }
-      if (compound.contains("DialogStopSound", 1)) { stopSound = compound.getBoolean("DialogStopSound"); }
-      if (compound.contains("DialogShowFits", 1)) { showFits = compound.getBoolean("DialogShowFits"); }
-      delay = ValueUtil.correctInt(compound.getInt("ResponseDelay"), 0, 1200);
-      texture = compound.getString("DialogTexture");
+      if (NBTTags.has(compound, "DialogStopSound", 1)) { stopSound = compound.getBooleanOr("DialogStopSound", false); }
+      if (NBTTags.has(compound, "DialogShowFits", 1)) { showFits = compound.getBooleanOr("DialogShowFits", false); }
+      delay = ValueUtil.correctInt(compound.getIntOr("ResponseDelay", 0), 0, 1200);
+      texture = compound.getStringOr("DialogTexture", "");
 
       startedNpcs.clear();
-      ListTag list = compound.getList("StartedNpcData", 10);
-      for (int i = 0; i < list.size(); i++) { startedNpcs.add(new StartedNpcData(list.getCompound(i))); }
+      ListTag list = compound.getListOrEmpty("StartedNpcData");
+      for (int i = 0; i < list.size(); i++) { startedNpcs.add(new StartedNpcData(list.getCompoundOrEmpty(i))); }
    }
 
    public void save() { DialogController.instance.saveDialog(category, this); }
@@ -267,18 +269,18 @@ public class Dialog implements ICompatibilty, IDialog {
       }
 
       public StartedNpcData(@Nonnull CompoundTag compound) {
-         slot = compound.getInt("Slot");
-         name = compound.getString("NpcName");
-         uuid = compound.getUUID("UUID");
-         dim = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(compound.getString("Dimension")));
+         slot = compound.getIntOr("Slot", 0);
+         name = compound.getStringOr("NpcName", "");
+         uuid = noppes.npcs.util.Compat.getUUID(compound, "UUID");
+         dim = ResourceKey.create(Registries.DIMENSION, Identifier.parse(compound.getStringOr("Dimension", "")));
       }
 
       public CompoundTag save() {
          CompoundTag compound = new CompoundTag();
          compound.putInt("Slot", slot);
          compound.putString("NpcName", name);
-         compound.putUUID("UUID", uuid);
-         compound.putString("Dimension", dim.location().toString());
+         noppes.npcs.util.Compat.putUUID(compound, "UUID", uuid);
+         compound.putString("Dimension", dim.identifier().toString());
          return compound;
       }
 

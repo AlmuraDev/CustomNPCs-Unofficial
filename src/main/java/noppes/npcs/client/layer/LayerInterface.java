@@ -3,11 +3,11 @@ package noppes.npcs.client.layer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import noppes.npcs.client.parts.ModelData;
 import noppes.npcs.client.parts.ModelPartData;
@@ -18,15 +18,15 @@ import org.jetbrains.annotations.NotNull;
 
 import java.awt.*;
 
-public abstract class LayerInterface<T extends EntityNPCInterface, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
+public abstract class LayerInterface<T extends EntityNPCInterface, M extends net.minecraft.client.model.HumanoidModel<net.minecraft.client.renderer.entity.state.AvatarRenderState>> extends NpcLayer<T, M> {
 
-   protected LivingEntityRenderer<T, M> render;
+   protected LivingEntityRenderer<T, net.minecraft.client.renderer.entity.state.AvatarRenderState, M> render;
    protected EntityCustomNpc npc;
    protected ModelData playerdata;
-   public HumanoidModel<T> base;
+   public net.minecraft.client.model.HumanoidModel<net.minecraft.client.renderer.entity.state.AvatarRenderState> base;
    private int color;
 
-   public LayerInterface(LivingEntityRenderer<T, M> renderIn) {
+   public LayerInterface(LivingEntityRenderer<T, net.minecraft.client.renderer.entity.state.AvatarRenderState, M> renderIn) {
       super(renderIn);
       render = renderIn;
       base = renderIn.getModel();
@@ -77,7 +77,7 @@ public abstract class LayerInterface<T extends EntityNPCInterface, M extends Hum
    }
 
    @Override
-   public void render(@NotNull PoseStack matrixStackIn, @NotNull MultiBufferSource bufferIn, int packedLightIn, @NotNull T entity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
+   public void render(@NotNull PoseStack matrixStackIn, @NotNull noppes.npcs.client.util.NopBufferSource bufferIn, int packedLightIn, @NotNull T entity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
       npc = (EntityCustomNpc)entity;
       if (Minecraft.getInstance().player == null || !npc.isInvisibleTo(Minecraft.getInstance().player)) {
          playerdata = npc.modelData;
@@ -91,12 +91,12 @@ public abstract class LayerInterface<T extends EntityNPCInterface, M extends Hum
    }
 
    public RenderType getRenderType(ModelPartData data) {
-      ResourceLocation resource = npc.textureLocation;
+      Identifier resource = npc.textureLocation;
       if (!data.playerTexture) {
          resource = data.getResource();
       }
 
-      return RenderType.entityTranslucent(resource);
+      return RenderTypes.entityTranslucent(resource);
    }
 
    public void setRotation(NopModelPart model, float x, float y, float z) {
@@ -105,7 +105,7 @@ public abstract class LayerInterface<T extends EntityNPCInterface, M extends Hum
       model.zRot = z;
    }
 
-   public abstract void render(PoseStack var1, MultiBufferSource var2, int var3, float var4, float var5, float var6, float var7, float var8, float var9);
+   public abstract void render(PoseStack var1, noppes.npcs.client.util.NopBufferSource var2, int var3, float var4, float var5, float var6, float var7, float var8, float var9);
 
    public abstract void rotate(PoseStack var1, float var2, float var3, float var4, float var5, float var6, float var7);
 

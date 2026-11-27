@@ -36,16 +36,16 @@ public class BlockNpcRedstone extends BlockInterface {
    public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
    public BlockNpcRedstone() {
-      super(Properties.copy(Blocks.STONE).lightLevel((state) -> 12).strength(50.0F, 2000.0F));
+      super(noppes.npcs.util.Reg.blockPropsFrom(Blocks.STONE).lightLevel((state) -> 12).strength(50.0F, 2000.0F));
    }
 
    @Override
    @SuppressWarnings("deprecation")
-   public @Nonnull InteractionResult use(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Player playerIn,
-                                         @Nonnull InteractionHand hand, @Nonnull BlockHitResult ray) {
+   protected @Nonnull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player playerIn, BlockHitResult ray) {
+      InteractionHand hand = InteractionHand.MAIN_HAND;
       if (!level.isClientSide() && playerIn instanceof ServerPlayer player &&
-              (player.getInventory().getSelected().getItem() == CustomItems.wand ||
-                      player.getInventory().getSelected().getItem() == CustomBlocks.waypoint_item)) {
+              (player.getInventory().getSelectedItem().getItem() == CustomItems.wand ||
+                      player.getInventory().getSelectedItem().getItem() == CustomBlocks.waypoint_item)) {
          if ((CustomNpcs.OpsOnly && !CommonUtil.isOp(player)) ||
                  !CustomNpcsPermissions.hasPermission(player, CustomNpcsPermissions.EDIT_BLOCKS)) {
             player.sendSystemMessage(Component.translatable("availability.permission"));
@@ -70,14 +70,15 @@ public class BlockNpcRedstone extends BlockInterface {
 
    @Override
    public void setPlacedBy(Level level, @Nonnull BlockPos pos, @Nonnull BlockState state, @Nullable LivingEntity entity, @Nonnull ItemStack item) {
-      if (!level.isClientSide && entity instanceof ServerPlayer player) {
+      if (!level.isClientSide() && entity instanceof ServerPlayer player) {
          SPacketGuiOpen.sendOpenGui(player, EnumGuiType.RedstoneBlock, null, pos);
       }
    }
 
    @Override
    @SuppressWarnings("deprecation")
-   public void onRemove(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState newState, boolean isMoving) {
+   protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean isMoving) {
+      BlockState newState = level.getBlockState(pos);
       onPlace(state, level, pos, state, isMoving);
    }
 

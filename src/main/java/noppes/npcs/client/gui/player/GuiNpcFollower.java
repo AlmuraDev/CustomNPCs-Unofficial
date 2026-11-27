@@ -2,7 +2,7 @@ package noppes.npcs.client.gui.player;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,22 +54,22 @@ public class GuiNpcFollower extends GuiContainerNPCInterface<ContainerNPCFollowe
          for (int i = 0; i < 3; ++i) {
             if (role.rentalItems.getItem(i).isEmpty()) { continue; }
             addButton(i, x, y += 16, "follower.extend")
-                    .setSize(60, 13)
+                    .setSizes(60, 13)
                     .setHoverTexts("follower.hover.extend");
          }
       }
       if (role.rates.containsKey(3) && role.rentalMoney > 0) {
          addButton(3, x, guiTop + 53, "follower.extend")
-                 .setSize(60, 13)
+                 .setSizes(60, 13)
                  .setHoverTexts("follower.hover.extend");
       }
       x += 52;
       y = guiTop + 105;
       addButton(5, x, y, false, role.isFollowing ? 0 : 1, "follower.waiting", "follower.following")
-              .setSize(50, 14)
+              .setSizes(50, 14)
               .setHoverTexts("follower.hover.move");
       addButton(6, x + 54, y, "follower.fire")
-              .setSize(50, 14)
+              .setSizes(50, 14)
               .setHoverTexts("follower.hover.fire");
    }
 
@@ -83,20 +83,20 @@ public class GuiNpcFollower extends GuiContainerNPCInterface<ContainerNPCFollowe
    }
 
    @Override
-   protected void renderLabels(@NotNull GuiGraphics graphics, int x, int y) {
+   protected void renderLabels(@NotNull GuiGraphicsExtractor graphics, int x, int y) {
       long time = (System.currentTimeMillis() - role.hiredTime) / 50L;
-      graphics.drawString(font, Component.translatable("follower.health")
+      graphics.text(font, Component.translatable("follower.health")
               .append(": " + npc.getHealth() + "/" + npc.getMaxHealth()), 62, 70, CustomNpcResourceListener.DefaultTextColor);
       if (!role.infiniteDays) {
-         graphics.drawString(font, Component.translatable("follower.daysleft")
+         graphics.text(font, Component.translatable("follower.daysleft")
                  .append(" " + Util.instance.ticksToElapsedTime((role.getDays() * 28800L) - time, false, true, false)), 62, 82, CustomNpcResourceListener.DefaultTextColor);
       }
-      graphics.drawString(font, Component.translatable("follower.lastday")
+      graphics.text(font, Component.translatable("follower.lastday")
               .append(": " + Util.instance.ticksToElapsedTime(time, false, true, false)), 62, 94, CustomNpcResourceListener.DefaultTextColor);
    }
 
    @Override
-   protected void renderBg(@NotNull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+   protected void renderBg(@NotNull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
       super.renderBg(graphics, partialTicks, mouseX, mouseY);
       int index = 0;
       if (!role.infiniteDays) {
@@ -113,10 +113,10 @@ public class GuiNpcFollower extends GuiContainerNPCInterface<ContainerNPCFollowe
                Component daysS = Component.empty()
                        .append(" = " + days + " ")
                        .append(Component.translatable(days == 1 ? "follower.day": "follower.days"));
-               graphics.drawString(font, daysS, x + 27, y + 4,
+               graphics.text(font, daysS, x + 27, y + 4,
                        CustomNpcResourceListener.DefaultTextColor);
                if (isMouseHover(mouseX, mouseY, x - guiLeft + 11, y - guiTop, 16, 16)) {
-                  graphics.renderTooltip(font, getTooltipFromContainerItem(itemstack), itemstack.getTooltipImage(), itemstack, mouseX, mouseY);
+                  graphics.setTooltipForNextFrame(font, getTooltipFromContainerItem(itemstack), itemstack.getTooltipImage(), itemstack, mouseX, mouseY);
                }
                ++index;
             }
@@ -125,20 +125,20 @@ public class GuiNpcFollower extends GuiContainerNPCInterface<ContainerNPCFollowe
       int size = role.inventory.getContainerSize();
       if (size > 0) {
          int s = (size == 2 || size == 4) ? 2 : 3;
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
          matrixStack.translate(guiLeft + 172, guiTop + 135, 0.0f);
-         graphics.blit(background, 3, 0, 118, 0, 58, 1);
-         graphics.blit(background, 2, 1, 117, 1, 59, 1);
-         graphics.blit(background, 1, 2, 116, 2, 60, 1);
-         graphics.blit(background, 0, 3, 115, 3, 61, 82);
-         graphics.blit(background, 0, 85, 115, 220, 61, 4);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, 3, 0, 118, 0, 58, 1);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, 2, 1, 117, 1, 59, 1);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, 1, 2, 116, 2, 60, 1);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 3, 115, 3, 61, 82);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 85, 115, 220, 61, 4);
          matrixStack.popPose();
 
          matrixStack.pushPose();
          matrixStack.translate(guiLeft + 173, guiTop + 141, 0.0f);
          for (int slotId = 0; slotId < size; slotId++) {
-            graphics.blit(GuiBasic.RESOURCE_SLOT, (slotId % s) * 18, (slotId / s) * 18, 0, 0, 18, 18);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.RESOURCE_SLOT, (slotId % s) * 18, (slotId / s) * 18, 0, 0, 18, 18);
          }
          matrixStack.popPose();
       }
@@ -148,17 +148,17 @@ public class GuiNpcFollower extends GuiContainerNPCInterface<ContainerNPCFollowe
                  .append(Util.instance.getTextReducedNumber(role.rentalMoney, true, true, false))
                  .append(" " + CustomNpcs.displayCurrencies + " = " + days + " ")
                  .append(Component.translatable(days == 1 ? "follower.day": "follower.days"));
-         graphics.drawString(font, daysS, guiLeft + 80, guiTop + 56, CustomNpcResourceListener.DefaultTextColor);
+         graphics.text(font, daysS, guiLeft + 80, guiTop + 56, noppes.npcs.client.util.GuiDraw.argb(CustomNpcResourceListener.DefaultTextColor));
       }
       if (displayNPC != null) { drawNpc(graphics, displayNPC, 33, 131, 1.0f, 0, 0, 1); }
       else { drawNpc(graphics, 33, 131); }
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       for (int i = 0; i < 3; ++i) {
          if (getButton(i) == null) {
-            getButton(i).setIsEnabled(player.isCreative() || Util.instance.canRemoveItems(player.getInventory().items, role.rentalItems.getItem(i), false, false));
+            getButton(i).setIsEnabled(player.isCreative() || Util.instance.canRemoveItems(player.getInventory().getNonEquipmentItems(), role.rentalItems.getItem(i), false, false));
          }
       }
       if (getButton(3) != null) {

@@ -1,67 +1,41 @@
 package noppes.npcs.client.renderer.obj;
 
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Transformation;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.*;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.texture.*;
-import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
-import net.minecraft.client.resources.metadata.animation.FrameSize;
-import net.minecraft.client.resources.model.Material;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
-import net.minecraftforge.client.model.obj.ObjLoader;
-import net.minecraftforge.client.model.obj.ObjModel;
-import net.minecraftforge.client.model.renderable.CompositeRenderable;
-import net.minecraftforge.client.textures.ForgeTextureMetadata;
 import noppes.npcs.CustomNpcs;
-import noppes.npcs.api.mixin.client.model.obj.IObjModelMixin;
+import noppes.npcs.client.util.NopBufferSource;
 import noppes.npcs.shared.common.util.LogWriter;
 import noppes.npcs.util.ValueUtil;
-import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3f;
 
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
-import java.lang.reflect.Constructor;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.function.Function;
 
+/**
+ * OBJ model drawn with entity render types.
+ * 26.3 has no Forge OBJ renderables, so the .obj and .mtl files are read here directly.
+ */
 public class ParameterizedModel {
 
-    /** textures */
-    private static final ResourceLocation MISSING_TEXTURE_LOCATION = new ResourceLocation(CustomNpcs.MODID, "textures/missingno.png");
-    private static Constructor<TextureAtlasSprite> spriteConstructor;
-    private static final Map<ResourceLocation, Material> MATERIALS = new HashMap<>();
-    /** RenderType as entities */
-    private static final Function<ResourceLocation, RenderType> OBJ_SOLID = net.minecraft.Util.memoize((location) -> {
-        if (location.getNamespace().equals("minecraft") && location.getPath().equals("textures/missingno.png")) { location = MISSING_TEXTURE_LOCATION; }
-        RenderType.CompositeState rendertype$compositestate = RenderType.CompositeState.builder()
-                .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getRendertypeEntitySolidShader))
-                .setTextureState(new RenderStateShard.TextureStateShard(location, false, false))
-                .setTransparencyState(new RenderStateShard.TransparencyStateShard("has_transparency", RenderSystem::enableBlend, RenderSystem::disableBlend))
-                .setLightmapState(new RenderStateShard.LightmapStateShard(true))
-                .setOverlayState(new RenderStateShard.OverlayStateShard(true))
-                .createCompositeState(true);
-        return RenderType.create("obj_solid", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, false, rendertype$compositestate);
-    });
+    private static final Identifier MISSING_TEXTURE_LOCATION = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/missingno.png");
 
-    protected CompositeRenderable compositeRenderable;
-
-    public ResourceLocation modelLocation;
+    public Identifier modelLocation;
     public final List<String> visibleMeshes = new ArrayList<>();
-    public final Map<String, ResourceLocation> materialTextures = new HashMap<>();
+    public final Map<String, Identifier> materialTextures = new HashMap<>();
     public final int colorMask;
     public final boolean reverseNormals;
-    public ObjModel objModel;
 
-    public ParameterizedModel(ResourceLocation modelLocationIn, List<String> visibleMeshesIn, Map<String, ResourceLocation> materialTexturesIn, boolean reverseNormalsIn,  int colorMaskIn) {
+    private final List<Face> faces = new ArrayList<>();
+    private boolean loaded;
+
+    public ParameterizedModel(Identifier modelLocationIn, List<String> visibleMeshesIn, Map<String, Identifier> materialTexturesIn, boolean reverseNormalsIn, int colorMaskIn) {
         modelLocation = modelLocationIn;
         colorMask = colorMaskIn;
         reverseNormals = reverseNormalsIn;
@@ -73,157 +47,203 @@ public class ParameterizedModel {
     public boolean equals(Object obj) {
         if (!(obj instanceof ParameterizedModel objPM)) { return false; }
         if (this == objPM) { return true; }
-        if (colorMask != objPM.colorMask || !modelLocation.equals(objPM.modelLocation)) { return false; }
-        if (visibleMeshes.isEmpty() && materialTextures.isEmpty() && objPM.visibleMeshes.isEmpty() && objPM.materialTextures.isEmpty()) { return true; }
-        if (visibleMeshes.size() != objPM.visibleMeshes.size()) { return false; }
-        for (String name : visibleMeshes) {
-            if (!objPM.visibleMeshes.contains(name)) { return false; }
-        }
-        if (materialTextures.size() != objPM.materialTextures.size()) { return false; }
-        for (String name : materialTextures.keySet()) {
-            if (!objPM.materialTextures.containsKey(name) || !objPM.materialTextures.get(name).equals(materialTextures.get(name))) { return false; }
-        }
-        return true;
+        if (colorMask != objPM.colorMask || reverseNormals != objPM.reverseNormals || !modelLocation.equals(objPM.modelLocation)) { return false; }
+        return new HashSet<>(visibleMeshes).equals(new HashSet<>(objPM.visibleMeshes)) && materialTextures.equals(objPM.materialTextures);
     }
 
+    @Override
+    public int hashCode() { return Objects.hash(modelLocation, colorMask, reverseNormals); }
+
+    private boolean isVisible(String object, String group) {
+        if (visibleMeshes.isEmpty()) { return true; }
+        return visibleMeshes.contains(object) || visibleMeshes.contains(group) || visibleMeshes.contains(object + "." + group);
+    }
+
+    public boolean isLoaded() { return loaded; }
+
+    /** Reads the OBJ and MTL files; throws if the model cannot be found */
     public void load() {
-        objModel = ObjLoader.INSTANCE.loadModel(new ObjModel.ModelSettings(
-                modelLocation,  // location of .obj file
-                true,           // automatically remove invisible edges
-                true,           // enable polygon darkening
-                true,           // flip texture
-                false,          // use radiant light for illumination (not recommended)
-                null            // redefine material manually
-        ));
-        ((IObjModelMixin) objModel).cnpcs$setColorMask(colorMask);
-        List<Vector3f> baseNormals = ((IObjModelMixin) objModel).cnpcs$getNormals();
-        if (reverseNormals) {
-            List<Vector3f> invertNormals = new ArrayList<>();
-            for (Vector3f v : baseNormals) { invertNormals.add(new Vector3f(v).mul(-1.0f)); }
-            ((IObjModelMixin) objModel).cnpcs$setNormals(invertNormals);
-        }
-        IGeometryBakingContext configuration = new IGeometryBakingContext() {
-
-            @Override
-            public String getModelName() { return modelLocation.toString(); }
-
-            @Override
-            public boolean hasMaterial(String name) { return materialTextures.containsKey(name); }
-
-            @Override
-            public Material getMaterial(String name) {
-                Minecraft mc = Minecraft.getInstance();
-                if (!materialTextures.containsKey(name)) {
-                    try {
-                        if (name.startsWith("#")) { materialTextures.put(name, new ResourceLocation(CustomNpcs.MODID, name.replace("#", ""))); }
-                        else if (!name.contains(":")) { materialTextures.put(name, new ResourceLocation(CustomNpcs.MODID, name)); }
-                        else { materialTextures.put(name, new ResourceLocation(name)); }
+        faces.clear();
+        Minecraft mc = Minecraft.getInstance();
+        List<float[]> positions = new ArrayList<>();
+        List<float[]> uvs = new ArrayList<>();
+        List<float[]> normals = new ArrayList<>();
+        Map<String, Mtl> materials = new HashMap<>();
+        Mtl current = Mtl.DEFAULT;
+        String object = "";
+        String group = "";
+        Resource resource = mc.getResourceManager().getResource(modelLocation).orElseThrow(() -> new IllegalStateException("OBJ model not found: " + modelLocation));
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(resource.open(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) { continue; }
+                String[] p = line.split("\\s+");
+                switch (p[0]) {
+                    case "v" -> positions.add(new float[] { f(p, 1), f(p, 2), f(p, 3) });
+                    case "vt" -> uvs.add(new float[] { f(p, 1), 1.0f - f(p, 2) });
+                    case "vn" -> {
+                        float s = reverseNormals ? -1.0f : 1.0f;
+                        normals.add(new float[] { f(p, 1) * s, f(p, 2) * s, f(p, 3) * s });
                     }
-                    catch (Throwable ignored) {
-                        LogWriter.warn("Location \"" + name + "\" is not suitable for creating a ResourceLocation!");
-                        materialTextures.put(name, MISSING_TEXTURE_LOCATION);
-                    }
-                }
-                ResourceLocation key = materialTextures.get(name);
-                ResourceLocation location = key;
-                String path = location.getPath();
-                boolean reset= false;
-                if (!path.startsWith("textures/")) { path = "textures/" + path; reset = true; }
-                if (!path.endsWith(".png")) { path += ".png"; reset = true; }
-                if (reset) { location = new ResourceLocation(location.getNamespace(), path); }
-
-                AbstractTexture texture = mc.textureManager.getTexture(location);
-                AbstractTexture missing = mc.textureManager.getTexture(MISSING_TEXTURE_LOCATION);
-                if (texture != missing) {
-                    if (!MATERIALS.containsKey(key)) {
-                        if (spriteConstructor == null) {
-                            try { spriteConstructor = TextureAtlasSprite.class.getDeclaredConstructor(ResourceLocation.class, SpriteContents.class, int.class, int.class, int.class, int.class); } catch (Exception ignored) { }
+                    case "mtllib" -> loadMtl(mc, line.substring(7).trim(), materials);
+                    case "usemtl" -> current = materials.getOrDefault(p.length > 1 ? p[1] : "", Mtl.DEFAULT);
+                    case "o" -> { object = p.length > 1 ? p[1] : ""; group = ""; }
+                    case "g" -> group = p.length > 1 ? p[1] : "";
+                    case "f" -> {
+                        if (!isVisible(object, group) || p.length < 4) { break; }
+                        int n = p.length - 1;
+                        float[][] pos = new float[n][];
+                        float[][] uv = new float[n][];
+                        float[][] nor = new float[n][];
+                        for (int i = 0; i < n; i++) {
+                            String[] idx = p[i + 1].split("/");
+                            pos[i] = get(positions, idx[0]);
+                            uv[i] = idx.length > 1 && !idx[1].isEmpty() ? get(uvs, idx[1]) : new float[] { 0.0f, 0.0f };
+                            nor[i] = idx.length > 2 && !idx[2].isEmpty() ? get(normals, idx[2]) : null;
                         }
-                        if (spriteConstructor != null) {
-                            NativeImage image = null;
-                            AnimationMetadataSection animation = AnimationMetadataSection.EMPTY;
-                            ForgeTextureMetadata forge = ForgeTextureMetadata.EMPTY;
-                            try {
-                                Resource resource = mc.getResourceManager().getResourceOrThrow(location);
-                                InputStream inputStream = resource.open();
-                                try { image = NativeImage.read(inputStream); }
-                                catch (Throwable t) {
-                                    try { inputStream.close(); }
-                                    catch (Throwable tc) { t.addSuppressed(tc); }
-                                    throw t;
-                                }
-                                inputStream.close();
-                                try {
-                                    if (resource.metadata().getSection(ForgeTextureMetadata.SERIALIZER).isPresent()) { forge = resource.metadata().getSection(ForgeTextureMetadata.SERIALIZER).get(); }
-                                    if (resource.metadata().getSection(AnimationMetadataSection.SERIALIZER).isPresent()) { animation = resource.metadata().getSection(AnimationMetadataSection.SERIALIZER).get(); }
-                                }
-                                catch (RuntimeException e) { LogWriter.error("Failed reading metadata of: " + location, e); }
-                            }
-                            catch (IOException e) { LogWriter.error("Failed load texture of: " + location, e); }
-                            if (image != null) {
-                                FrameSize frameSize = new FrameSize(image.getWidth(), image.getHeight());
-                                SpriteContents spriteContents = new SpriteContents(key, frameSize, image, animation, forge);
-                                try {
-                                    spriteConstructor.setAccessible(true);
-                                    ResourceLocation atlasLocation = new ResourceLocation(CustomNpcs.MODID, "objs");
-                                    MATERIALS.put(key, new CustomMaterial(atlasLocation, key, spriteConstructor.newInstance(atlasLocation, spriteContents, image.getWidth(), image.getHeight(), 0, 0)));
-                                }
-                                catch (Exception ignored) { }
+                        if (nor[0] == null) {
+                            float[] fn = faceNormal(pos[0], pos[1], pos[2]);
+                            if (reverseNormals) { fn[0] = -fn[0]; fn[1] = -fn[1]; fn[2] = -fn[2]; }
+                            for (int i = 0; i < n; i++) { if (nor[i] == null) { nor[i] = fn; } }
+                        }
+                        // entity render types draw quads: quads go as is, other polygons as a fan of degenerate quads
+                        if (n == 4) { faces.add(new Face(current, pos, uv, nor)); }
+                        else {
+                            for (int i = 1; i < n - 1; i++) {
+                                faces.add(new Face(current,
+                                        new float[][] { pos[0], pos[i], pos[i + 1], pos[i + 1] },
+                                        new float[][] { uv[0], uv[i], uv[i + 1], uv[i + 1] },
+                                        new float[][] { nor[0], nor[i], nor[i + 1], nor[i + 1] }));
                             }
                         }
                     }
-                    if (MATERIALS.containsKey(key)) { return MATERIALS.get(key); }
+                    default -> { }
                 }
-                try {
-                    return new Material(new ResourceLocation("minecraft", "textures/atlas/blocks.png"), location);
-                } catch (Exception e) {
-                    LogWriter.info("Error create Material: \""+name+"\"");
-                    throw new RuntimeException(e);
-                }
-            }
-
-            @Override
-            public boolean isGui3d() { return true; }
-
-            @Override
-            public boolean useBlockLight() { return true; }
-
-            @Override
-            public boolean useAmbientOcclusion() { return true; }
-
-            @Override
-            public ItemTransforms getTransforms() { return ItemTransforms.NO_TRANSFORMS; }
-
-            @Override
-            public Transformation getRootTransform() { return Transformation.identity(); }
-
-            @Override
-            public @Nullable ResourceLocation getRenderTypeHint() { return null; }
-
-            @Override
-            public boolean isComponentVisible(String meshName, boolean def) {
-                return (visibleMeshes.isEmpty() || visibleMeshes.contains(meshName)) && def;
-            }
-
-        };
-        var builder = CompositeRenderable.builder();
-        for (Map.Entry<String, ObjModel.ModelGroup> entry : ((IObjModelMixin) objModel).cnpcs$getParts().entrySet()) {
-            if (configuration.isComponentVisible(entry.getKey(), true)) {
-                entry.getValue().bake(builder.child(entry.getKey()), configuration);
             }
         }
-        compositeRenderable = builder.get();
-        if (reverseNormals) { ((IObjModelMixin) objModel).cnpcs$setNormals(baseNormals); }
-        //compositeRenderable = objModel.bakeRenderable(configuration);
+        catch (IOException e) { throw new IllegalStateException("Failed to read OBJ model " + modelLocation, e); }
+        loaded = true;
+    }
+
+    private void loadMtl(Minecraft mc, String name, Map<String, Mtl> materials) {
+        String path = modelLocation.getPath();
+        int slash = path.lastIndexOf('/');
+        Identifier location = name.contains(":") ? Identifier.parse(name) : Identifier.fromNamespaceAndPath(modelLocation.getNamespace(), (slash >= 0 ? path.substring(0, slash + 1) : "") + name);
+        Optional<Resource> resource = mc.getResourceManager().getResource(location);
+        if (resource.isEmpty()) {
+            LogWriter.warn("OBJ material library not found: " + location);
+            return;
+        }
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(resource.get().open(), StandardCharsets.UTF_8))) {
+            Mtl mtl = null;
+            String line;
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) { continue; }
+                String[] p = line.split("\\s+");
+                switch (p[0]) {
+                    case "newmtl" -> {
+                        mtl = new Mtl();
+                        materials.put(p.length > 1 ? p[1] : "", mtl);
+                    }
+                    case "Kd" -> { if (mtl != null) { mtl.r = f(p, 1); mtl.g = f(p, 2); mtl.b = f(p, 3); } }
+                    case "d" -> { if (mtl != null) { mtl.a = f(p, 1); } }
+                    case "Tr" -> { if (mtl != null) { mtl.a = 1.0f - f(p, 1); } }
+                    case "map_Kd" -> { if (mtl != null && p.length > 1) { mtl.texture = resolveTexture(p[p.length - 1]); } }
+                    default -> { }
+                }
+            }
+        }
+        catch (IOException e) { LogWriter.error("Failed to read OBJ material library " + location, e); }
+    }
+
+    /** Texture names from the MTL can be replaced through materialTextures */
+    private Identifier resolveTexture(String name) {
+        Identifier key = materialTextures.get(name);
+        if (key == null) {
+            try {
+                if (name.startsWith("#")) { key = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, name.replace("#", "")); }
+                else if (!name.contains(":")) { key = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, name); }
+                else { key = Identifier.parse(name); }
+            }
+            catch (Throwable ignored) {
+                LogWriter.warn("Location \"" + name + "\" is not suitable for creating a Identifier!");
+                key = MISSING_TEXTURE_LOCATION;
+            }
+            materialTextures.put(name, key);
+        }
+        String path = key.getPath();
+        if (!path.startsWith("textures/")) { path = "textures/" + path; }
+        if (!path.endsWith(".png")) { path += ".png"; }
+        return Identifier.fromNamespaceAndPath(key.getNamespace(), path);
     }
 
     // overlay <- OverlayTexture
-    public void render(PoseStack matrixStack, MultiBufferSource bufferSource, int lightMap, int overlay, float partialTick, CompositeRenderable.Transforms transforms) {
-        if (compositeRenderable != null) {
-            compositeRenderable.render(matrixStack, bufferSource, OBJ_SOLID::apply,
-                    Math.max(0, ValueUtil.correctInt(lightMap, 0, LightTexture.FULL_BRIGHT)),
-                    overlay, partialTick, transforms != null ? transforms : CompositeRenderable.Transforms.EMPTY);
+    public void render(PoseStack matrixStack, NopBufferSource bufferSource, int lightMap, int overlay, float partialTick, Object transforms) {
+        if (!loaded) { return; }
+        int light = Math.max(0, ValueUtil.correctInt(lightMap, 0, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT));
+        PoseStack.Pose pose = matrixStack.last();
+        float mr = 0.0f, mg = 0.0f, mb = 0.0f, ma = 0.0f;
+        boolean masked = false;
+        if (colorMask != 0) {
+            mr = ((colorMask >> 16) & 0xFF) / 255.0f;
+            mg = ((colorMask >> 8) & 0xFF) / 255.0f;
+            mb = (colorMask & 0xFF) / 255.0f;
+            ma = ((colorMask >> 24) & 0xFF) / 255.0f;
+            if (ma == 0.0f && mr != 0.0f && mg != 0.0f && mb != 0.0f) { ma = 1.0f; }
+            masked = ma != 0.0f;
         }
+        Identifier lastTexture = null;
+        VertexConsumer buffer = null;
+        for (Face face : faces) {
+            Identifier texture = face.mtl.texture != null ? face.mtl.texture : MISSING_TEXTURE_LOCATION;
+            if (!texture.equals(lastTexture)) {
+                RenderType type = RenderTypes.entityTranslucent(texture);
+                buffer = bufferSource.getBuffer(type);
+                lastTexture = texture;
+            }
+            float r = masked ? mr : face.mtl.r, g = masked ? mg : face.mtl.g, b = masked ? mb : face.mtl.b, a = masked ? ma : face.mtl.a;
+            for (int i = 0; i < 4; i++) {
+                float[] p = face.pos[i];
+                float[] uv = face.uv[i];
+                float[] n = face.normal[i];
+                buffer.addVertex(pose, p[0], p[1], p[2])
+                        .setColor(r, g, b, a)
+                        .setUv(uv[0], uv[1])
+                        .setOverlay(overlay)
+                        .setLight(light)
+                        .setNormal(pose, n[0], n[1], n[2]);
+            }
+        }
+    }
+
+    private static float f(String[] p, int i) {
+        try { return i < p.length ? Float.parseFloat(p[i]) : 0.0f; }
+        catch (NumberFormatException e) { return 0.0f; }
+    }
+
+    private static float[] get(List<float[]> list, String index) {
+        int i = Integer.parseInt(index);
+        i = i < 0 ? list.size() + i : i - 1;
+        return list.get(i);
+    }
+
+    private static float[] faceNormal(float[] a, float[] b, float[] c) {
+        float ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        float vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        float x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+        float len = (float) Math.sqrt(x * x + y * y + z * z);
+        if (len == 0.0f) { return new float[] { 0.0f, 1.0f, 0.0f }; }
+        return new float[] { x / len, y / len, z / len };
+    }
+
+    private record Face(Mtl mtl, float[][] pos, float[][] uv, float[][] normal) { }
+
+    private static final class Mtl {
+        static final Mtl DEFAULT = new Mtl();
+        float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
+        Identifier texture;
     }
 
 }

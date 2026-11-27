@@ -1,9 +1,11 @@
 package noppes.npcs.packets.server;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.controllers.AuctionController;
@@ -48,8 +50,8 @@ public class SPacketAuctionSave extends PacketServerBasic {
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         AuctionController controller = AuctionController.getInstance();
-        if (compound != null && compound.contains("HouseID", 3)) {
-            int id = compound.getInt("HouseID");
+        if (compound != null && NBTTags.has(compound, "HouseID", 3)) {
+            int id = compound.getIntOr("HouseID", 0);
             AuctionHouse auction = controller.getAuction(id);
             if (auction == null) { auction = controller.addAuction(); } // new
             if (auction != null) {

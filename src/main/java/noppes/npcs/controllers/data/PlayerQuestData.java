@@ -1,5 +1,7 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import java.util.HashMap;
 import java.util.Set;
 
@@ -37,26 +39,26 @@ public class PlayerQuestData implements IPlayerData {
    public void load(CompoundTag mainCompound) {
       CompoundTag compound;
       if (mainCompound == null) { return; }
-      if (mainCompound.contains(dataName, 10)) { compound = mainCompound.getCompound(dataName); }
-      else if (mainCompound.contains("CompletedQuests", 9) || mainCompound.contains("ActiveQuests", 9)) { compound = mainCompound; }
+      if (NBTTags.has(mainCompound, dataName, 10)) { compound = mainCompound.getCompoundOrEmpty(dataName); }
+      else if (NBTTags.has(mainCompound, "CompletedQuests", 9) || NBTTags.has(mainCompound, "ActiveQuests", 9)) { compound = mainCompound; }
       else { return; }
-      ListTag list = compound.getList("ActiveQuests", 10);
+      ListTag list = compound.getListOrEmpty("ActiveQuests");
       activeQuests.clear();
       for(int i = 0; i < list.size(); ++i) {
-         CompoundTag nbt = list.getCompound(i);
-         int id = nbt.getInt("Quest");
+         CompoundTag nbt = list.getCompoundOrEmpty(i);
+         int id = nbt.getIntOr("Quest", 0);
          Quest quest = QuestController.instance.quests.get(id);
          if (quest != null) {
             activeQuests.put(id, new QuestData(quest).load(nbt));
             activeQuests.get(id).reset(quest);
          }
       }
-      list = compound.getList("CompletedQuests", 10);
+      list = compound.getListOrEmpty("CompletedQuests");
       finishedQuests.clear();
       for(int i = 0; i < list.size(); ++i) {
-         CompoundTag nbt = list.getCompound(i);
-         int id = nbt.getInt("Quest");
-         if (!activeQuests.containsKey(id)) { finishedQuests.put(id, nbt.getLong("Date")); }
+         CompoundTag nbt = list.getCompoundOrEmpty(i);
+         int id = nbt.getIntOr("Quest", 0);
+         if (!activeQuests.containsKey(id)) { finishedQuests.put(id, nbt.getLongOr("Date", 0L)); }
       }
    }
 
@@ -124,7 +126,7 @@ public class PlayerQuestData implements IPlayerData {
          }
          else {
             if (player != null) {
-               MinecraftServer server = player.getServer();
+               MinecraftServer server = noppes.npcs.util.Compat.getServer(player);
                if (server == null) { server = CustomNpcs.Server; }
                if (server != null) { finishedQuests.put(quest.id, server.overworld().getGameTime()); }
                else { finishedQuests.put(quest.id, player.level().getGameTime()); }

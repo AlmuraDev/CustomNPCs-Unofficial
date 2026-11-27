@@ -2,8 +2,7 @@ package noppes.npcs.packets.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.player.GuiNpcAuction;
 import noppes.npcs.controllers.AuctionController;
@@ -35,13 +34,12 @@ public class PacketAuctionLotRemoved extends PacketBasic {
         return channelId;
     }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         AuctionHouse auction = AuctionController.getInstance().getAuction(auctionId);
         if (auction != null) {
             auction.removeLot(lotId);
-            if (Minecraft.getInstance().screen instanceof GuiNpcAuction gui) { gui.updateLot(lotId); }
+            if (Minecraft.getInstance().gui.screen() instanceof GuiNpcAuction gui) { gui.updateLot(lotId); }
         }
         CustomNpcs.debugData.end("Packets");
     }

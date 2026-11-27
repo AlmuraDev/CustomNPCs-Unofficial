@@ -1,14 +1,15 @@
 package noppes.npcs.api.wrapper;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.api.CustomNPCsException;
 import noppes.npcs.api.ITimers;
@@ -40,14 +41,14 @@ public class BlockScriptedDoorWrapper extends BlockWrapper implements IBlockScri
    public void setBlockModel(String name) {
       Block b = null;
       if (name != null) {
-         b = ForgeRegistries.BLOCKS.getValue(ResourceLocation.tryParse(name));
+         b = BuiltInRegistries.BLOCK.getValue(Identifier.tryParse(name));
       }
       tile.setItemModel(b);
    }
 
    @Override
    public String getBlockModel() {
-      ResourceLocation registerName = ForgeRegistries.BLOCKS.getKey(tile.blockModel);
+      Identifier registerName = BuiltInRegistries.BLOCK.getKey(tile.blockModel);
       return registerName != null ? registerName.toString() : "minecraft:air";
    }
 
@@ -85,7 +86,7 @@ public class BlockScriptedDoorWrapper extends BlockWrapper implements IBlockScri
       if (tile.getLevel() == null || tile.getLevel().getServer() == null) {
          throw new CustomNPCsException("There is no world or server to execute the command!");
       }
-      if (!tile.getLevel().getServer().isCommandBlockEnabled()) {
+      if (!(tile.getLevel() instanceof ServerLevel sl) || !sl.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.COMMAND_BLOCKS_WORK)) {
          throw new CustomNPCsException("Command blocks need to be enabled to executeCommands");
       }
       FakePlayer player = EntityNPCInterface.CommandPlayer;

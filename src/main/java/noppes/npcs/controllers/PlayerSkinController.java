@@ -58,7 +58,7 @@ public class PlayerSkinController {
         CustomNpcs.debugData.start("Mod");
         try {
             File saveDir = CustomNpcs.getLevelSaveDirectory();
-            CompoundTag compound = NbtIo.readCompressed(new File(saveDir, filename + ".dat"));
+            CompoundTag compound = noppes.npcs.util.Compat.readCompressed(new File(saveDir, filename + ".dat"));
             loadPlayerSkins(compound);
         } catch (Exception e) { save(); }
         CustomNpcs.debugData.end("Mod");
@@ -67,24 +67,24 @@ public class PlayerSkinController {
     public void loadPlayerSkins(CompoundTag compound) {
         playerNames.clear();
         data.clear();
-        ListTag list = compound.getList("Data", 10);
-        for (int i = 0; i < list.size(); ++i) { loadPlayerSkin(list.getCompound(i)); }
+        ListTag list = compound.getListOrEmpty("Data");
+        for (int i = 0; i < list.size(); ++i) { loadPlayerSkin(list.getCompoundOrEmpty(i)); }
     }
 
     public UUID loadPlayerSkin(CompoundTag nbtSkin) {
         if (nbtSkin == null) { return null; }
-        UUID uuid = nbtSkin.getUUID("UUID");
-        ListTag list = nbtSkin.getList("Textures", 10);
+        UUID uuid = noppes.npcs.util.Compat.getUUID(nbtSkin, "UUID");
+        ListTag list = nbtSkin.getListOrEmpty("Textures");
         if (list.isEmpty()) {
             playerNames.remove(uuid);
             data.remove(uuid);
             return null;
         }
-        playerNames.put(uuid, nbtSkin.getString("Player"));
+        playerNames.put(uuid, nbtSkin.getStringOr("Player", ""));
         Map<Type, SkinData> skins = new EnumMap<>(Type.class);
-        for (int i = 0; i < nbtSkin.getList("Textures", 10).size(); i++) {
+        for (int i = 0; i < nbtSkin.getListOrEmpty("Textures").size(); i++) {
             SkinData sd = new SkinData();
-            sd.load(nbtSkin.getList("Textures", 10).getCompound(i));
+            sd.load(nbtSkin.getListOrEmpty("Textures").getCompoundOrEmpty(i));
             if (sd.isValid()) { skins.put(sd.type(), sd); }
         }
         data.put(uuid, skins);
@@ -110,8 +110,8 @@ public class PlayerSkinController {
             }
         }
         else { Packets.send(player, new PacketSkin(0, new CompoundTag())); }
-        if (player.getServer() != null) {
-            for (ServerPlayer pl : player.getServer().getPlayerList().getPlayers()) {
+        if (noppes.npcs.util.Compat.getServer(player) != null) {
+            for (ServerPlayer pl : noppes.npcs.util.Compat.getServer(player).getPlayerList().getPlayers()) {
                 if (pl.equals(player) || !data.containsKey(pl.getUUID())) { continue; }
                 Packets.send(player, new PacketSkin(1, getNBT(pl.getUUID())));
             }
@@ -131,7 +131,7 @@ public class PlayerSkinController {
 
     public CompoundTag getNBT(UUID uuid) {
         CompoundTag nbtPlayer = new CompoundTag();
-        nbtPlayer.putUUID("UUID", uuid);
+        noppes.npcs.util.Compat.putUUID(nbtPlayer, "UUID", uuid);
         ListTag textures = new ListTag();
         for (Type type : data.get(uuid).keySet()) {
             SkinData sd = data.get(uuid).get(type);
@@ -170,7 +170,7 @@ public class PlayerSkinController {
             File file = new File(saveDir, filename + ".dat_new");
             File file1 = new File(saveDir, filename + ".dat_old");
             File file2 = new File(saveDir, filename + ".dat");
-            NbtIo.writeCompressed(getNBT(), new FileOutputStream(file));
+            noppes.npcs.util.Compat.writeCompressed(getNBT(), new FileOutputStream(file));
             if (file1.exists() && !file1.delete()) { LogWriter.debug("Error delete \"" + file1.getName() + "\" file"); }
             if (!file2.renameTo(file1) || (file2.exists() && !file2.delete())) { LogWriter.debug("Error delete or rename \"" + file2.getName() + "\" file"); }
             if (!file.renameTo(file2) || (file.exists() && !file.delete())) { LogWriter.debug("Error delete or rename \"" + file.getName() + "\" file"); }

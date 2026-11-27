@@ -5,7 +5,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomEntities;
 import noppes.npcs.CustomNpcs;
 import org.jetbrains.annotations.NotNull;
@@ -18,22 +18,22 @@ public class EntityNpcSlime extends EntityNPCInterface {
       this.scaleY = 2.0F;
       this.scaleZ = 2.0F;
       this.display.setSkinTexture(CustomNpcs.MODID + ":textures/entity/slime/slime.png");
-      this.baseSize = new EntityDimensions(0.8F, 0.8F, false);
+      this.baseSize = EntityDimensions.scalable(0.8F, 0.8F);
    }
 
-   public @NotNull EntityDimensions getDimensions(@NotNull Pose pos) {
-      return new EntityDimensions(0.8F, 0.8F, false);
+   protected @NotNull EntityDimensions getDefaultDimensions(@NotNull Pose pos) {
+      return EntityDimensions.scalable(0.8F, 0.8F);
    }
 
    public void tick() {
       this.discard();
       this.setNoAi(true);
-      if (!this.level().isClientSide) {
+      if (!this.level().isClientSide()) {
          CompoundTag compound = new CompoundTag();
-         this.addAdditionalSaveData(compound);
+         this.writeEntityToNBT(compound);
          EntityCustomNpc npc = new EntityCustomNpc(CustomEntities.entityCustomNpc, this.level());
-         npc.readAdditionalSaveData(compound);
-         npc.modelData.setEntity(ForgeRegistries.ENTITY_TYPES.getKey(CustomEntities.entityNpcSlime));
+         npc.readEntityFromNBT(compound);
+         npc.modelData.setEntity(BuiltInRegistries.ENTITY_TYPE.getKey(CustomEntities.entityNpcSlime));
          this.level().addFreshEntity(npc);
       }
       super.tick();

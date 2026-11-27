@@ -10,8 +10,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import org.jetbrains.annotations.NotNull;
 
 public class EntityChairMount extends Entity {
@@ -20,17 +19,18 @@ public class EntityChairMount extends Entity {
       super(type, world);
    }
 
-   public double getPassengersRidingOffset() {
-      return 0.5D;
+   @Override
+   public @NotNull Vec3 getPassengerRidingPosition(@NotNull Entity passenger) {
+      return position().add(0.0D, 0.5D, 0.0D);
    }
 
-   protected void defineSynchedData() {
+   protected void defineSynchedData(@javax.annotation.Nonnull net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
    }
 
    public void baseTick() {
       super.baseTick();
       this.level();
-      if (!this.level().isClientSide && this.getPassengers().isEmpty()) {
+      if (!this.level().isClientSide() && this.getPassengers().isEmpty()) {
          this.discard();
       }
    }
@@ -39,8 +39,9 @@ public class EntityChairMount extends Entity {
       return true;
    }
 
-   public @NotNull Packet<ClientGamePacketListener> getAddEntityPacket() {
-      return new ClientboundAddEntityPacket(this);
+   @Override
+   public boolean hurtServer(@NotNull net.minecraft.server.level.ServerLevel level, @NotNull DamageSource source, float damage) {
+      return false;
    }
 
    public boolean isInvisible() {
@@ -50,20 +51,13 @@ public class EntityChairMount extends Entity {
    public void move(@NotNull MoverType type, @NotNull Vec3 vec) {
    }
 
-   public void load(@NotNull CompoundTag tagCompound) {
+   protected void readAdditionalSaveData(@NotNull net.minecraft.world.level.storage.ValueInput input) {
    }
 
-   protected void readAdditionalSaveData(@NotNull CompoundTag compound) {
+   protected void addAdditionalSaveData(@NotNull net.minecraft.world.level.storage.ValueOutput output) {
    }
 
-   protected void addAdditionalSaveData(@NotNull CompoundTag compound) {
-   }
-
-   public @NotNull CompoundTag saveWithoutId(@NotNull CompoundTag compound) {
-      return compound;
-   }
-
-   public boolean canBeCollidedWith() {
+   public boolean canBeCollidedWith(Entity other) {
       return false;
    }
 
@@ -71,14 +65,9 @@ public class EntityChairMount extends Entity {
       return false;
    }
 
-   public boolean causeFallDamage(float distance, float damageMultiplier, @NotNull DamageSource source) {
+   public boolean causeFallDamage(double distance, float damageMultiplier, @NotNull DamageSource source) {
       return false;
    }
 
-   @OnlyIn(Dist.CLIENT)
-   public void lerpTo(double x, double y, double z, float yaw, float pitch, int type, boolean bo) {
-      this.setPos(x, y, z);
-      this.setRot(yaw, pitch);
-   }
 
 }

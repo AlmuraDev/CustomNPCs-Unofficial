@@ -1,7 +1,7 @@
 package noppes.npcs.shared.client.gui.components;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
@@ -87,7 +87,7 @@ public class GuiLineNop extends AbstractWidget implements IComponentGui {
     public GuiLineNop setIsFocused(boolean isFocused) { return this; }
 
     @Override
-    public GuiLineNop setSize(int widthIn, int heightIn) {
+    public GuiLineNop setSizes(int widthIn, int heightIn) {
         width = isVertical ? (int) thickness : widthIn;
         height = isVertical ? heightIn : (int) thickness;
         return this;
@@ -103,20 +103,19 @@ public class GuiLineNop extends AbstractWidget implements IComponentGui {
     public GuiComponentType getElementType() { return GuiComponentType.EXTRA; }
 
     @Override
-    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (visible) {
-            super.render(graphics, mouseX, mouseY, partialTicks);
+            renderWidget(graphics, mouseX, mouseY, partialTicks);
             if (isHovered && !hoverText.isEmpty()) { listener.setHoverText(hoverText); }
         }
     }
 
-    @Override
-    protected void renderWidget(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+        protected void renderWidget(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         isHovered = false;
         if (visible) {
             isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + (isVertical ? (int) thickness : width)
                     && mouseY < getY() + (isVertical ? height : (int) thickness);
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             matrixStack.pushPose();
             matrixStack.translate(getX(), getY(), 0.0f);
             matrixStack.scale(scale, scale, scale);

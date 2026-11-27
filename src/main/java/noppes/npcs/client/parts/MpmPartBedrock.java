@@ -39,7 +39,7 @@ public class MpmPartBedrock extends MpmPartAbstractClient {
          mStack.translate(-this.rotatePoint.x * f, -this.rotatePoint.y * f, -this.rotatePoint.z * f);
          mStack.scale(this.scale.x, this.scale.y, this.scale.z);
          for (ModelPart modelpart : children.values()) {
-            modelpart.render(mStack, c, lightMapUV, OverlayTexture.NO_OVERLAY, data.color.x, data.color.y, data.color.z, 1.0F);
+            modelpart.render(mStack, c, lightMapUV, OverlayTexture.NO_OVERLAY, net.minecraft.util.ARGB.colorFromFloat(1.0F, data.color.x, data.color.y, data.color.z));
          }
       }
 
@@ -69,7 +69,7 @@ public class MpmPartBedrock extends MpmPartAbstractClient {
             NopVector3f rotation = MpmPartReader.jsonVector3f(bone.get("rotation")).mul(0.017453292F);
             PartPose pose = PartPose.offsetAndRotation(pivot.x - pPivot.x, pPivot.y - pivot.y, pivot.z - pPivot.z, rotation.x, rotation.y, rotation.z);
             PartDefinition partDef = parent.addOrReplaceChild(name, CubeListBuilder.create(), pose);
-            defaultPose.put(name, new ModelPartWrapper((ModelPart)null, new NopVector3f(pose.x, pose.y, pose.z), rotation));
+            defaultPose.put(name, new ModelPartWrapper((ModelPart)null, new NopVector3f(pose.x(), pose.y(), pose.z()), rotation));
             if (bone.has("cubes")) {
                JsonArray cubes = bone.get("cubes").getAsJsonArray();
 

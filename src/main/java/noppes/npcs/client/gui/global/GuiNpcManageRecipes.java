@@ -7,18 +7,18 @@ import java.util.stream.Collectors;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilPlayer;
 import noppes.npcs.NoppesUtilServer;
@@ -105,7 +105,7 @@ public class GuiNpcManageRecipes
                }
             }
          }
-         if (!found) { recipe.id = new ResourceLocation(CustomNpcs.MODID, ""); }
+         if (!found) { recipe.id = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, ""); }
       }
       if (recipe.id.getPath().isEmpty() && !data.get(recipe.isGlobal).isEmpty()) {
          if (recipe.group.getString().isEmpty() ||
@@ -142,12 +142,12 @@ public class GuiNpcManageRecipes
          if (!data.get(recipe.isGlobal).get(group).isEmpty()) {
             domen = data.get(recipe.isGlobal).get(group).get(0).id.getNamespace();
             ItemStack stack = data.get(recipe.isGlobal).get(group).get(0).product;
-            @Nullable ResourceLocation registryName = ForgeRegistries.ITEMS.getKey(stack.getItem());
+            @Nullable Identifier registryName = BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (registryName != null) {
                itemName = Component.literal(registryName.toString());
                count = Component.literal("Count: ").withStyle(ChatFormatting.GRAY)
                        .append(Component.literal("" + stack.getCount()).withStyle(ChatFormatting.GOLD));
-               if (stack.hasTag()) {
+               if (noppes.npcs.util.Compat.hasTag(stack)) {
                   itemName.append(Component.literal("; (").withStyle(ChatFormatting.GRAY))
                           .append(Component.literal("has NBT").withStyle(ChatFormatting.LIGHT_PURPLE))
                           .append(Component.literal(")").withStyle(ChatFormatting.GRAY));
@@ -218,7 +218,7 @@ public class GuiNpcManageRecipes
       int y = guiTop + 191;
       // Global type
       addButton(0, guiLeft + 6, y, true, recipe.isGlobal ? 0 : 1, "menu.global", "block.customnpcs.npccarpentybench")
-              .setSize(163, 20)
+              .setSizes(163, 20)
               .setHoverTexts("recipe.hover.type")
               .layerColor = recipe.isGlobal ?
               new Color(0x4000FF00).getRGB() :
@@ -231,19 +231,19 @@ public class GuiNpcManageRecipes
       }
       // Groups
       addButton(1, guiLeft + 172, y, "gui.add")
-              .setSize(59, 20)
+              .setSizes(59, 20)
               .setHoverTexts("recipe.hover.add.group");
       addButton(2, guiLeft + 234, y, "gui.remove")
-              .setSize(59, 20)
+              .setSizes(59, 20)
               .setIsEnabled(groups.hasSelected() && isModRecipe)
               .setHoverTexts("recipe.hover.del.group");
       // Recipes
       addButton(3, guiLeft + 294, y, "gui.copy")
-              .setSize(59, 20)
+              .setSizes(59, 20)
               .setIsEnabled(!isModRecipe || recipes.getList().size() < 16)
               .setHoverTexts("recipe.hover.add.recipe");
       addButton(4, guiLeft + 356, y, "gui.remove")
-              .setSize(59, 20)
+              .setSizes(59, 20)
               .setIsEnabled(recipes.hasSelected() && isModRecipe)
               .setHoverTexts("recipe.hover.del.recipe");
       // Recipe settings
@@ -251,29 +251,29 @@ public class GuiNpcManageRecipes
          y = guiTop + 4;
          addLabel(2, guiLeft + 6, y + 5, "availability.options");
          addButton(8, x, y, "selectServer.edit")
-                 .setSize(50, 20)
+                 .setSizes(50, 20)
                  .setIsEnabled(isValid)
                  .setHoverTexts("availability.hover")
                  .layerColor = recipe.availability.hasOptions() ? green : 0;
          addButton(9, x, y += 21, false, recipe.isShaped ? 1 : 0, "gui.shaped.0", "gui.shaped.1")
-                 .setSize(50, 20)
+                 .setSizes(50, 20)
                  .setIsEnabled(isValid)
                  .setHoverTexts("recipe.hover.shared")
                  .layerColor = isValid ? recipe.isShaped ? green :
                  new Color(0xFF7070FF).getRGB() :
                  new Color(0x0).getRGB();
          addButton(7, x, y += 21, false, recipe.isKnown ? 1 : 0, "gui.known.0", "gui.known.1")
-                 .setSize(50, 20)
+                 .setSizes(50, 20)
                  .setIsEnabled(isValid)
                  .setHoverTexts("recipe.hover.known")
                  .layerColor = isValid ? recipe.isKnown ? green : red : 0;
          addButton(5, x, y += 21, false, recipe.ignoreDamage ? 0 : 1, "gui.ignoreDamage.0", "gui.ignoreDamage.1")
-                 .setSize(50, 20)
+                 .setSizes(50, 20)
                  .setHoverTexts("recipe.hover.damage")
                  .layerColor = isValid ? recipe.ignoreDamage ? green : red : 0;
 
          addButton(6, x, y + 21, false, recipe.ignoreNBT ? 0 : 1, "gui.ignoreNBT.0", "gui.ignoreNBT.1")
-                 .setSize(50, 20)
+                 .setSizes(50, 20)
                  .setHoverTexts("recipe.hover.nbt")
                  .layerColor = isValid ? recipe.ignoreNBT ? green : red : 0;
       }
@@ -286,11 +286,11 @@ public class GuiNpcManageRecipes
       }
       hover.append(Component.translatable("recipe.hover.ingredient.3"));
       if (!recipe.product.isEmpty()) {
-         for (Component line : recipe.product.getTooltipLines(player,
+         for (Component line : recipe.product.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player,
                  minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL)) { hover.append("<br>").append(line); }
       }
       addButton(10, guiLeft + 7 + craftOffset + (recipe.isGlobal ? 61 : 76), guiTop + 14 + craftOffset + (int) ((recipe.isGlobal ? 1.0 : 1.5) * 19.0), "")
-              .setSize(30, 30)
+              .setSizes(30, 30)
               .setTexture(GuiBasic.ANIMATION_BUTTONS)
               .setDefBack(false)
               .setIsAnim(true)
@@ -308,7 +308,7 @@ public class GuiNpcManageRecipes
          for (int w = 0; w < s; ++w) {
             int slotId = w + h * s;
             addButton(11 + slotId, guiLeft + craftOffset + w * 19 + 7, guiTop + craftOffset + h * 19 + 20, "")
-                    .setSize(18, 18)
+                    .setSizes(18, 18)
                     .setTexture(GuiBasic.ANIMATION_BUTTONS)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -322,7 +322,7 @@ public class GuiNpcManageRecipes
       }
       // Clear
       addButton(28, guiLeft + 92, guiTop + 77, "")
-              .setSize(18, 18)
+              .setSizes(18, 18)
               .setTexture(GuiBasic.ANIMATION_BUTTONS)
               .setDefBack(false)
               .setIsAnim(true)
@@ -397,7 +397,7 @@ public class GuiNpcManageRecipes
          case 2: {
             ItemStack stack = button.getRenderStack().copy();
             if (heldStack.isEmpty()) {
-               if (Screen.hasControlDown()) { stack.setCount(stack.getMaxStackSize()); }
+               if (net.minecraft.client.Minecraft.getInstance().hasControlDown()) { stack.setCount(stack.getMaxStackSize()); }
                Packets.sendServer(new SPacketDetectHeldItem(stack));
                return true;
             } // copy
@@ -407,7 +407,7 @@ public class GuiNpcManageRecipes
             if (id >= 10 && id < 27) {
                if (!isModRecipe) { return false; }
                if (id == 10) {
-                  if (Screen.hasAltDown()) { recipe.product.setCount(1); }
+                  if (net.minecraft.client.Minecraft.getInstance().hasAltDown()) { recipe.product.setCount(1); }
                   else {
                      if (heldStack.isEmpty()) { recipe.product.setCount(Math.max(1, recipe.product.getCount() - 1)); } // -1
                      else if (NoppesUtilPlayer.compareItems(recipe.product, heldStack, false, false)) { // +N
@@ -422,7 +422,7 @@ public class GuiNpcManageRecipes
                   button.layerColor = !recipe.id.getPath().isEmpty() && recipe.id.getNamespace().equals(CustomNpcs.MODID) && !recipe.group.getString().isEmpty() && !recipe.product.isEmpty() ? 0 : red;
                } // product
                else {
-                  if (Screen.hasShiftDown()) {
+                  if (net.minecraft.client.Minecraft.getInstance().hasShiftDown()) {
                      if (button.renderStacks != null && button.renderStacks.length > 0) {
                         setSubGui(new SubGuiEditIngredients(id, button.renderStacks));
                      }
@@ -430,7 +430,7 @@ public class GuiNpcManageRecipes
                   } // show list of ingredients
                   int pos = id - 11;
                   ItemStack[] array = recipe.ingredients.get(pos);
-                  if (Screen.hasControlDown()) {
+                  if (net.minecraft.client.Minecraft.getInstance().hasControlDown()) {
                      if (heldStack.isEmpty() || array.length >= 16) { return false; }
                      if (array.length == 0) {
                         array = new ItemStack[] { heldStack.copy() };
@@ -454,7 +454,7 @@ public class GuiNpcManageRecipes
                         }
                      }
                   } // try to add new
-                  else if (Screen.hasAltDown()) {
+                  else if (net.minecraft.client.Minecraft.getInstance().hasAltDown()) {
                      if (button.getRenderStackId() < array.length) {
                         array[button.getRenderStackId()].setCount(1);
                         button.setStacks(array);
@@ -624,7 +624,7 @@ public class GuiNpcManageRecipes
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (wait) {
          drawWait(graphics);
          return;
@@ -643,7 +643,7 @@ public class GuiNpcManageRecipes
                      hover.append(Component.translatable("recipe.hover.ingredient.2"));
                   }
                   hover.append(Component.translatable("recipe.hover.ingredient.3"));
-                  for (Component line : button.getRenderStack().getTooltipLines(player,
+                  for (Component line : button.getRenderStack().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player,
                           minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL)) { hover.append("<br>").append(line); }
                   button.setHoverTexts(hover);
                }
@@ -739,7 +739,7 @@ public class GuiNpcManageRecipes
                String name = NoppesUtilServer.validPath(gui.text[0]);
                RecipeController rData = RecipeController.getInstance();
                while (rData.containsName(name)) { name += "_"; }
-               recipe.id = new ResourceLocation(recipe.id.getNamespace(), name);
+               recipe.id = Identifier.fromNamespaceAndPath(recipe.id.getNamespace(), name);
                Packets.sendServer(new SPacketRecipeSave(recipe.getNbt()));
                wait = true;
                break;
@@ -756,7 +756,7 @@ public class GuiNpcManageRecipes
                RecipeController rData = RecipeController.getInstance();
                while (rData.containsName(name)) { name += "_"; }
                Packets.sendServer(new SPacketRecipeRename(recipe.id.getPath(), name));
-               recipe.id = new ResourceLocation(recipe.id.getNamespace(), name);
+               recipe.id = Identifier.fromNamespaceAndPath(recipe.id.getNamespace(), name);
                wait = true;
                break;
             } // Rename Recipe
@@ -765,7 +765,7 @@ public class GuiNpcManageRecipes
                RecipeController rData = RecipeController.getInstance();
                while (rData.containsName(name)) { name += "_"; }
                recipe.group = Component.literal(NoppesUtilServer.validNamespace(gui.text[0]));
-               recipe.id = new ResourceLocation(CustomNpcs.MODID, name);
+               recipe.id = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, name);
                Packets.sendServer(new SPacketRecipeSave(recipe.getNbt()));
                wait = true;
                break;
@@ -777,11 +777,14 @@ public class GuiNpcManageRecipes
    public void resetData() {
       wait = false;
       data.clear();
-      CustomNpcs.proxy.getRecipeManager().getRecipes().forEach(r -> {
+      // 26.3 clients get no recipes: vanilla recipes are only listed when the server runs in this client
+      net.minecraft.world.item.crafting.RecipeManager manager = CustomNpcs.proxy.getRecipeManager();
+      if (manager != null) manager.getRecipes().forEach(holder -> {
+         net.minecraft.world.item.crafting.Recipe<?> r = holder.value();
          if (r instanceof INpcRecipe || (recipe.isGlobal && !onlyCustomNpc &&
-                 (r instanceof ShapedRecipe sRecipe && sRecipe.getRecipeWidth() < 4 && sRecipe.getRecipeHeight() < 4) ||
-                 (r instanceof ShapelessRecipe lRecipe && lRecipe.getIngredients().size() < 10))) {
-            WrapperRecipe wrapper = WrapperRecipe.of(player, (CraftingRecipe) r);
+                 (r instanceof ShapedRecipe sRecipe && sRecipe.getWidth() < 4 && sRecipe.getHeight() < 4) ||
+                 (r instanceof ShapelessRecipe lRecipe && lRecipe.placementInfo().ingredients().size() < 10))) {
+            WrapperRecipe wrapper = WrapperRecipe.of(player, holder.id().identifier(), (CraftingRecipe) r);
             if (!data.containsKey(wrapper.isGlobal)) { data.put(wrapper.isGlobal, new LinkedHashMap<>()); }
             if (!data.get(wrapper.isGlobal).containsKey(wrapper.group)) { data.get(wrapper.isGlobal).put(wrapper.group, new ArrayList<>()); }
             data.get(wrapper.isGlobal).get(wrapper.group).add(wrapper);
@@ -790,7 +793,7 @@ public class GuiNpcManageRecipes
       RecipeController rData = RecipeController.getInstance();
       for (String group : rData.getGroups(recipe.isGlobal)) {
          for (INpcRecipe r : recipe.isGlobal ? rData.getGlobalRecipes(group) : rData.getAnvilRecipes(group)) {
-            WrapperRecipe wrapper = WrapperRecipe.of(player, (CraftingRecipe) r);
+            WrapperRecipe wrapper = WrapperRecipe.of(player, ((noppes.npcs.controllers.data.RecipeCarpentry) r).getId(), (CraftingRecipe) r);
             if (!data.containsKey(wrapper.isGlobal)) { data.put(wrapper.isGlobal, new LinkedHashMap<>()); }
             if (!data.get(wrapper.isGlobal).containsKey(wrapper.group)) { data.get(wrapper.isGlobal).put(wrapper.group, new ArrayList<>()); }
             boolean notFound = true;

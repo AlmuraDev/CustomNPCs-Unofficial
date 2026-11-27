@@ -6,14 +6,14 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomEntities;
 import noppes.npcs.CustomNpcs;
 import org.jetbrains.annotations.NotNull;
 
 public class EntityNpcDragon extends EntityNPCInterface {
 
-   private final EntityDimensions size = new EntityDimensions(1.8F, 1.4F, false);
+   private final EntityDimensions size = EntityDimensions.scalable(1.8F, 1.4F);
    public double[][] field_40162_d = new double[64][3];
    public int field_40164_e = -1;
    public float prevAnimTime = 0.0F;
@@ -54,12 +54,12 @@ public class EntityNpcDragon extends EntityNPCInterface {
    public void tick() {
       discard();
       setNoAi(true);
-      if (!level().isClientSide) {
+      if (!level().isClientSide()) {
          CompoundTag compound = new CompoundTag();
-         addAdditionalSaveData(compound);
+         writeEntityToNBT(compound);
          EntityCustomNpc npc = new EntityCustomNpc(CustomEntities.entityCustomNpc, level());
-         npc.readAdditionalSaveData(compound);
-         npc.modelData.setEntity(ForgeRegistries.ENTITY_TYPES.getKey(CustomEntities.entityNpcDragon));
+         npc.readEntityFromNBT(compound);
+         npc.modelData.setEntity(BuiltInRegistries.ENTITY_TYPE.getKey(CustomEntities.entityNpcDragon));
          level().addFreshEntity(npc);
       }
       prevAnimTime = animTime;
@@ -73,7 +73,7 @@ public class EntityNpcDragon extends EntityNPCInterface {
    public void aiStep() {
       prevAnimTime = animTime;
       float f;
-      if (level().isClientSide && getHealth() <= 0.0F) {
+      if (level().isClientSide() && getHealth() <= 0.0F) {
          if (!exploded) {
             exploded = true;
             f = (random.nextFloat() - 0.5F) * 8.0F;
@@ -91,7 +91,7 @@ public class EntityNpcDragon extends EntityNPCInterface {
       super.aiStep();
    }
 
-   public @NotNull EntityDimensions getDimensions(@NotNull Pose pos) {
+   protected @NotNull EntityDimensions getDefaultDimensions(@NotNull Pose pos) {
       return size;
    }
 

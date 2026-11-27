@@ -2,7 +2,7 @@ package noppes.npcs.api.wrapper;
 
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.trading.MerchantOffers;
 import noppes.npcs.api.entity.IVillager;
 
@@ -13,10 +13,10 @@ public class VillagerWrapper<T extends Villager> extends EntityLivingWrapper<T> 
    }
 
    @Override
-   public String getProfession() { return entity.getVillagerData().getProfession().toString(); }
+   public String getProfession() { return entity.getVillagerData().profession().unwrapKey().map(k -> k.identifier().getPath()).orElse("none"); }
 
    @Override
-   public String villagerType() { return entity.getVillagerData().getType().toString(); }
+   public String villagerType() { return entity.getVillagerData().type().unwrapKey().map(k -> k.identifier().getPath()).orElse("plains"); }
 
    @Override
    public int getType() {

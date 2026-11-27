@@ -1,5 +1,7 @@
 package noppes.npcs.client;
 
+import noppes.npcs.NBTTags;
+
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
@@ -61,7 +63,7 @@ public class NoppesUtil {
       CustomNpcs.proxy.openGui(player, guiscreen);
    }
 
-   public static void openFolder(File dir) { net.minecraft.Util.getPlatform().openFile(dir); }
+   public static void openFolder(File dir) { com.mojang.blaze3d.Blaze3D.openPath(dir.toPath()); }
 
    public static void clickSound() { Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F)); }
 
@@ -157,7 +159,7 @@ public class NoppesUtil {
          n = "Example Custom " + t.toUpperCase().charAt(0) + t.substring(1);
       }
       if (customitem instanceof CustomArmor armor) {
-         String t = armor.getEquipmentSlot().getName();
+         String t = armor.getType().getSlot().getName();
          n += " (" + t.toUpperCase().charAt(0) + t.substring(1) + ")";
       }
       while (n.indexOf('_') != -1) { n = n.replace('_', ' '); }
@@ -201,7 +203,7 @@ public class NoppesUtil {
                   String slot = "helmet";
                   if (customitem instanceof CustomArmor armor) { slot = armor.getType().getName().toLowerCase(); }
                   // Models
-                  if (nbtData.contains("OBJData", 10)) {
+                  if (NBTTags.has(nbtData, "OBJData", 10)) {
                      File armorObjFile = new File(armorDir, name + ".png");
                      if (!armorObjFile.exists()) {
                         textures.put(armorObjFile, getBufferImageOffset(getBufferedImage("am_i.png", 256, 256), offsetColor));
@@ -261,8 +263,8 @@ public class NoppesUtil {
                      textures.put(texture, getBufferImageOffset(getBufferedImage("fr_0.png", 16, 16), offsetColor));
                      textures.put(castFile, getBufferImageOffset(getBufferedImage("fr_1.png", 16, 16), offsetColor));
                   }
-                  if (isExample || nbtData.contains("FishingHookTexture", 8)) {
-                     File hookTextureFile = new File(textEntityDir, nbtData.getString("FishingHookTexture") + ".png");
+                  if (isExample || NBTTags.has(nbtData, "FishingHookTexture", 8)) {
+                     File hookTextureFile = new File(textEntityDir, nbtData.getStringOr("FishingHookTexture", "") + ".png");
                      if (!hookTextureFile.exists()) {
                         textures.put(hookTextureFile, getBufferImageOffset(getBufferedImage("frt.png", 16, 16), offsetColor));
                      }
@@ -305,6 +307,7 @@ public class NoppesUtil {
          CustomNpcsLangPack.added("item." + CustomNpcs.MODID + "." + fileName + "_bucket", n);
          CustomNpcsLangPack.added("item." + CustomNpcs.MODID + "." + fileName + "_bottle", n);
          CustomNpcsLangPack.added("fluid." + fileName, n);
+         CustomNpcsLangPack.added("block." + CustomNpcs.MODID + "." + fileName + "_cauldron", n + " Cauldron");
       }
       if (customblock instanceof CustomBlockSlab) {
          if (isExample) {
@@ -455,8 +458,8 @@ public class NoppesUtil {
                         }
                      }
                      else if (block.INT != null) {
-                        CompoundTag data = block.getCustomNbt().getMCNBT().getCompound("Property");
-                        for (int i = data.getInt("Min"); i <= data.getInt("Max"); i++) {
+                        CompoundTag data = block.getCustomNbt().getMCNBT().getCompoundOrEmpty("Property");
+                        for (int i = data.getIntOr("Min", 0); i <= data.getIntOr("Max", 0); i++) {
                            File textureFile = new File(textBlocksDir, name + "_" + i + ".png");
                            if (!textureFile.exists()) { textures.put(textureFile, getBufferImageOffset(bb, 0.15f + 0.85f * rnd.nextFloat())); }
                         }
@@ -511,8 +514,8 @@ public class NoppesUtil {
       File modelDir = new File(CustomNpcs.Dir, "assets/" + CustomNpcs.MODID + "/models/particle");
       File texturesDir = new File(CustomNpcs.Dir, "assets/" + CustomNpcs.MODID + "/textures/particle");
       if ((texturesDir.exists() || texturesDir.mkdirs()) && (modelDir.exists() || modelDir.mkdirs())) {
-         if (customparticle.nbtData.contains("OBJModel", 8)) {
-            name = customparticle.nbtData.getString("OBJModel");
+         if (NBTTags.has(customparticle.nbtData, "OBJModel", 8)) {
+            name = customparticle.nbtData.getStringOr("OBJModel", "");
             File modelFile = new File(modelDir, name + ".obj");
             File mtlFile = new File(modelDir, name + ".mtl");
             if (!modelFile.exists() || !mtlFile.exists()) {

@@ -5,8 +5,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.common.PacketBasic;
 
@@ -45,20 +44,24 @@ public class PacketParticle extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
-   protected void handle() {
-      CustomNpcs.debugData.start("Packets");
-      Level level = Minecraft.getInstance().level;
-      if (level != null) {
-         RandomSource rand = level.random;
-         if (name.equals("heal")) {
-            for(int k = 0; k < 6; ++k) {
-               level.addParticle(ParticleTypes.INSTANT_EFFECT, posX + (rand.nextDouble() - 0.5D) * (double)width, posY + rand.nextDouble() * (double)height, posZ + (rand.nextDouble() - 0.5D) * (double)width, 0.0D, 0.0D, 0.0D);
-               level.addParticle(ParticleTypes.EFFECT, posX + (rand.nextDouble() - 0.5D) * (double)width, posY + rand.nextDouble() * (double)height, posZ + (rand.nextDouble() - 0.5D) * (double)width, 0.0D, 0.0D, 0.0D);
-            }
-         }
-      }
-      CustomNpcs.debugData.end("Packets");
+   protected void handle() { new Client().run(); }
+
+   /** Client-only handling, in its own class so a dedicated server never loads or verifies it (1.20 stripped it with @OnlyIn). */
+   private final class Client {
+       void run() {
+          CustomNpcs.debugData.start("Packets");
+          Level level = Minecraft.getInstance().level;
+          if (level != null) {
+             RandomSource rand = level.getRandom();
+             if (name.equals("heal")) {
+                for(int k = 0; k < 6; ++k) {
+                   level.addParticle(net.minecraft.core.particles.SpellParticleOption.create(ParticleTypes.INSTANT_EFFECT, -1, 1.0F), posX + (rand.nextDouble() - 0.5D) * (double)width, posY + rand.nextDouble() * (double)height, posZ + (rand.nextDouble() - 0.5D) * (double)width, 0.0D, 0.0D, 0.0D);
+                   level.addParticle(net.minecraft.core.particles.SpellParticleOption.create(ParticleTypes.EFFECT, -1, 1.0F), posX + (rand.nextDouble() - 0.5D) * (double)width, posY + rand.nextDouble() * (double)height, posZ + (rand.nextDouble() - 0.5D) * (double)width, 0.0D, 0.0D, 0.0D);
+                }
+             }
+          }
+          CustomNpcs.debugData.end("Packets");
+       }
    }
 
 }

@@ -50,8 +50,8 @@ public class ContainerNPCInv extends AbstractContainerMenu {
       if (slot.hasItem()) {
          ItemStack inSlot = slot.getItem();
          if (index >= 16) { // player inventory
-            if (inSlot.getItem() instanceof ArmorItem armorItem) {
-               Slot armSlot = switch (armorItem.getEquipmentSlot()) {
+            if (noppes.npcs.util.Compat.isArmor(inSlot)) {
+               Slot armSlot = switch (noppes.npcs.util.Compat.armorSlot(inSlot)) {
                   case CHEST -> slots.get(1);
                   case LEGS -> slots.get(2);
                   case FEET -> slots.get(3);
@@ -61,7 +61,7 @@ public class ContainerNPCInv extends AbstractContainerMenu {
                armSlot.set(inSlot);
                slot.set(armorStack);
             }
-            else if (inSlot.getItem() instanceof SwordItem || inSlot.getItem() instanceof BowItem) {
+            else if (inSlot.is(net.minecraft.tags.ItemTags.SWORDS) || inSlot.getItem() instanceof BowItem) {
                Slot wpnSlot = slots.get(4);
                ItemStack wpnStack = wpnSlot.getItem().copy();
                wpnSlot.set(inSlot);

@@ -8,7 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 import noppes.npcs.EventHooks;
 import noppes.npcs.NBTTags;
 import noppes.npcs.api.event.PlayerEvent;
@@ -34,7 +34,7 @@ public class PlayerScriptData extends BaseScriptData {
    public void load(CompoundTag compound) {
       super.load(compound);
       console.clear();
-      console.putAll(NBTTags.getLongStringMap(compound.getList("ScriptConsole", 10)));
+      console.putAll(NBTTags.getLongStringMap(compound.getListOrEmpty("ScriptConsole")));
    }
 
    @Override
@@ -108,15 +108,15 @@ public class PlayerScriptData extends BaseScriptData {
       }
       else { message.append(Component.literal("; ").withStyle(ChatFormatting.DARK_GRAY)); }
       if (event instanceof PlayerEvent && ((PlayerEvent) event).player instanceof Player player) {
-         String dimID = player.level().dimensionTypeId().location().toString();
+         String dimID = noppes.npcs.util.Compat.dimensionTypeId(player.level()).identifier().toString();
          double x = Math.round(player.getX() * 100.0d) / 100.0d;
          double y = Math.round(player.getY() * 100.0d) / 100.0d;
          double z = Math.round(player.getZ() * 100.0d) / 100.0d;
          MutableComponent posClick = Component.literal("dimension ID:" + dimID + "; X:" + x + "; Y:" + y + "; Z:" + z);
          Style style = posClick.getStyle().withColor(ChatFormatting.BLUE);
          style = style.withUnderlined(true);
-         style = style.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/noppes world tp @p " + dimID + " " + x + " " + y + " "+z));
-         style = style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("script.hover.error.pos.tp")));
+         style = style.withClickEvent(new ClickEvent.RunCommand( "/noppes world tp @p " + dimID + " " + x + " " + y + " "+z));
+         style = style.withHoverEvent(new HoverEvent.ShowText( Component.translatable("script.hover.error.pos.tp")));
          posClick.setStyle(style);
          message.append(Component.literal("name: \"").withStyle(ChatFormatting.DARK_GRAY))
                  .append(Component.literal(player.getName().getString()).withStyle(ChatFormatting.GRAY))

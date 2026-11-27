@@ -1,5 +1,7 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import java.io.File;
 import java.nio.file.Files;
 import java.util.*;
@@ -38,18 +40,18 @@ public class Bank {
       public CeilSettings(CompoundTag nbtCeil) { load(nbtCeil); }
 
       public void load(CompoundTag nbtCeil) {
-         if (nbtCeil.contains("CeilCurrency", 10)) { openStack = ItemStack.of(nbtCeil.getCompound("CeilCurrency")); }
+         if (NBTTags.has(nbtCeil, "CeilCurrency", 10)) { openStack = noppes.npcs.util.Compat.loadStack(nbtCeil.getCompoundOrEmpty("CeilCurrency")); }
          else { openStack = ItemStack.EMPTY; }
-         if (nbtCeil.contains("CeilUpgrade", 10)) { upgradeStack = ItemStack.of(nbtCeil.getCompound("CeilUpgrade")); }
+         if (NBTTags.has(nbtCeil, "CeilUpgrade", 10)) { upgradeStack = noppes.npcs.util.Compat.loadStack(nbtCeil.getCompoundOrEmpty("CeilUpgrade")); }
          else { upgradeStack = ItemStack.EMPTY; }
-         startCells = nbtCeil.getInt("StartCeil");
-         maxCells = nbtCeil.getInt("MaxCeil");
-         ceil = nbtCeil.getInt("CeilId");
-         upgradeMoney = nbtCeil.getInt("CeilUpgradeMoney");
-         upgradeDonat = nbtCeil.getInt("CeilUpgradeDonat");
-         openMoney = nbtCeil.getInt("CeilCurrencyMoney");
-         openDonat = nbtCeil.getInt("CeilCurrencyDonat");
-         isFree = nbtCeil.getBoolean("Free");
+         startCells = nbtCeil.getIntOr("StartCeil", 0);
+         maxCells = nbtCeil.getIntOr("MaxCeil", 0);
+         ceil = nbtCeil.getIntOr("CeilId", 0);
+         upgradeMoney = nbtCeil.getIntOr("CeilUpgradeMoney", 0);
+         upgradeDonat = nbtCeil.getIntOr("CeilUpgradeDonat", 0);
+         openMoney = nbtCeil.getIntOr("CeilCurrencyMoney", 0);
+         openDonat = nbtCeil.getIntOr("CeilCurrencyDonat", 0);
+         isFree = nbtCeil.getBooleanOr("Free", false);
       }
 
       public void set(CeilSettings settings) {
@@ -65,8 +67,8 @@ public class Bank {
       }
 
       public void save(CompoundTag nbtCeil) {
-         if (openStack != null && !openStack.isEmpty()) { nbtCeil.put("CeilCurrency", openStack.save(new CompoundTag())); }
-         if (upgradeStack != null && !upgradeStack.isEmpty()) { nbtCeil.put("CeilUpgrade", upgradeStack.save(new CompoundTag())); }
+         if (openStack != null && !openStack.isEmpty()) { nbtCeil.put("CeilCurrency", noppes.npcs.util.Compat.saveStack(openStack)); }
+         if (upgradeStack != null && !upgradeStack.isEmpty()) { nbtCeil.put("CeilUpgrade", noppes.npcs.util.Compat.saveStack(upgradeStack)); }
          nbtCeil.putInt("StartCeil", startCells);
          nbtCeil.putInt("MaxCeil", maxCells);
          nbtCeil.putInt("CeilId", ceil);
@@ -138,8 +140,8 @@ public class Bank {
       try {
          // create new or new
          if (file != null) {
-            if (file.exists() && file.isFile()) { lastPublicBank.load(NbtIo.readCompressed(Files.newInputStream(file.toPath()))); } // load
-            else if (!file.exists() || file.delete()) { NbtIo.writeCompressed(lastPublicBank.getNBT(), Files.newOutputStream(file.toPath())); } // create
+            if (file.exists() && file.isFile()) { lastPublicBank.load(noppes.npcs.util.Compat.readCompressed(Files.newInputStream(file.toPath()))); } // load
+            else if (!file.exists() || file.delete()) { noppes.npcs.util.Compat.writeCompressed(lastPublicBank.getNBT(), Files.newOutputStream(file.toPath())); } // create
          }
       }
       catch (Exception e) { LogWriter.error("Error load bank data from file", e); }
@@ -153,20 +155,20 @@ public class Bank {
    }
 
    public void load(CompoundTag nbtBank) {
-      id = nbtBank.getInt("BankID");
-      name = nbtBank.getString("Username");
+      id = nbtBank.getIntOr("BankID", 0);
+      name = nbtBank.getStringOr("Username", "");
       ceilSettings.clear();
       access.clear();
       String pldOwner = owner;
-      if (nbtBank.contains("StartSlots", 3)) {
+      if (NBTTags.has(nbtBank, "StartSlots", 3)) {
          isPublic = false;
          isWhiteList = false;
          isChanging = true;
-         int maxCells = nbtBank.getInt("MaxSlots");
+         int maxCells = nbtBank.getIntOr("MaxSlots", 0);
          NpcMiscInventory oldCInv = new NpcMiscInventory(maxCells);
          NpcMiscInventory oldUInv = new NpcMiscInventory(maxCells);
-         oldCInv.load(nbtBank.getCompound("BankCurrency"));
-         oldUInv.load(nbtBank.getCompound("BankUpgrade"));
+         oldCInv.load(nbtBank.getCompoundOrEmpty("BankCurrency"));
+         oldUInv.load(nbtBank.getCompoundOrEmpty("BankUpgrade"));
          for (int ceil = 0; ceil < oldCInv.getContainerSize(); ceil++) {
             CeilSettings cs = new CeilSettings();
             cs.ceil = ceil;
@@ -179,15 +181,15 @@ public class Bank {
          }
       }
       else {
-         ListTag list = nbtBank.getList("BankCells", 10);
-         if (list.isEmpty() && nbtBank.contains("BankCeils", 9)) { list = nbtBank.getList("BankCeils", 10); } // old type
-         for (int ceil = 0; ceil < list.size(); ceil++) { ceilSettings.put(ceil, new CeilSettings(list.getCompound(ceil))); }
-         isPublic = nbtBank.getBoolean("IsPublic");
-         isWhiteList = nbtBank.getBoolean("IsWhiteList");
-         if (nbtBank.contains("IsChanging", 1)) { isChanging = nbtBank.getBoolean("IsChanging"); }
-         owner = nbtBank.getString("Owner");
-         list = nbtBank.getList("BankNamesPlayersAccess", 8);
-         for (int i = 0; i < list.size(); i++) { access.add(list.getString(i)); }
+         ListTag list = nbtBank.getListOrEmpty("BankCells");
+         if (list.isEmpty() && NBTTags.has(nbtBank, "BankCeils", 9)) { list = nbtBank.getListOrEmpty("BankCeils"); } // old type
+         for (int ceil = 0; ceil < list.size(); ceil++) { ceilSettings.put(ceil, new CeilSettings(list.getCompoundOrEmpty(ceil))); }
+         isPublic = nbtBank.getBooleanOr("IsPublic", false);
+         isWhiteList = nbtBank.getBooleanOr("IsWhiteList", false);
+         if (NBTTags.has(nbtBank, "IsChanging", 1)) { isChanging = nbtBank.getBooleanOr("IsChanging", false); }
+         owner = nbtBank.getStringOr("Owner", "");
+         list = nbtBank.getListOrEmpty("BankNamesPlayersAccess");
+         for (int i = 0; i < list.size(); i++) { access.add(list.getStringOr(i, "")); }
       }
       PlayerDataController pData = PlayerDataController.instance;
       if (pData != null) {

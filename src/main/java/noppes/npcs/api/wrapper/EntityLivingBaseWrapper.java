@@ -1,6 +1,12 @@
 package noppes.npcs.api.wrapper;
 
-import net.minecraft.resources.ResourceLocation;
+import java.util.Collection;
+
+import noppes.npcs.api.constants.PotionEffectType;
+
+import net.minecraft.core.Holder;
+
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -11,7 +17,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.api.CustomNPCsException;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.entity.IEntity;
@@ -77,24 +83,24 @@ public class EntityLivingBaseWrapper<T extends LivingEntity>
    public boolean canSeeEntity(IEntity<?> iEntity) { return entity.hasLineOfSight(iEntity.getMCEntity()); }
 
    @Override
-   public void swingMainhand() { entity.swing(InteractionHand.MAIN_HAND); }
+   public void swingMainhand() { entity.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
 
    @Override
-   public void swingOffhand() { entity.swing(InteractionHand.OFF_HAND); }
+   public void swingOffhand() { entity.swing(InteractionHand.OFF_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
 
    @SuppressWarnings("unused")
    public void addPotionEffect(String effect, int duration, int strength, boolean hideParticles) {
-      addPotionEffect(ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(effect)), duration, strength, hideParticles);
+      addPotionEffect(BuiltInRegistries.MOB_EFFECT.get(Identifier.parse(effect)).map(h -> (Holder<MobEffect>) h).orElse(null), duration, strength, hideParticles);
    }
 
    @Override
    public void addPotionEffect(int effect, int duration, int strength, boolean hideParticles) {
-      addPotionEffect(MobEffect.byId(effect), duration, strength, hideParticles);
+      addPotionEffect(PotionEffectType.getMCHolder(effect), duration, strength, hideParticles);
    }
 
-   public void addPotionEffect(MobEffect p, int duration, int strength, boolean hideParticles) {
+   public void addPotionEffect(Holder<MobEffect> p, int duration, int strength, boolean hideParticles) {
       if (p != null) {
-         if (!p.isInstantenous()) { duration *= 20; }
+         if (!p.value().isInstantaneous()) { duration *= 20; }
          strength = ValueUtil.correctInt(strength, 0, 255);
          duration = ValueUtil.correctInt(duration, 0, 1000000);
          if (duration == 0) { entity.removeEffect(p); }
@@ -109,7 +115,7 @@ public class EntityLivingBaseWrapper<T extends LivingEntity>
 
    @Override
    public int getPotionEffect(int effect) {
-      MobEffectInstance pf = entity.getEffect(Objects.requireNonNull(MobEffect.byId(effect)));
+      MobEffectInstance pf = entity.getEffect(Objects.requireNonNull(PotionEffectType.getMCHolder(effect)));
       return pf == null ? -1 : pf.getAmplifier();
    }
 
@@ -214,32 +220,10 @@ public class EntityLivingBaseWrapper<T extends LivingEntity>
    @Override
    public INpcAttribute addAttribute(INpcAttribute attribute) {
       if (attribute == null || hasAttribute(attribute)) { return null; }
-      Attribute baseAttribute = attribute.getMCBaseAttribute();
-      if (baseAttribute == null) { return null; }
+      if (attribute.getMCBaseAttribute() == null) { return null; }
       AttributeInstance attr = attribute.getMCAttribute();
-      // register
-      Map<Attribute, AttributeInstance> attributes = ((IAttributeMapMixin) entity.getAttributes()).getAttributes();
-      Set<AttributeInstance> dirtyAttributes = ((IAttributeMapMixin) entity.getAttributes()).getDirtyAttributes();
-      AttributeSupplier supplier = ((IAttributeMapMixin) entity.getAttributes()).getSupplier();
-      if (attr.getAttribute().isClientSyncable()) {
-         for (AttributeInstance a : dirtyAttributes) {
-            if (a.getAttribute().getDescriptionId().equals(attr.getAttribute().getDescriptionId())) {
-               dirtyAttributes.remove(attr);
-               break;
-            }
-         }
-         dirtyAttributes.add(attr);
-      }
-      Attribute key = attr.getAttribute();
-      for (Map.Entry<Attribute, AttributeInstance> entry : attributes.entrySet()) {
-         if (entry.getKey().getDescriptionId().equals(attr.getAttribute().getDescriptionId())) {
-            key = entry.getKey();
-            break;
-         }
-      }
-      attributes.put(key, attr);
-      Map<Attribute, AttributeInstance> instances = ((IAttributeSupplierMixin) supplier).getInstances();
-      instances.put(key, attr);
+      // 26.3: the map is keyed by holder; script attributes are direct holders, never synced to clients
+      ((IAttributeMapMixin) entity.getAttributes()).getAttributes().put(attr.getAttribute(), attr);
       return attribute;
    }
 
@@ -251,21 +235,26 @@ public class EntityLivingBaseWrapper<T extends LivingEntity>
 
    @Override
    public boolean hasAttribute(INpcAttribute attribute) {
-      return entity.getAttributes().hasAttribute(attribute.getMCBaseAttribute());
+      return attribute != null && attribute.getMCBaseAttribute() != null
+              && ((IAttributeMapMixin) entity.getAttributes()).getAttributes().containsKey(attribute.getMCBaseAttribute());
+   }
+
+   private Collection<AttributeInstance> instances() {
+      return ((IAttributeMapMixin) entity.getAttributes()).getAttributes().values();
    }
 
    @Override
    public boolean hasAttribute(String attributeName) {
-      for (AttributeInstance attr : this.entity.getAttributes().getDirtyAttributes()) {
-         if (attr.getAttribute().getDescriptionId().equals(attributeName)) { return true; }
+      for (AttributeInstance attr : instances()) {
+         if (attr.getAttribute().value().getDescriptionId().equals(attributeName)) { return true; }
       }
       return false;
    }
 
    @Override
    public INpcAttribute getIAttribute(String attributeName) {
-      for (AttributeInstance attr : this.entity.getAttributes().getDirtyAttributes()) {
-         if (attr.getAttribute().getDescriptionId().equals(attributeName)) {
+      for (AttributeInstance attr : instances()) {
+         if (attr.getAttribute().value().getDescriptionId().equals(attributeName)) {
             return Objects.requireNonNull(NpcAPI.Instance()).getIAttribute(attr);
          }
       }
@@ -275,47 +264,21 @@ public class EntityLivingBaseWrapper<T extends LivingEntity>
    @Override
    public String[] getIAttributeNames() {
       List<String> list = new ArrayList<>();
-      for (AttributeInstance attr : this.entity.getAttributes().getDirtyAttributes()) {
-         list.add(attr.getAttribute().getDescriptionId());
-      }
+      for (AttributeInstance attr : instances()) { list.add(attr.getAttribute().value().getDescriptionId()); }
       return list.toArray(new String[0]);
    }
 
    @Override
    public INpcAttribute[] getIAttributes() {
       List<INpcAttribute> list = new ArrayList<>();
-      for (AttributeInstance attr : this.entity.getAttributes().getDirtyAttributes()) {
-         list.add(Objects.requireNonNull(NpcAPI.Instance()).getIAttribute(attr));
-      }
+      for (AttributeInstance attr : instances()) { list.add(Objects.requireNonNull(NpcAPI.Instance()).getIAttribute(attr)); }
       return list.toArray(new INpcAttribute[0]);
    }
 
    @Override
    public boolean removeAttribute(INpcAttribute attribute) {
       if (attribute == null || !attribute.isCustom() || !this.hasAttribute(attribute)) { return false; }
-      AttributeInstance attr = attribute.getMCAttribute();
-      // remove
-      Map<Attribute, AttributeInstance> attributes = ((IAttributeMapMixin) entity.getAttributes()).getAttributes();
-      Set<AttributeInstance> dirtyAttributes = ((IAttributeMapMixin) entity.getAttributes()).getDirtyAttributes();
-      AttributeSupplier supplier = ((IAttributeMapMixin) entity.getAttributes()).getSupplier();
-      if (attr.getAttribute().isClientSyncable()) {
-         for (AttributeInstance a : dirtyAttributes) {
-            if (a.getAttribute().getDescriptionId().equals(attr.getAttribute().getDescriptionId())) {
-               dirtyAttributes.remove(attr);
-               break;
-            }
-         }
-      }
-      Attribute key = attr.getAttribute();
-      for (Map.Entry<Attribute, AttributeInstance> entry : attributes.entrySet()) {
-         if (entry.getKey().getDescriptionId().equals(attr.getAttribute().getDescriptionId())) {
-            key = entry.getKey();
-            break;
-         }
-      }
-      attributes.remove(key);
-      Map<Attribute, AttributeInstance> instances = ((IAttributeSupplierMixin) supplier).getInstances();
-      instances.remove(key);
+      ((IAttributeMapMixin) entity.getAttributes()).getAttributes().remove(attribute.getMCBaseAttribute());
       return true;
    }
 

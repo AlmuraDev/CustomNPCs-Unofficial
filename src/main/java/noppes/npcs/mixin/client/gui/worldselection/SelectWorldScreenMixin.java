@@ -2,7 +2,7 @@ package noppes.npcs.mixin.client.gui.worldselection;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
-import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
@@ -26,12 +26,12 @@ import java.util.List;
 public class SelectWorldScreenMixin {
 
     @Final @Shadow private Minecraft minecraft;
-    @Final @Shadow private SelectWorldScreen screen;
+    @Final @Shadow private net.minecraft.client.gui.screens.Screen screen;
     @Final @Shadow private LevelSummary summary;
 
     @Inject(
             at = {@At("HEAD")},
-            method = "loadWorld",
+            method = "joinWorld",
             cancellable = true
     )
     private void npcsLoadWorld(CallbackInfo ci) {
@@ -40,20 +40,20 @@ public class SelectWorldScreenMixin {
             if (ScriptController.Instance.notAgreement(ScriptController.getLevelKey())) {
                 ci.cancel();
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-                Screen backScreen = minecraft.screen;
-                minecraft.setScreen(new ConfirmScreen((agree) -> {
+                Screen backScreen = minecraft.gui.screen();
+                minecraft.gui.setScreen(new ConfirmScreen((agree) -> {
                     if (agree && minecraft.getLevelSource().levelExists(summary.getLevelId())) {
                         ScriptController.Instance.setAgreement(ScriptController.getLevelKey(), true);
-                        minecraft.forceSetScreen(new GenericDirtMessageScreen(Component.translatable("selectWorld.data_read")));
-                        minecraft.createWorldOpenFlows().loadLevel(screen, summary.getLevelId());
+                        minecraft.createWorldOpenFlows().openWorld(summary.getLevelId(), () -> minecraft.gui.setScreen(screen));
                     }
                     else {
-                        minecraft.setScreen(backScreen);
+                        minecraft.gui.setScreen(backScreen);
                         ScriptController.setLevelKey("");
                     }
                 },
                         Component.empty(),
-                        Component.translatable("system.check.scripts.agree"),
+                        // 26.3 confirm screens wrap only the message: the warning goes there, before the question
+                        Component.translatable("system.check.scripts.title").append("\n\n").append(Component.translatable("system.check.scripts.agree")),
                         Component.translatable("gui.agree"),
                         Component.translatable("gui.cancel")));
             }

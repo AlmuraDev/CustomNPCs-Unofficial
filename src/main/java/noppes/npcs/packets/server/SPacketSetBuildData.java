@@ -1,9 +1,11 @@
 package noppes.npcs.packets.server;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.item.ISpecBuilder;
@@ -41,24 +43,24 @@ public class SPacketSetBuildData extends PacketServerBasic {
     @Override
     public void handle() {
         CustomNpcs.debugData.start("Packets");
-        ItemStack stack = player.getInventory().getSelected();
+        ItemStack stack = player.getInventory().getSelectedItem();
         if (stack.getItem() instanceof ISpecBuilder &&
-                compound.contains("ID", 3) &&
-                compound.contains("BuilderType", 3)) {
-            int id = compound.getInt("ID");
+                NBTTags.has(compound, "ID", 3) &&
+                NBTTags.has(compound, "BuilderType", 3)) {
+            int id = compound.getIntOr("ID", 0);
             BuilderData builder = SyncController.dataBuilder.get(id);
             if (id < 0 || builder == null) {
                 if (id < 0 && builder != null) { SyncController.dataBuilder.remove(id); }
                 id = 0;
                 while (SyncController.dataBuilder.containsKey(id)) { id ++; }
-                builder = new BuilderData(id, compound.getInt("BuilderType"));
+                builder = new BuilderData(id, compound.getIntOr("BuilderType", 0));
                 compound.putInt("ID", id);
             }
             builder.read(compound);
             SyncController.dataBuilder.put(id, builder);
             CompoundTag nbtStack = builder.getNbt();
-            if (compound.getInt("BuilderType") != ((ISpecBuilder) stack.getItem()).getType()) {
-                stack = switch (compound.getInt("BuilderType")) {
+            if (compound.getIntOr("BuilderType", 0) != ((ISpecBuilder) stack.getItem()).getType()) {
+                stack = switch (compound.getIntOr("BuilderType", 0)) {
                     case 1 -> new ItemStack(CustomItems.npcbuilder);
                     case 2 -> new ItemStack(CustomItems.npcreplacer);
                     case 3 -> new ItemStack(CustomItems.npcplacer);
@@ -67,7 +69,7 @@ public class SPacketSetBuildData extends PacketServerBasic {
                 };
             }
             else { stack = stack.copy(); }
-            stack.setTag(nbtStack);
+            noppes.npcs.util.Compat.setTag(stack, nbtStack);
             player.getInventory().setItem(player.getInventory().selected, stack);
             player.containerMenu.broadcastChanges();
             Packets.send(player, new PacketSyncUpdate(id, 7, nbtStack));

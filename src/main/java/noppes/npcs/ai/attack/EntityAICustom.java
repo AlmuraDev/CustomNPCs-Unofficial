@@ -38,7 +38,7 @@ public abstract class EntityAICustom extends Goal {
 			throw new IllegalArgumentException("ArrowAttackGoal requires Mob implements RangedAttackMob");
 		}
 		npc = (EntityNPCInterface) npcIn;
-		newGoalRate = ((IGoalSelectorMixin) npc.goalSelector).getNewGoalRate();
+		newGoalRate = 3; // 1.20 GoalSelector's new-goal rate; 26.3 has none
 		distance = -1.0d;
 		setFlags(EnumSet.of(Goal.Flag.MOVE));
 	}
@@ -117,8 +117,8 @@ public abstract class EntityAICustom extends Goal {
 			return;
 		}
 		meleeTick = npc.stats.melee.getDelayRNG();
-		npc.swing(InteractionHand.MAIN_HAND);
-		npc.doHurtTarget(target);
+		npc.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+		if (npc.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) { npc.doHurtTarget(serverLevel, target); }
 		attacked();
 		hasAttack = true;
 	}
@@ -153,7 +153,7 @@ public abstract class EntityAICustom extends Goal {
 			}
 			npc.performRangedAttack(target, indirect ? 1.0f : 0.0f);
 			attacked();
-			if (npc.currentAnimation != 6) { npc.swing(InteractionHand.MAIN_HAND); }
+			if (npc.currentAnimation != 6) { npc.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
 			step = 0;
 		}
 	}

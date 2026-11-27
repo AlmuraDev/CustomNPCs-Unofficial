@@ -7,23 +7,21 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.VanillaPackResources;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraftforge.fml.ModContainer;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.forgespi.language.IModInfo;
-import net.minecraftforge.resource.DelegatingPackResources;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforgespi.language.IModInfo;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.util.GuiNPCInterface;
 import noppes.npcs.entity.EntityNPCInterface;
 import noppes.npcs.mixin.client.renderer.texture.ITextureAtlasMixin;
 import noppes.npcs.mixin.client.renderer.texture.ITextureManagerMixin;
-import noppes.npcs.mixin.minecraftforge.resource.IDelegatingPackResourcesMixin;
 import noppes.npcs.mixin.server.packs.IFilePackResourcesMixin;
 import noppes.npcs.mixin.server.packs.IVanillaPackResourcesMixin;
 import noppes.npcs.shared.client.gui.GuiBasic;
@@ -54,13 +52,13 @@ public abstract class ResourceSelection
         extends GuiNPCInterface
         implements ICustomScrollListener {
 
-    public static Map<String, Map<String, TreeMap<ResourceLocation, Long>>> resourcesData = new HashMap<>();
+    public static Map<String, Map<String, TreeMap<Identifier, Long>>> resourcesData = new HashMap<>();
     private static final Set<String> loadingSuffixes = ConcurrentHashMap.newKeySet();
 
-    protected final Map<String, TreeMap<ResourceLocation, Long>> data = new TreeMap<>(); // (Directory, Files)
+    protected final Map<String, TreeMap<Identifier, Long>> data = new TreeMap<>(); // (Directory, Files)
     protected final Screen parent;
     protected final MutableComponent back;
-    protected ResourceLocation selectDir;
+    protected Identifier selectDir;
     protected GuiCustomScrollNop scroll;
     protected String suffix;
     protected String baseResource = "";
@@ -69,7 +67,7 @@ public abstract class ResourceSelection
     protected Component select = Component.empty();
 
     public final int id;
-    public ResourceLocation resource;
+    public Identifier resource;
 
     public ResourceSelection(Screen parentIn, int idIn, EntityNPCInterface npcIn, @Nonnull String startIn, String suffixIn) {
         super(npcIn);
@@ -90,7 +88,7 @@ public abstract class ResourceSelection
 
         selectDir = null;
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        ResourceLocation loc = new ResourceLocation(startIn);
+        Identifier loc = Identifier.parse(startIn);
         if (data.containsKey(loc.getNamespace()) && !data.get(loc.getNamespace()).containsKey(loc)) {
             try {
                 if (!startIn.isEmpty()) { minecraft.getTextureManager().getTexture(loc); }
@@ -102,16 +100,16 @@ public abstract class ResourceSelection
         }
         baseResource = startIn;
         if (!startIn.isEmpty()) {
-            resource = new ResourceLocation(startIn);
+            resource = Identifier.parse(startIn);
             if (startIn.lastIndexOf("/") != -1) {
                 startIn = startIn.substring(0, startIn.lastIndexOf("/"));
             }
-            selectDir = new ResourceLocation(startIn);
+            selectDir = Identifier.parse(startIn);
             if (!data.containsKey(selectDir.getNamespace())) {
                 selectDir = null;
                 return;
             }
-            for (ResourceLocation r : data.get(selectDir.getNamespace()).keySet()) {
+            for (Identifier r : data.get(selectDir.getNamespace()).keySet()) {
                 if (r.getPath().indexOf(selectDir.getPath()) == 0) { return; }
             }
             selectDir = null;
@@ -133,10 +131,10 @@ public abstract class ResourceSelection
         int h = guiTop + imageHeight - 25;
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
         addButton(2, guiLeft + 296, h, "gui.done")
-                .setSize(65, 20)
+                .setSizes(65, 20)
                 .setHoverTexts("selection.hover.done");
         addButton(1, guiLeft + 5, h, "gui.cancel")
-                .setSize(65, 20)
+                .setSizes(65, 20)
                 .setHoverTexts("hover.back");
         if (scroll == null) { scroll = addScroll(0).setSize(scrollWidth, 180); }
         Component domain = Component.literal("All Data in Game (mods)/");
@@ -146,8 +144,8 @@ public abstract class ResourceSelection
             Map<String, Long> ds = new TreeMap<>();
             Map<String, Long> fs = new TreeMap<>();
             String path = selectDir.getPath();
-            TreeMap<ResourceLocation, Long> files = data.getOrDefault(selectDir.getNamespace(), new TreeMap<>());
-            for (ResourceLocation res : files.keySet()) {
+            TreeMap<Identifier, Long> files = data.getOrDefault(selectDir.getNamespace(), new TreeMap<>());
+            for (Identifier res : files.keySet()) {
                 if (!res.getPath().contains("/")) {
                     fs.put(res.getPath(), files.get(res));
                 }
@@ -197,7 +195,7 @@ public abstract class ResourceSelection
         }
         add(scroll.setPos(guiLeft + 5, guiTop + 19));
         addLabel(0, guiLeft + 6, guiTop + 6, domain)
-                .setSize(250, 10)
+                .setSizes(250, 10)
                 .setColor(new Color(0xFF000000).getRGB());
         addButton(66, guiLeft + imageWidth - 17, guiTop + 5, "X")
                 .setSize(12, 12);
@@ -221,7 +219,7 @@ public abstract class ResourceSelection
             if (!list.isEmpty() && list.get(0).equals(back.getString())) {
                 if (selectDir != null) {
                     if (!selectDir.getPath().contains("/")) { selectDir = null; }
-                    else { selectDir = new ResourceLocation(selectDir.getNamespace(), selectDir.getPath().substring(0, selectDir.getPath().lastIndexOf("/"))); }
+                    else { selectDir = Identifier.fromNamespaceAndPath(selectDir.getNamespace(), selectDir.getPath().substring(0, selectDir.getPath().lastIndexOf("/"))); }
                     init();
                     return true;
                 }
@@ -235,23 +233,23 @@ public abstract class ResourceSelection
         if (scroll.getNormalSelected().equals(back)) {
             if (selectDir == null) { return; }
             if (!selectDir.getPath().contains("/")) { selectDir = null; }
-            else { selectDir = new ResourceLocation(selectDir.getNamespace(), selectDir.getPath().substring(0, selectDir.getPath().lastIndexOf("/"))); }
+            else { selectDir = Identifier.fromNamespaceAndPath(selectDir.getNamespace(), selectDir.getPath().substring(0, selectDir.getPath().lastIndexOf("/"))); }
             init();
         }
         else if (selectDir != null) {
             if (!scroll.getSelected().endsWith(suffix)) {
-                if (suffix.equals(".ogg")) { resource = new ResourceLocation(selectDir.getNamespace(), scroll.getSelected()); }
+                if (suffix.equals(".ogg")) { resource = Identifier.fromNamespaceAndPath(selectDir.getNamespace(), scroll.getSelected()); }
                 else {
-                    selectDir = new ResourceLocation(selectDir.getNamespace(), selectDir.getPath() + "/" + scroll.getSelected());
+                    selectDir = Identifier.fromNamespaceAndPath(selectDir.getNamespace(), selectDir.getPath() + "/" + scroll.getSelected());
                     init();
                 }
             } else {
-                resource = new ResourceLocation(selectDir.getNamespace(), selectDir.getPath() + "/" + scroll.getSelected());
+                resource = Identifier.fromNamespaceAndPath(selectDir.getNamespace(), selectDir.getPath() + "/" + scroll.getSelected());
             }
         }
         else if (data.containsKey(scroll.getSelected())) {
             String res = null, def = null;
-            for (ResourceLocation loc : data.get(scroll.getSelected()).keySet()) {
+            for (Identifier loc : data.get(scroll.getSelected()).keySet()) {
                 if (def == null) {
                     if (loc.getPath().contains("/")) { def = loc.getPath().substring(0, loc.getPath().indexOf("/")); }
                     else { def = loc.getPath(); }
@@ -263,7 +261,7 @@ public abstract class ResourceSelection
                 }
             }
             if (res == null) { res = def; }
-            if (res != null) { selectDir = new ResourceLocation(scroll.getSelected(), res); }
+            if (res != null) { selectDir = Identifier.fromNamespaceAndPath(scroll.getSelected(), res); }
             init();
         }
     }
@@ -293,14 +291,14 @@ public abstract class ResourceSelection
         String key = normalizeSuffix(suffixIn);
         if (key.isEmpty() || resourcesData.containsKey(key) || !loadingSuffixes.add(key)) { return; }
 
-        List<ResourceLocation> registered = key.equals(".png")
+        List<Identifier> registered = key.equals(".png")
                 ? collectRegisteredTextures()
                 : Collections.emptyList();
 
         Thread thread = new Thread(() -> {
-            Map<String, TreeMap<ResourceLocation, Long>> map = new TreeMap<>();
+            Map<String, TreeMap<Identifier, Long>> map = new TreeMap<>();
             try {
-                for (ResourceLocation location : registered) {
+                for (Identifier location : registered) {
                     addFile(map, key, location, resourceSize(location));
                 }
                 scanSources(map, key);
@@ -316,22 +314,20 @@ public abstract class ResourceSelection
         thread.start();
     }
 
-    private static List<ResourceLocation> collectRegisteredTextures() {
+    private static List<Identifier> collectRegisteredTextures() {
         Minecraft mc = Minecraft.getInstance();
-        List<ResourceLocation> list = new ArrayList<>();
+        List<Identifier> list = new ArrayList<>();
         try {
             list.addAll(((ITextureManagerMixin) mc.getTextureManager()).getByPath().keySet());
         } catch (Exception ignored) {
         }
         try {
-            Map<ResourceLocation, TextureAtlasSprite> texturesByName =
-                    ((ITextureAtlasMixin) mc.getModelManager()
-                            .getAtlas(new ResourceLocation("minecraft", "textures/atlas/blocks.png")))
+            Map<Identifier, TextureAtlasSprite> texturesByName =
+                    ((ITextureAtlasMixin) mc.getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS))
                             .getTexturesByName();
-            for (ResourceLocation key : texturesByName.keySet()) {
+            for (Identifier key : texturesByName.keySet()) {
                 try {
-                    list.add(new ResourceLocation(key.getNamespace(),
-                            "textures/" + key.getPath() + ".png"));
+                    list.add(Identifier.fromNamespaceAndPath(key.getNamespace(), "textures/" + key.getPath() + ".png"));
                 } catch (Exception ignored) {
                 }
             }
@@ -340,7 +336,7 @@ public abstract class ResourceSelection
         return list;
     }
 
-    private static long resourceSize(ResourceLocation location) {
+    private static long resourceSize(Identifier location) {
         try {
             Optional<Resource> res = Minecraft.getInstance().getResourceManager().getResource(location);
             if (res.isPresent()) {
@@ -352,15 +348,15 @@ public abstract class ResourceSelection
         return 0L;
     }
 
-    private static void scanSources(Map<String, TreeMap<ResourceLocation, Long>> out, String suffix) {
-        List<Callable<Map<String, TreeMap<ResourceLocation, Long>>>> tasks = new ArrayList<>();
+    private static void scanSources(Map<String, TreeMap<Identifier, Long>> out, String suffix) {
+        List<Callable<Map<String, TreeMap<Identifier, Long>>>> tasks = new ArrayList<>();
         /* Mod jars */
         for (IModInfo mod : ModList.get().getMods()) {
             Optional<? extends ModContainer> modContainer = ModList.get().getModContainerById(mod.getModId());
             modContainer.ifPresent(container -> {
                 Path modPath = modContainer.get().getModInfo().getOwningFile().getFile().getFilePath();
                 tasks.add(() -> {
-                    Map<String, TreeMap<ResourceLocation, Long>> local = new TreeMap<>();
+                    Map<String, TreeMap<Identifier, Long>> local = new TreeMap<>();
                     progressPath(local, suffix, modPath);
                     return local;
                 });
@@ -371,18 +367,18 @@ public abstract class ResourceSelection
         for (Pack pack : repos.getSelectedPacks()) {
             if (pack == null) { continue; }
             try {
-                PackResources packResources = pack.open();
-                tasks.add(() -> {
-                    Map<String, TreeMap<ResourceLocation, Long>> local = new TreeMap<>();
+                // 26.3 packs open as a stream of the packs they combine (mod resources are one per mod)
+                pack.open().forEach(packResources -> tasks.add(() -> {
+                    Map<String, TreeMap<Identifier, Long>> local = new TreeMap<>();
                     scanPackResources(local, suffix, packResources);
                     return local;
-                });
+                }));
             } catch (Exception ignored) {
             }
         }
         /* Custom mod resources */
         tasks.add(() -> {
-            Map<String, TreeMap<ResourceLocation, Long>> local = new TreeMap<>();
+            Map<String, TreeMap<Identifier, Long>> local = new TreeMap<>();
             checkFolder(local, suffix, new File(CustomNpcs.Dir, "assets"));
             return local;
         });
@@ -395,40 +391,40 @@ public abstract class ResourceSelection
             return t;
         });
 
-        List<Future<Map<String, TreeMap<ResourceLocation, Long>>>> futures = new ArrayList<>();
-        for (Callable<Map<String, TreeMap<ResourceLocation, Long>>> task : tasks) { futures.add(pool.submit(task)); }
+        List<Future<Map<String, TreeMap<Identifier, Long>>>> futures = new ArrayList<>();
+        for (Callable<Map<String, TreeMap<Identifier, Long>>> task : tasks) { futures.add(pool.submit(task)); }
         pool.shutdown();
 
-        for (Future<Map<String, TreeMap<ResourceLocation, Long>>> future : futures) {
+        for (Future<Map<String, TreeMap<Identifier, Long>>> future : futures) {
             try { merge(out, future.get()); }
             catch (Exception e) { LogWriter.error(e); }
         }
     }
 
-    private static void merge(Map<String, TreeMap<ResourceLocation, Long>> out,
-                              Map<String, TreeMap<ResourceLocation, Long>> in) {
-        for (Map.Entry<String, TreeMap<ResourceLocation, Long>> entry : in.entrySet()) {
-            TreeMap<ResourceLocation, Long> target = out.get(entry.getKey());
+    private static void merge(Map<String, TreeMap<Identifier, Long>> out,
+                              Map<String, TreeMap<Identifier, Long>> in) {
+        for (Map.Entry<String, TreeMap<Identifier, Long>> entry : in.entrySet()) {
+            TreeMap<Identifier, Long> target = out.get(entry.getKey());
             if (target == null) {
                 out.put(entry.getKey(), entry.getValue());
             } else {
-                for (Map.Entry<ResourceLocation, Long> file : entry.getValue().entrySet()) {
+                for (Map.Entry<Identifier, Long> file : entry.getValue().entrySet()) {
                     target.putIfAbsent(file.getKey(), file.getValue());
                 }
             }
         }
     }
 
-    private static void addFile(Map<String, TreeMap<ResourceLocation, Long>> map,
-                                String suffix, ResourceLocation location, long size) {
+    private static void addFile(Map<String, TreeMap<Identifier, Long>> map,
+                                String suffix, Identifier location, long size) {
         if (!suffix.isEmpty() && !location.getPath().toLowerCase().endsWith(suffix)) {
             return;
         }
-        TreeMap<ResourceLocation, Long> domain = map.computeIfAbsent(location.getNamespace(), k -> new TreeMap<>());
+        TreeMap<Identifier, Long> domain = map.computeIfAbsent(location.getNamespace(), k -> new TreeMap<>());
         domain.putIfAbsent(location, size);
     }
 
-    private static void addFile(Map<String, TreeMap<ResourceLocation, Long>> map,
+    private static void addFile(Map<String, TreeMap<Identifier, Long>> map,
                                 String suffix, String path, long size) {
         if (path == null || !path.contains("assets")) {
             return;
@@ -444,33 +440,25 @@ public abstract class ResourceSelection
         }
         try {
             addFile(map, suffix,
-                    new ResourceLocation(path.substring(0, split), path.substring(split + 1)),
+                    Identifier.fromNamespaceAndPath(path.substring(0, split), path.substring(split + 1)),
                     size);
         } catch (Exception ignored) {
         }
     }
 
 
-    private static void scanPackResources(Map<String, TreeMap<ResourceLocation, Long>> map,
+    private static void scanPackResources(Map<String, TreeMap<Identifier, Long>> map,
                                           String suffix,
                                           PackResources packResources) {
         if (packResources instanceof IFilePackResourcesMixin filePack) {
-            progressFile(map, suffix, filePack.getFile());
+            progressFile(map, suffix, ((noppes.npcs.mixin.server.packs.ISharedZipFileAccessMixin) filePack.getZipFileAccess()).getFile());
             try {
-                checkZipFile(map, suffix, filePack.getZipFile());
+                checkZipFile(map, suffix, ((noppes.npcs.mixin.server.packs.ISharedZipFileAccessMixin) filePack.getZipFileAccess()).invokeGetOrCreateZipFile());
             } catch (Exception ignored) {
-            }
-        } else if (packResources instanceof DelegatingPackResources delegatingPack) {
-            Map<String, List<PackResources>> namespaces =
-                    ((IDelegatingPackResourcesMixin) delegatingPack).getNamespacesAssets();
-            for (List<PackResources> list : namespaces.values()) {
-                for (PackResources packRes : list) {
-                    scanPackResources(map, suffix, packRes);
-                }
             }
         } else if (packResources instanceof VanillaPackResources vanillaPack) {
             Map<PackType, List<Path>> pathsForType =
-                    ((IVanillaPackResourcesMixin) vanillaPack).getPathsForType();
+                    ((noppes.npcs.mixin.server.packs.IFixedPathPackResourcesMixin) ((IVanillaPackResourcesMixin) vanillaPack).getFullResources()).getPathsForType();
             List<Path> paths = pathsForType.get(PackType.CLIENT_RESOURCES);
             if (paths != null) {
                 for (Path path : paths) {
@@ -480,7 +468,7 @@ public abstract class ResourceSelection
         }
     }
 
-    private static void progressPath(Map<String, TreeMap<ResourceLocation, Long>> map,
+    private static void progressPath(Map<String, TreeMap<Identifier, Long>> map,
                                      String suffix,
                                      Path path) {
         if (path == null) return;
@@ -501,7 +489,7 @@ public abstract class ResourceSelection
         }
     }
 
-    private static void addPath(Map<String, TreeMap<ResourceLocation, Long>> map,
+    private static void addPath(Map<String, TreeMap<Identifier, Long>> map,
                                 String suffix,
                                 Path path) {
         if (path == null) return;
@@ -519,16 +507,14 @@ public abstract class ResourceSelection
         }
 
         try {
-            ResourceLocation location = new ResourceLocation(
-                    p.substring(0, p.indexOf("/")),
-                    p.substring(p.indexOf("/") + 1));
+            Identifier location = Identifier.fromNamespaceAndPath(p.substring(0, p.indexOf("/")), p.substring(p.indexOf("/") + 1));
             if (!suffix.isEmpty() && !location.getPath().toLowerCase().endsWith(suffix.toLowerCase())) return;
 
-            TreeMap<ResourceLocation, Long> domain = map.get(location.getNamespace());
+            TreeMap<Identifier, Long> domain = map.get(location.getNamespace());
             if (domain == null) {
                 map.put(location.getNamespace(), domain = new TreeMap<>());
             } else {
-                for (ResourceLocation r : domain.keySet()) {
+                for (Identifier r : domain.keySet()) {
                     if (r.getPath().equals(location.getPath())) return;
                 }
             }
@@ -536,7 +522,7 @@ public abstract class ResourceSelection
         } catch (Exception ignored) {}
     }
 
-    private static void checkZipFile(Map<String, TreeMap<ResourceLocation, Long>> map,
+    private static void checkZipFile(Map<String, TreeMap<Identifier, Long>> map,
                                      String suffix,
                                      ZipFile zip) throws IOException {
         if (zip == null) return;
@@ -552,7 +538,7 @@ public abstract class ResourceSelection
         }
     }
 
-    private static void progressFile(Map<String, TreeMap<ResourceLocation, Long>> map,
+    private static void progressFile(Map<String, TreeMap<Identifier, Long>> map,
                                      String suffix,
                                      File file) {
         try {
@@ -566,7 +552,7 @@ public abstract class ResourceSelection
         }
     }
 
-    private static void checkFolder(Map<String, TreeMap<ResourceLocation, Long>> map,
+    private static void checkFolder(Map<String, TreeMap<Identifier, Long>> map,
                                     String suffix,
                                     File file) {
         if (file == null) return;
@@ -582,7 +568,7 @@ public abstract class ResourceSelection
     }
 
     protected void loadFiles() {
-        Map<String, TreeMap<ResourceLocation, Long>> cache = resourcesData.get(suffix);
+        Map<String, TreeMap<Identifier, Long>> cache = resourcesData.get(suffix);
         if (cache != null) { data.putAll(cache); }
         else { preload(suffix); }
     }
@@ -591,7 +577,7 @@ public abstract class ResourceSelection
     public void tick() {
         super.tick();
         if (!data.isEmpty()) { return; }
-        Map<String, TreeMap<ResourceLocation, Long>> cache = resourcesData.get(suffix);
+        Map<String, TreeMap<Identifier, Long>> cache = resourcesData.get(suffix);
         if (cache != null && !cache.isEmpty()) {
             data.putAll(cache);
             init();
@@ -599,7 +585,7 @@ public abstract class ResourceSelection
     }
 
     protected void cancel() {
-        if (!baseResource.isEmpty()) { resource = new ResourceLocation(baseResource); }
+        if (!baseResource.isEmpty()) { resource = Identifier.parse(baseResource); }
         else { resource = null; }
     }
 
@@ -609,14 +595,13 @@ public abstract class ResourceSelection
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
         if (suffix.equals(".png")) {
             /* Texture manager data */
-            for (ResourceLocation key : ((ITextureManagerMixin) minecraft.getTextureManager()).getByPath().keySet()) {
+            for (Identifier key : ((ITextureManagerMixin) minecraft.getTextureManager()).getByPath().keySet()) {
                 addFile(key);
             }
             /* Texture blocks data */
-            Map<ResourceLocation, TextureAtlasSprite> texturesByName = ((ITextureAtlasMixin) minecraft.getModelManager()
-                    .getAtlas(new ResourceLocation("minecraft", "textures/atlas/blocks.png"))).getTexturesByName();
-            for (ResourceLocation key : texturesByName.keySet()) {
-                addFile(new ResourceLocation(key.getNamespace(), "textures/" + key.getPath() + ".png"));
+            Map<Identifier, TextureAtlasSprite> texturesByName = ((ITextureAtlasMixin) minecraft.getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS)).getTexturesByName();
+            for (Identifier key : texturesByName.keySet()) {
+                addFile(Identifier.fromNamespaceAndPath(key.getNamespace(), "textures/" + key.getPath() + ".png"));
             }
         }
         /* Mod jars */
@@ -628,7 +613,7 @@ public abstract class ResourceSelection
         PackRepository repos = Minecraft.getInstance().getResourcePackRepository();
         for (Pack pack : repos.getSelectedPacks()) {
             if (pack == null) { continue; }
-            progressPackResources(pack.open());
+            pack.open().forEach(this::progressPackResources);
         }
         /* Custom mod resources */
         checkFolder(new File(CustomNpcs.Dir, "assets"));
@@ -636,17 +621,11 @@ public abstract class ResourceSelection
 
     protected void progressPackResources(PackResources packResources) {
         if (packResources instanceof IFilePackResourcesMixin filePack) {
-            progressFile(filePack.getFile());
-            try { checkZipFile(filePack.getZipFile()); } catch (Exception ignored) { }
-        }
-        else if (packResources instanceof DelegatingPackResources delegatingPack) {
-            Map<String, List<PackResources>> map = ((IDelegatingPackResourcesMixin) delegatingPack).getNamespacesAssets();
-            for (String mod : map.keySet()) {
-                for (PackResources packRes : map.get(mod)) { progressPackResources(packRes); }
-            }
+            progressFile(((noppes.npcs.mixin.server.packs.ISharedZipFileAccessMixin) filePack.getZipFileAccess()).getFile());
+            try { checkZipFile(((noppes.npcs.mixin.server.packs.ISharedZipFileAccessMixin) filePack.getZipFileAccess()).invokeGetOrCreateZipFile()); } catch (Exception ignored) { }
         }
         else if (packResources instanceof VanillaPackResources vanillaPack) {
-            for (Path path : ((IVanillaPackResourcesMixin) vanillaPack).getPathsForType().get(PackType.CLIENT_RESOURCES)) { progressPath(path); }
+            for (Path path : ((noppes.npcs.mixin.server.packs.IFixedPathPackResourcesMixin) ((IVanillaPackResourcesMixin) vanillaPack).getFullResources()).getPathsForType().get(PackType.CLIENT_RESOURCES)) { progressPath(path); }
         }
     }
 
@@ -677,7 +656,7 @@ public abstract class ResourceSelection
         if (!p.startsWith("assets")) { return; }
         p = p.substring(7);
         if (!p.contains("/")) { return; }
-        //ResourceLocation location = new ResourceLocation()
+        //Identifier location = new Identifier()
         long size = 0L;
         try  {
             BasicFileAttributes attrs = Files.readAttributes(path, BasicFileAttributes.class);
@@ -685,11 +664,11 @@ public abstract class ResourceSelection
         }
         catch (Exception e) { LogWriter.info("Error create png file path: "+e); }
         try  {
-            ResourceLocation location = new ResourceLocation(p.substring(0, p.indexOf("/")), p.substring(p.indexOf("/") + 1));
+            Identifier location = Identifier.fromNamespaceAndPath(p.substring(0, p.indexOf("/")), p.substring(p.indexOf("/") + 1));
             if (!suffix.isEmpty() && !location.getPath().toLowerCase().endsWith(suffix.toLowerCase())) { return; }
             if (!data.containsKey(location.getNamespace())) { data.put(location.getNamespace(), new TreeMap<>()); }
             else {
-                for (ResourceLocation r : data.get(location.getNamespace()).keySet()) {
+                for (Identifier r : data.get(location.getNamespace()).keySet()) {
                     if (r.getPath().equals(location.getPath())) { return; }
                 }
             }
@@ -698,13 +677,13 @@ public abstract class ResourceSelection
         catch (Exception ignored) {}
     }
 
-    protected void addFile(ResourceLocation location) {
+    protected void addFile(Identifier location) {
         String path = location.getPath();
         if (!suffix.isEmpty() && !path.toLowerCase().endsWith(suffix.toLowerCase())) { return; }
         String domain = location.getNamespace();
         if (!data.containsKey(domain)) { data.put(domain, new TreeMap<>()); }
         else {
-            for (ResourceLocation r : data.get(domain).keySet()) {
+            for (Identifier r : data.get(domain).keySet()) {
                 if (r.getPath().equals(path)) { return; }
             }
         }
@@ -740,11 +719,11 @@ public abstract class ResourceSelection
         String domain = path.substring(0, path.indexOf("/"));
         if (domain.isEmpty()) { return; }
         path = path.substring(path.indexOf("/") + 1);
-        ResourceLocation res = new ResourceLocation(domain, path);
+        Identifier res = Identifier.fromNamespaceAndPath(domain, path);
         if (!data.containsKey(domain)) {
             data.put(domain, new TreeMap<>());
         } else {
-            for (ResourceLocation r : data.get(domain).keySet()) {
+            for (Identifier r : data.get(domain).keySet()) {
                 if (r.getPath().equals(path)) { return; }
             }
         }

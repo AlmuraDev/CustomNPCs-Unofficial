@@ -8,14 +8,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -48,14 +47,14 @@ public class SubGuiNPCManageDeal extends GuiContainerNPCInterface<ContainerNPCTr
         implements ICustomScrollListener, ITextfieldListener {
 
     protected static final Random rnd = new Random();
-    protected final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "textures/gui/menubg.png");
+    protected final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/menubg.png");
     protected final Deal deal;
     protected final int[][] slotPoses = new int[10][2];
     protected GuiCustomScrollNop scroll;
-    protected ResourceLocation objCase;
+    protected Identifier objCase;
     public static Screen parent;
     //case
-    protected Map<String, ResourceLocation> materialTextures = new HashMap<>();
+    protected Map<String, Identifier> materialTextures = new HashMap<>();
     protected ParameterizedModel CHEST_FULL;
     protected ParameterizedModel CHEST_BODY;
     protected ParameterizedModel CHEST_TOP;
@@ -138,10 +137,10 @@ public class SubGuiNPCManageDeal extends GuiContainerNPCInterface<ContainerNPCTr
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
         // Background
-        graphics.blit(background, guiLeft, guiTop, 0, 0, 182, imageHeight);
-        graphics.blit(resource, guiLeft + 182, guiTop, 256 - imageWidth + 182, 0, imageWidth - 182, imageHeight);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, background, guiLeft, guiTop, 0, 0, 182, imageHeight);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, resource, guiLeft + 182, guiTop, 256 - imageWidth + 182, 0, imageWidth - 182, imageHeight);
         int x0 = guiLeft + 4;
         int x1 = x0 + 59;
         int y0 = guiTop + 3;
@@ -153,33 +152,33 @@ public class SubGuiNPCManageDeal extends GuiContainerNPCInterface<ContainerNPCTr
             graphics.fillGradient(x0 + 1, y2, x1, y1, 0x0, color);
         }
         // Slots
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         for (int slotId = deal.isCase() ? 1 : 0; slotId < 10; ++slotId) {
             int x = guiLeft + slotPoses[slotId][0];
             int y = guiTop + slotPoses[slotId][1];
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            graphics.blit(GuiBasic.RESOURCE_SLOT, x - 1, y - 1, 0, 0, 18, 18);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.RESOURCE_SLOT, x - 1, y - 1, 0, 0, 18, 18);
         }
         int color = new Color(0x80000000).getRGB();
-        graphics.hLine(guiLeft + 170, guiLeft + imageWidth - 4, guiTop + 15, color);
-        graphics.hLine(guiLeft + 4, guiLeft + 170, guiTop + 132, color);
-        graphics.vLine(guiLeft + 170, guiTop + 3, guiTop + imageHeight - 4, color);
-        graphics.hLine(x0 + 1, guiLeft + 170, y0 + 1, color);
-        graphics.hLine(x0 + 1, x1, y2, color);
-        graphics.vLine(x0, y0, guiTop + imageHeight - 4, color);
-        graphics.vLine(x1, y0, y1, color);
+        graphics.horizontalLine(guiLeft + 170, guiLeft + imageWidth - 4, guiTop + 15, color);
+        graphics.horizontalLine(guiLeft + 4, guiLeft + 170, guiTop + 132, color);
+        graphics.verticalLine(guiLeft + 170, guiTop + 3, guiTop + imageHeight - 4, color);
+        graphics.horizontalLine(x0 + 1, guiLeft + 170, y0 + 1, color);
+        graphics.horizontalLine(x0 + 1, x1, y2, color);
+        graphics.verticalLine(x0, y0, guiTop + imageHeight - 4, color);
+        graphics.verticalLine(x1, y0, y1, color);
         // case
         if (deal.isCase() && objCase != null) {
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             matrixStack.pushPose();
             matrixStack.translate(guiLeft + 30, guiTop + 21, 50.0f);
             if ((System.currentTimeMillis()) % 10000 < 2000) {
                 float i = (float) ((System.currentTimeMillis()) % 2000);
                 if (!start) {
-                    matrixStack.mulPose(Axis.XP.rotationDegrees(-15.0f));
-                    matrixStack.mulPose(Axis.YP.rotationDegrees(-75.0f));
+                    matrixStack.rotate(Axis.XP.rotationDegrees(-15.0f));
+                    matrixStack.rotate(Axis.YP.rotationDegrees(-75.0f));
                     matrixStack.scale(16.0f, -16.0f, 16.0f);
-                    ModelBuffer.render(CHEST_FULL, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                    noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_FULL, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                     if (i >= 1980) { start = true; }
                 }
                 else {
@@ -189,37 +188,37 @@ public class SubGuiNPCManageDeal extends GuiContainerNPCInterface<ContainerNPCTr
                         if (i < 600) { rot = 0.033333f * i; }
                         else if (i < 1700) { rot = - 0.027273f * i + 36.363636f; }
                         else { rot = 0.033333f * i - 66.666666f; }
-                        matrixStack.mulPose(Axis.XP.rotationDegrees(-15.0f));
-                        matrixStack.mulPose(Axis.YP.rotationDegrees(-75.0f + rot));
+                        matrixStack.rotate(Axis.XP.rotationDegrees(-15.0f));
+                        matrixStack.rotate(Axis.YP.rotationDegrees(-75.0f + rot));
                         matrixStack.scale(16.0f, -16.0f, 16.0f);
-                        ModelBuffer.render(CHEST_FULL, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                        noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_FULL, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                     }
                     else {
-                        matrixStack.mulPose(Axis.XP.rotationDegrees(-15.0f));
-                        matrixStack.mulPose(Axis.YP.rotationDegrees(-75.0f));
+                        matrixStack.rotate(Axis.XP.rotationDegrees(-15.0f));
+                        matrixStack.rotate(Axis.YP.rotationDegrees(-75.0f));
                         matrixStack.scale(16.0f, -16.0f, 16.0f);
-                        ModelBuffer.render(CHEST_BODY, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                        noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_BODY, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                         if (i < 1500) { rot = 0.016667f * i; }
                         else if (i < 1900) { rot = 25.0f; }
                         else { rot = -0.25f * i + 500.0f; }
                         matrixStack.pushPose();
-                        matrixStack.mulPose(Axis.ZP.rotationDegrees(rot));
-                        ModelBuffer.render(CHEST_TOP, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                        matrixStack.rotate(Axis.ZP.rotationDegrees(rot));
+                        noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_TOP, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                         matrixStack.popPose();
                     }
                 }
             }
             else {
-                matrixStack.mulPose(Axis.XP.rotationDegrees(-15.0f));
-                matrixStack.mulPose(Axis.YP.rotationDegrees(-75.0f));
+                matrixStack.rotate(Axis.XP.rotationDegrees(-15.0f));
+                matrixStack.rotate(Axis.YP.rotationDegrees(-75.0f));
                 matrixStack.scale(16.0f, -16.0f, 16.0f);
-                ModelBuffer.render(CHEST_FULL, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_FULL, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
             }
             matrixStack.popPose();
-            graphics.hLine(guiLeft + 170, guiLeft + imageWidth - 4, guiTop + 143, color);
+            graphics.horizontalLine(guiLeft + 170, guiLeft + imageWidth - 4, guiTop + 143, color);
         }
         else {
-            graphics.hLine(guiLeft + 170, guiLeft + imageWidth - 4, guiTop + 160, color);
+            graphics.horizontalLine(guiLeft + 170, guiLeft + imageWidth - 4, guiTop + 160, color);
         }
     }
 
@@ -240,10 +239,10 @@ public class SubGuiNPCManageDeal extends GuiContainerNPCInterface<ContainerNPCTr
         addLabel(lId++, x, y + 1, Component.translatable("gui.type").append(":"))
                 .setSize(20, 12);
         addButton(4, x + 22, y, false, deal.isCase() ? 1 : 0, "enum.entity.item", "gui.case")
-                .setSize(80, 14)
+                .setSizes(80, 14)
                 .setHoverTexts("market.hover.deal.type");
         addButton(66, guiLeft + imageWidth - 17, y - 2, "X")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setHoverTexts("hover.back");
         ICustomDrop[] caseItems = deal.getCaseItems();
         if (scroll == null) { scroll = addScroll(0).setSize(102, 116); }
@@ -263,14 +262,14 @@ public class SubGuiNPCManageDeal extends GuiContainerNPCInterface<ContainerNPCTr
             }
             scroll.setUnsortedList(list).setStacks(stacks).setHoverTexts(hts);
             addButton(5, x, y, "gui.add")
-                    .setSize(32, 14)
+                    .setSizes(32, 14)
                     .setHoverTexts("market.hover.case.add");
             addButton(6, x + 34, y, "gui.remove")
-                    .setSize(32, 14)
+                    .setSizes(32, 14)
                     .setIsEnabled(scroll.hasSelected())
                     .setHoverTexts("market.hover.case.del");
             addButton(7, x + 68, y, "selectServer.edit")
-                    .setSize(34, 14)
+                    .setSizes(34, 14)
                     .setIsEnabled(scroll.hasSelected())
                     .setHoverTexts("market.hover.case.edit");
         }
@@ -279,7 +278,7 @@ public class SubGuiNPCManageDeal extends GuiContainerNPCInterface<ContainerNPCTr
         x = guiLeft + 174;
         y = guiTop + 4;
         addLabel(lId++, x, y, "marcet.deal.settings")
-                .setSize(200, 12)
+                .setSizes(200, 12)
                 .setHoverTexts("market.hover.deal.section");
         addLabel(lId++, x, (y += 14) + 1, "market.currency")
                 .setSize(98, 12);
@@ -313,26 +312,26 @@ public class SubGuiNPCManageDeal extends GuiContainerNPCInterface<ContainerNPCTr
         addLabel(lId++, x, (y += 15) + 1, "gui.ignoreDamage")
                 .setSize(98, 12);
         addButton(0, x + 100, y, false, deal.getIgnoreDamage() ? 1 : 0, "gui.ignoreDamage.0", "gui.ignoreDamage.1")
-                .setSize(80, 14)
+                .setSizes(80, 14)
                 .setHoverTexts("recipe.hover.damage");
         addLabel(lId++, x, (y += 16) + 1, "gui.ignoreNBT")
                 .setSize(98, 12);
         addButton(1, x + 100, y, false, deal.getIgnoreNBT() ? 1 : 0, "gui.ignoreNBT.0", "gui.ignoreNBT.1")
-                .setSize(80, 14)
+                .setSizes(80, 14)
                 .setHoverTexts("recipe.hover.nbt");
         addLabel(lId++, x, (y += 16) + 1, "availability.options")
                 .setSize(98, 12);
         addButton(2, x + 100, y, "selectServer.edit")
-                .setSize(80, 14)
+                .setSizes(80, 14)
                 .setHoverTexts("availability.hover");
         addLabel(lId++, x, (y += 16) + 1, "market.case.color")
                 .setSize(98, 12);
         add(new GuiColorButtonNop(this, 8, x + 100, y, deal.getRarityColor())
-                .setSize(80, 14)
+                .setSizes(80, 14)
                 .setHoverTexts("market.hover.deal.color"));
         materialTextures.clear();
         addCheckBox(10, x, y += 16, "market.deal.barter.true", "market.deal.barter.false", false)
-                .setSize(200, 12)
+                .setSizes(200, 12)
                 .setIsEnabled(false);
         if (deal.isCase()) {
             addCheckBox(11, x, y += 16, "market.deal.show.case.info.true", "market.deal.show.case.info.false", deal.showInCase())
@@ -340,7 +339,7 @@ public class SubGuiNPCManageDeal extends GuiContainerNPCInterface<ContainerNPCTr
             addLabel(lId, x, (y += 17) + 1, Component.translatable("gui.case").append(":"))
                     .setSize(98, 12);
             addButton(9, x + 100, y, "selectServer.edit")
-                    .setSize(80, 14)
+                    .setSizes(80, 14)
                     .setHoverTexts("market.hover.deal.case");
             objCase = deal.getCaseObjModel();
             if (minecraft == null) { minecraft = Minecraft.getInstance(); }
@@ -357,7 +356,7 @@ public class SubGuiNPCManageDeal extends GuiContainerNPCInterface<ContainerNPCTr
         else {
             objCase = null;
             addButton(3, x, y + 16, false, deal.getType(), "market.deal.type.0", "market.deal.type.1", "market.deal.type.2")
-                    .setSize(200, 14)
+                    .setSizes(200, 14)
                     .setHoverTexts("market.hover.set.type");
             menu.setSlotPos(0, slotPoses[0]);
         }

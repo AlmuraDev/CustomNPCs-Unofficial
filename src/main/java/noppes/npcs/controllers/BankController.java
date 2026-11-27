@@ -1,5 +1,7 @@
 package noppes.npcs.controllers;
 
+import noppes.npcs.NBTTags;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -60,14 +62,14 @@ public class BankController {
    }
 
    private void loadBanksData(File file) throws IOException {
-      loadBanks(NbtIo.readCompressed(new FileInputStream(file)));
+      loadBanks(noppes.npcs.util.Compat.readCompressed(new FileInputStream(file)));
    }
 
    public void loadBanks(CompoundTag compound) {
       List<Bank> banksIn = new ArrayList<>();
-      ListTag list = compound.getList("Data", 10);
+      ListTag list = compound.getListOrEmpty("Data");
       for (int i = 0; i < list.size(); ++i) {
-         CompoundTag nbtBank = list.getCompound(i);
+         CompoundTag nbtBank = list.getCompoundOrEmpty(i);
          Bank bank = new Bank();
          bank.load(nbtBank);
          banksIn.add(bank);
@@ -77,8 +79,8 @@ public class BankController {
    }
 
    public void loadBank(CompoundTag nbtBank) {
-      int bankId = nbtBank.getInt("BankID");
-      if (nbtBank.contains("BankID", 3) && bankId >= 0) {
+      int bankId = nbtBank.getIntOr("BankID", 0);
+      if (NBTTags.has(nbtBank, "BankID", 3) && bankId >= 0) {
          Bank bank = null;
          for (Bank b : banks) {
             if (b.id == bankId) {
@@ -136,7 +138,7 @@ public class BankController {
          File file = new File(saveDir, "bank.dat_new");
          File file1 = new File(saveDir, "bank.dat_old");
          File file2 = new File(saveDir, "bank.dat");
-         NbtIo.writeCompressed(getNBT(), new FileOutputStream(file));
+         noppes.npcs.util.Compat.writeCompressed(getNBT(), new FileOutputStream(file));
          if (file1.exists() && !file1.delete()) { LogWriter.debug("Error delete \"" + file1.getName() + "\" file"); }
          if (!file2.renameTo(file1) || (file2.exists() && !file2.delete())) { LogWriter.debug("Error delete or rename \"" + file2.getName() + "\" file"); }
          if (!file.renameTo(file2) || (file.exists() && !file.delete())) { LogWriter.debug("Error delete or rename \"" + file.getName() + "\" file"); }

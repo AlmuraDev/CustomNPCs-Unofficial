@@ -1,16 +1,14 @@
 package noppes.npcs.client.model;
 
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.client.model.animation.AddedPartConfig;
 
-@OnlyIn(Dist.CLIENT)
 public class ModelRendererAlt {
 
-    public ResourceLocation objLocationUp = null;
-    public ResourceLocation objLocationDown = null;
+    public Identifier objLocationUp = null;
+    public Identifier objLocationDown = null;
 
     public ModelRendererAlt(EntityModel<?> baseModel, AddedPartConfig addedPartConfig) {
 
@@ -73,9 +71,9 @@ public class ModelRendererAlt {
     private final float[] baseRotationPoint;
 
     // Custom
-    public ResourceLocation textureLocation = null;
-    public ResourceLocation objLocationUp = null;
-    public ResourceLocation objLocationDown = null;
+    public Identifier textureLocation = null;
+    public Identifier objLocationUp = null;
+    public Identifier objLocationDown = null;
     public boolean isArmor;
 
     public ModelRendererAlt(ModelBase model, EnumParts enumPart, int textureU, int textureV, boolean normal) {
@@ -101,7 +99,7 @@ public class ModelRendererAlt {
         objLocationUp = addedPartConfig.objUp;
         objLocationDown = addedPartConfig.objDown;
         textureLocation = addedPartConfig.location;
-        Map<String, ResourceLocation> map = new HashMap<>();
+        Map<String, Identifier> map = new HashMap<>();
         map.put("All", textureLocation);
         if (objLocationUp != null) { displayOBJListUp = ModelBuffer.getParameterizedModel(objLocationUp, null, map, false, 0, true); }
         if (objLocationDown != null) { displayOBJListDown = ModelBuffer.getParameterizedModel(objLocationDown, null, map, false, 0, true); }
@@ -162,7 +160,7 @@ public class ModelRendererAlt {
     @Override
     public void render(float scale) {
         if (isHidden || !showModel) { return; }
-        GlStateManager.pushMatrix();
+        GlStateManager.pushPose();
         postRender(scale);
         // Tint
         if (al != 0.0f) {
@@ -194,7 +192,7 @@ public class ModelRendererAlt {
             }
             for (ModelRenderer model : del) { childModels.remove(model); }
         }
-        GlStateManager.popMatrix();
+        GlStateManager.popPose();
     }
 
     private void clearData() {
@@ -818,10 +816,10 @@ public class ModelRendererAlt {
             return;
         }
         CustomArmor armor = (CustomArmor) stack.getItem();
-        Map<String, ResourceLocation> map = new HashMap<>();
-        ResourceLocation mainTexture = ModelBuffer.getMainOBJTexture(armor.objModel);
+        Map<String, Identifier> map = new HashMap<>();
+        Identifier mainTexture = ModelBuffer.getMainOBJTexture(armor.objModel);
         if (mainTexture != null && stack.hasTagCompound() && stack.getTagCompound() != null && stack.getTagCompound().hasKey("OBJTexture")) {
-            map.put(mainTexture.toString(), new ResourceLocation(stack.getTagCompound().getString("OBJTexture")));
+            map.put(mainTexture.toString(), Identifier.parse(stack.getTagCompound().getStringOr("OBJTexture", "")));
         } else if (textureLocation != null) {
             map.put("All", textureLocation);
         }

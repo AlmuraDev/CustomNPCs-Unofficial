@@ -5,12 +5,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.TickEvent.LevelTickEvent;
-import net.minecraftforge.event.TickEvent.Phase;
-import net.minecraftforge.event.TickEvent.PlayerTickEvent;
-import net.minecraftforge.event.TickEvent.ServerTickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.LogicalSide;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.LogicalSide;
 import noppes.npcs.api.event.WorldEvent;
 import noppes.npcs.controllers.*;
 import noppes.npcs.controllers.data.*;
@@ -34,14 +33,13 @@ public class ServerTickHandler {
    public int ticks = 0;
 
    @SubscribeEvent
-   public void cnpcPlayerTick(PlayerTickEvent event) {
-      if (event.side != LogicalSide.SERVER || event.phase != Phase.START) { return; }
-      CustomNpcs.debugData.start(event.player);
-      ServerPlayer player = (ServerPlayer) event.player;
+   public void cnpcPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Pre event) {
+      if (!(event.getEntity() instanceof ServerPlayer player)) { return; }
+      CustomNpcs.debugData.start(player);
       // fixed a bug where NPCs wouldn't attack if they were less than 0.5
       if (player.getHealth() > 0 && player.getHealth() < 1.0f) { player.setHealth(1.0f); }
       PlayerData data = PlayerData.get(player);
-      if (player.getCommandSenderWorld().getDayTime() % 24000L == 1L || player.getCommandSenderWorld().getDayTime() % 240000L == 12001L ||
+      if (player.level().getOverworldClockTime() % 24000L == 1L || player.level().getOverworldClockTime() % 240000L == 12001L ||
               (data.prevHeldItem != player.getMainHandItem() && (data.prevHeldItem.getItem() == CustomItems.wand || player.getMainHandItem().getItem() == CustomItems.wand))) {
          VisibilityController.instance.onUpdate(player);
       }
@@ -72,8 +70,8 @@ public class ServerTickHandler {
             }
             if (npc != null && npc.role instanceof RoleFollower follower) {
                if (!player.level().dimension().equals(npc.level().dimension())) {
-                  npc = (EntityNPCInterface) Util.instance.teleportEntity(player.getServer(), npc, player.level().dimension(), player.getX(), player.getY(), player.getZ());
-                  fs.dimId = npc.level().dimension().location();
+                  npc = (EntityNPCInterface) Util.instance.teleportEntity(noppes.npcs.util.Compat.getServer(player), npc, player.level().dimension(), player.getX(), player.getY(), player.getZ());
+                  fs.dimId = npc.level().dimension().identifier();
                   fs.id = npc.getUUID();
                   npc.getNavigation().moveTo(player, npc.ais.canSprint ? 1.3 : 1.0d);
                }
@@ -140,14 +138,15 @@ public class ServerTickHandler {
          Packets.send(player, new PacketSync(6, data.overlay.save(new CompoundTag()), false));
          data.overlay.updateClient = false;
       }
-      CustomNpcs.debugData.end(event.player);
+      CustomNpcs.debugData.end(player);
    }
 
    @SubscribeEvent
-   public void cnpcServerTick(ServerTickEvent event) {
-      if (event.side != LogicalSide.SERVER || event.phase != Phase.START) { return; }
+   public void cnpcServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Pre event) {
       CustomNpcs.debugData.start("Mod");
       ticks++;
+      // 26.3 scoreboards have no change listeners: availability scores and visibility are resent every second
+      if (ticks % 20 == 0) { CustomNpcs.syncAvailabilityScores(); }
       // New from Unofficial (BetaZavr)
       if (ticks % 5 == 0) { BorderController.getInstance().update(); }
       if (ticks % 20 == 0) {
@@ -170,7 +169,7 @@ public class ServerTickHandler {
                   continue;
                }
                ItemStack stack = null;
-               for (ItemStack s : bd.player.getInventory().items) {
+               for (ItemStack s : bd.player.getInventory().getNonEquipmentItems()) {
                   if (ItemBuilder.isBuilder(s, bd)) {
                      stack = s;
                      break;
@@ -193,10 +192,10 @@ public class ServerTickHandler {
    }
 
    @SubscribeEvent
-   public void cnpcLevelTick(LevelTickEvent event) {
-      if (event.side == LogicalSide.SERVER && event.phase == Phase.START) {
+   public void cnpcLevelTick(net.neoforged.neoforge.event.tick.LevelTickEvent.Pre event) {
+      if (event.getLevel() instanceof ServerLevel serverLevel) {
          CustomNpcs.debugData.start("Mod");
-         NPCSpawning.findChunksForSpawning((ServerLevel)event.level);
+         NPCSpawning.findChunksForSpawning(serverLevel);
          CustomNpcs.debugData.end("Mod");
       }
    }

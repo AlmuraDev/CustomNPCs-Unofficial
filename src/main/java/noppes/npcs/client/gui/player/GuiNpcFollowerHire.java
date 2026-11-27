@@ -2,7 +2,7 @@ package noppes.npcs.client.gui.player;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -59,10 +59,10 @@ public class GuiNpcFollowerHire extends GuiContainerNPCInterface<ContainerNPCFol
    }
 
    @Override
-   protected void renderBg(@NotNull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+   protected void renderBg(@NotNull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
       int l = (width - imageWidth) / 2;
       int i1 = (height - imageHeight) / 2;
-      graphics.blit(background, l, i1, 0, 0, imageWidth, imageHeight);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, background, l, i1, 0, 0, imageWidth, imageHeight);
       int index = 0;
       for(int slot = 0; slot < role.rentalItems.getContainerSize(); ++slot) {
          ItemStack itemstack = role.rentalItems.getItem(slot);
@@ -72,16 +72,16 @@ public class GuiNpcFollowerHire extends GuiContainerNPCInterface<ContainerNPCFol
             int yOffset = index * 18;
             int x = guiLeft + 89;
             int y = guiTop + yOffset + 10;
-            graphics.blit(GuiBasic.RESOURCE_SLOT, x - 1, y - 1, 0, 0, 18, 18);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.RESOURCE_SLOT, x - 1, y - 1, 0, 0, 18, 18);
             GuiBasic.renderStackInGUI(graphics, itemstack, x, y, 0.0f, 1.0f, null);
             Component daysS = Component.empty()
                     .append(" = " + days + " ")
                     .append(Component.translatable(days == 1 ? "follower.day": "follower.days"));
-            graphics.drawString(font, daysS, x + 16, y + 4,
+            graphics.text(font, daysS, x + 16, y + 4,
                     CustomNpcResourceListener.DefaultTextColor,
                     false);
             if (isMouseHover(mouseX, mouseY, x, y, 16, 16)) {
-               graphics.renderTooltip(font, itemstack, mouseX, mouseY);
+               graphics.setTooltipForNextFrame(font, itemstack, mouseX, mouseY);
             }
             ++index;
          }
@@ -92,17 +92,17 @@ public class GuiNpcFollowerHire extends GuiContainerNPCInterface<ContainerNPCFol
                  .append(Util.instance.getTextReducedNumber(role.rentalMoney, true, true, false))
                  .append(" " + CustomNpcs.displayCurrencies + " = " + days + " ")
                  .append(Component.translatable(days == 1 ? "follower.day": "follower.days"));
-         graphics.drawString(font, daysS, guiLeft + 90, guiTop + 69,
+         graphics.text(font, daysS, guiLeft + 90, guiTop + 69,
                  CustomNpcResourceListener.DefaultTextColor,
                  false);
       }
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics,  int mouseX, int mouseY, float partialTicks) {
+   public void render(@Nonnull GuiGraphicsExtractor graphics,  int mouseX, int mouseY, float partialTicks) {
       for (int i = 0; i < 3; ++i) {
          if (getButton(i) != null) {
-            getButton(i).setIsEnabled(player.isCreative() || Util.instance.canRemoveItems(player.getInventory().items, role.rentalItems.getItem(i), false, false));
+            getButton(i).setIsEnabled(player.isCreative() || Util.instance.canRemoveItems(player.getInventory().getNonEquipmentItems(), role.rentalItems.getItem(i), false, false));
          }
       }
       if (getButton(3) != null) {

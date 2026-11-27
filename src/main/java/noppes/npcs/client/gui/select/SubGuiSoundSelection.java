@@ -4,7 +4,7 @@ import java.util.*;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
@@ -14,7 +14,7 @@ import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.client.sounds.Weighted;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
@@ -76,15 +76,15 @@ public class SubGuiSoundSelection extends ResourceSelection {
          }
       }
       addButton(5, guiLeft + 216, h, options.size() > 1, option, options.toArray(new Object[0]))
-              .setSize(78, 20)
+              .setSizes(78, 20)
               .setIsEnabled(options.size() > 1)
               .setHoverTexts("selection.sound.hover.options");
       addButton(3, guiLeft + 144, h, "gui.play")
-              .setSize(70, 20)
+              .setSizes(70, 20)
               .setIsEnabled(selectDir != null && resource != null && scroll.hasSelected())
               .hasSound = false;
       addButton(4, guiLeft + 72, h, "gui.copy")
-              .setSize(70, 20)
+              .setSizes(70, 20)
               .setIsEnabled(selectDir != null && resource != null && scroll.hasSelected());
       if (selectDir != null && !selectDir.getNamespace().isEmpty()) {
          LinkedHashMap<Integer, List<Component>> map = new LinkedHashMap<>();
@@ -95,7 +95,7 @@ public class SubGuiSoundSelection extends ResourceSelection {
          scroll.setHoverTexts(map);
       }
       name = new GuiLabel(this, 1, "", guiLeft + 6, guiTop + imageHeight - 36)
-              .setSize(imageWidth - 93, 10)
+              .setSizes(imageWidth - 93, 10)
               .setColor(CustomNpcs.MainColor.getRGB());
       if (musicData != null) {
          name.setMessage(Component.literal(musicData.name)
@@ -103,7 +103,7 @@ public class SubGuiSoundSelection extends ResourceSelection {
                  .append(Component.literal(musicData.resource.getPath().replaceAll("/", ".")).withStyle(ChatFormatting.GRAY)));
       }
       time = new GuiLabel(this, 2, "", guiLeft + imageWidth - 85, guiTop + imageHeight - 36)
-              .setSize(80, 10)
+              .setSizes(80, 10)
               .setColor(CustomNpcs.MainColor.getRGB())
               .setAlignCenter();
    }
@@ -178,7 +178,7 @@ public class SubGuiSoundSelection extends ResourceSelection {
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       int left = guiLeft + 5;
       int right = guiLeft + imageWidth - 5;
@@ -194,7 +194,7 @@ public class SubGuiSoundSelection extends ResourceSelection {
          graphics.fill(left, top, right, bottom, alpha << 24);
          if (error != null) {
             if (delay == 0L) { delay = System.currentTimeMillis() + 4000L; }
-            graphics.drawCenteredString(minecraft.font, error, (right-left)/2, top + 1, CustomNpcs.MainColor.getRGB());
+            graphics.centeredText(minecraft.font, error, (right-left)/2, top + 1, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.MainColor.getRGB()));
             if (delay < System.currentTimeMillis()) { isPlay = false; }
             return;
          }
@@ -212,8 +212,8 @@ public class SubGuiSoundSelection extends ResourceSelection {
          } else {
             time.setMessage(Component.literal(Util.instance.ticksToElapsedTime((2500L - Math.min(2500L, Math.max(0L, System.currentTimeMillis() - wait))) / 50, false, false, false)).withStyle(ChatFormatting.GRAY));
          }
-         name.render(graphics, mouseX, mouseY, partialTicks);
-         time.render(graphics, mouseX, mouseY, partialTicks);
+         name.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+         time.extractRenderState(graphics, mouseX, mouseY, partialTicks);
       }
    }
 
@@ -239,7 +239,7 @@ public class SubGuiSoundSelection extends ResourceSelection {
 
    @Override
    protected void loadFiles() {
-      Map<String, TreeMap<ResourceLocation, Long>> cache = resourcesData.get(suffix);
+      Map<String, TreeMap<Identifier, Long>> cache = resourcesData.get(suffix);
       if (cache != null) { data.putAll(cache); return; }
       resetFiles();
       resourcesData.put(suffix, new TreeMap<>(data));
@@ -249,19 +249,19 @@ public class SubGuiSoundSelection extends ResourceSelection {
    protected void resetFiles() {
       data.clear();
       handler = Minecraft.getInstance().getSoundManager();
-      Collection<ResourceLocation> set = handler.getAvailableSounds();
-      for (ResourceLocation location : set) { addFile(location); }
+      Collection<Identifier> set = handler.getAvailableSounds();
+      for (Identifier location : set) { addFile(location); }
    }
 
    @Override
-   protected void addFile(ResourceLocation location) {
+   protected void addFile(Identifier location) {
       WeighedSoundEvents event = handler.getSoundEvent(location);
       if (event == null) { return; }
       String path = location.getPath();
       String domain = location.getNamespace();
       if (!data.containsKey(domain)) { data.put(domain, new TreeMap<>()); }
       else {
-         for (ResourceLocation r : data.get(domain).keySet()) {
+         for (Identifier r : data.get(domain).keySet()) {
             if (r.getPath().equals(path)) { return; }
          }
       }

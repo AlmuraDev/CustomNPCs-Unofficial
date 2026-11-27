@@ -3,8 +3,7 @@ package noppes.npcs.packets.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.client.gui.listeners.IGuiError;
 import noppes.npcs.shared.common.PacketBasic;
@@ -30,10 +29,9 @@ public class PacketGuiError extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
-      if (Minecraft.getInstance().screen instanceof IGuiError gui) { gui.setError(error, data); }
+      if (Minecraft.getInstance().gui.screen() instanceof IGuiError gui) { gui.setError(error, data); }
       CustomNpcs.debugData.end("Packets");
    }
 

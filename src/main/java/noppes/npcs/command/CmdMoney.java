@@ -40,7 +40,7 @@ public class CmdMoney {
                             return 1;
                         })
                         .then(Commands.argument("playername", PlayerDataArgument.dataArg())
-                                .requires((source) -> source.hasPermission(2))
+                                .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, 2))
                                 .suggests(PlayerDataArgument.getSuggests())
                                 .executes((context) -> {
                                     if (context.getSource().getPlayer() == null ||
@@ -68,7 +68,7 @@ public class CmdMoney {
                             return 1;
                         })
                         .then(Commands.argument("playername", PlayerDataArgument.dataArg())
-                                .requires((source) -> source.hasPermission(2))
+                                .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, 2))
                                 .suggests(PlayerDataArgument.getSuggests())
                                 .executes((context) -> {
                                     if (context.getSource().getPlayer() == null ||
@@ -91,7 +91,7 @@ public class CmdMoney {
     public static LiteralArgumentBuilder<CommandSourceStack> registerSet() {
         return Commands.literal("set")
                 .then(Commands.literal("money")
-                        .requires((source) -> source.hasPermission(2))
+                        .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, 2))
                         .then(Commands.argument("value", IntegerArgumentType.integer(0, Integer.MAX_VALUE))
                                 .suggests(getIntSuggests())
                                 .executes((context) -> {
@@ -139,7 +139,7 @@ public class CmdMoney {
                                         })))
                 )
                 .then(Commands.literal("donat")
-                        .requires((source) -> source.hasPermission(2))
+                        .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, 2))
                         .then(Commands.argument("value", IntegerArgumentType.integer(0, Integer.MAX_VALUE))
                                 .suggests(getIntSuggests())
                                 .executes((context) -> {
@@ -191,7 +191,7 @@ public class CmdMoney {
     public static LiteralArgumentBuilder<CommandSourceStack> registerAdd() {
         return Commands.literal("add")
                 .then(Commands.literal("money")
-                        .requires((source) -> source.hasPermission(2))
+                        .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, 2))
                         .then(Commands.argument("value", IntegerArgumentType.integer(Integer.MIN_VALUE, Integer.MAX_VALUE))
                                 .suggests(getIntSuggests())
                                 .executes((context) -> {
@@ -239,7 +239,7 @@ public class CmdMoney {
                                         })))
                 )
                 .then(Commands.literal("donat")
-                        .requires((source) -> source.hasPermission(2))
+                        .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, 2))
                         .then(Commands.argument("value", IntegerArgumentType.integer(Integer.MIN_VALUE, Integer.MAX_VALUE))
                                 .suggests(getIntSuggests())
                                 .executes((context) -> {

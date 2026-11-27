@@ -14,7 +14,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,7 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.api.NpcAPI;
@@ -62,11 +62,11 @@ public class DataScenes {
    }
 
    public void load(CompoundTag compound) {
-      ListTag list = compound.getList("Scenes", 10);
+      ListTag list = compound.getListOrEmpty("Scenes");
       scenes.clear();
       for(int i = 0; i < list.size(); ++i) {
          DataScenes.SceneContainer scene = new DataScenes.SceneContainer();
-         scene.load(list.getCompound(i));
+         scene.load(list.getCompoundOrEmpty(i));
          scenes.add(scene);
       }
    }
@@ -76,12 +76,12 @@ public class DataScenes {
       MutableComponent posClick = Component.literal(npc.getName().getString());
       posClick.setStyle(posClick.getStyle().withColor(ChatFormatting.BLUE)
               .withUnderlined(true)
-              .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/noppes world tp @p " +
-                      npc.level().dimension().location() +
+              .withClickEvent(new ClickEvent.RunCommand( "/noppes world tp @p " +
+                      npc.level().dimension().identifier() +
                       " " + npc.getX() +
                       " " + (npc.getY() + 0.25d) +
                       " " + npc.getZ()))
-              .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("script.hover.error.pos.tp"))));
+              .withHoverEvent(new HoverEvent.ShowText( Component.translatable("script.hover.error.pos.tp"))));
       return Component.empty()
               .append(Component.literal(" (NPC: ").withStyle(ChatFormatting.DARK_GRAY))
               .append(posClick)
@@ -196,11 +196,11 @@ public class DataScenes {
       }
 
       public void load(CompoundTag compound) {
-         enabled = compound.getBoolean("Enabled");
-         name = compound.getString("Name");
-         lines = compound.getString("Lines");
-         btn = compound.getInt("Button");
-         ticks = compound.getInt("Ticks");
+         enabled = compound.getBooleanOr("Enabled", false);
+         name = compound.getStringOr("Name", "");
+         lines = compound.getStringOr("Lines", "");
+         btn = compound.getIntOr("Button", 0);
+         ticks = compound.getIntOr("Ticks", 0);
          events.clear();
          for (String line : lines.split("\r\n|\r|\n")) {
             SceneEvent event = SceneEvent.parse(line);
@@ -229,7 +229,7 @@ public class DataScenes {
 
       private LivingEntity getEntity(String name) {
          try {
-            EntitySelector selector = new EntitySelectorParser(new StringReader(name)).parse();
+            EntitySelector selector = new EntitySelectorParser(new StringReader(name), true).parse();
             Level level = npc.level();
             CommandSourceStack commandSource = getCommandSource(name, level);
             Entity entity = selector.findSingleEntity(commandSource);
@@ -249,7 +249,7 @@ public class DataScenes {
 
       private @NotNull CommandSourceStack getCommandSource(String name, Level level) {
          Vec3 point = new Vec3(npc.getX() + 0.5, npc.getY() + 0.5D, npc.getZ() + 0.5D);
-         return new CommandSourceStack(npc.getFakeChatPlayer(), point, Vec2.ZERO, (ServerLevel) level, CustomNpcs.NpcUseOpCommands ? 4 : 2, "@CustomNPCs-" + name, Component.literal("@CustomNPCs-" + name), level.getServer(), npc){
+         return new CommandSourceStack(npc.getFakeChatPlayer().commandSource(), point, Vec2.ZERO, (ServerLevel) level, CustomNpcs.NpcUseOpCommands ? net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER : net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER, level.getServer(), npc){
             @Override
             public void sendFailure(@NotNull Component textIn) {
                super.sendFailure(textIn);
@@ -349,8 +349,8 @@ public class DataScenes {
 
                IItemStack itemstack = null;
                if (!args[1].equalsIgnoreCase("none")) {
-                  ResourceLocation resourcelocation = ResourceLocation.tryParse(args[1]);
-                  Item item = ForgeRegistries.ITEMS.getValue(resourcelocation);
+                  Identifier resourcelocation = Identifier.tryParse(args[1]);
+                  Item item = BuiltInRegistries.ITEM.getValue(resourcelocation);
                   if (item != null) {
                      int ix = args.length >= 3 ? ValueUtil.correctInt(Integer.parseInt(args[2]), 1, 64) : 1;
                      itemstack = Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(new ItemStack(item, ix));
@@ -395,8 +395,8 @@ public class DataScenes {
 
                ItemStack stack = ItemStackWrapper.MCItem(npc.inventory.getProjectile());
                if (args.length > 2) {
-                  ResourceLocation resourceLocationX = ResourceLocation.tryParse(args[2]);
-                  Item itemX = ForgeRegistries.ITEMS.getValue(resourceLocationX);
+                  Identifier resourceLocationX = Identifier.tryParse(args[2]);
+                  Item itemX = BuiltInRegistries.ITEM.getValue(resourceLocationX);
                   stack = itemX != null ? new ItemStack(itemX, 1) : ItemStack.EMPTY;
                }
                EntityProjectile projectile = npc.shoot(entityX, 100, stack, false);

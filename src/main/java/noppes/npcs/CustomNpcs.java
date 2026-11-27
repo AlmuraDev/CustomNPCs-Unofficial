@@ -4,6 +4,7 @@ import java.awt.*;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.util.*;
+import java.util.Optional;
 import java.util.List;
 
 import net.minecraft.ChatFormatting;
@@ -12,7 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundSetObjectivePacket;
 import net.minecraft.network.protocol.game.ClientboundSetScorePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerScoreboard;
-import net.minecraft.server.ServerScoreboard.Method;
+
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -21,25 +22,25 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Score;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.server.ServerAboutToStartEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStartingEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.neoforged.fml.loading.FMLPaths;
 import nikedemos.markovnames.generators.MarkovGenerator;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.wrapper.DataObject;
 import noppes.npcs.api.wrapper.WrapperNpcAPI;
-import noppes.npcs.client.ClientProxy;
 import noppes.npcs.command.CmdHeapAnalyzer;
 import noppes.npcs.command.CmdNoppes;
 import noppes.npcs.command.CmdSchematics;
@@ -96,7 +97,7 @@ public class CustomNpcs {
    @ConfigProp(info = "Normal players can use soulstone on all npcs", def = "false")
    public static boolean SoulStoneNPCs = false;
    @ConfigProp(info = "Show Debug", def = "false")
-   public static boolean VerboseDebug = true;
+   public static boolean VerboseDebug = false; // upstream shipped true (its debug packet log), the option says false
    @ConfigProp(info = "Enables Vine Growth", def = "true")
    public static boolean VineGrowthEnabled = true;
    @ConfigProp(info = "NPC scenes can be activated using special keys", def = "true")
@@ -257,7 +258,7 @@ public class CustomNpcs {
    public static int CoinCommission = 5;
 
    public static boolean FixUpdateFromPre_1_12 = false;
-   public static CommonProxy proxy = DistExecutor.unsafeRunForDist(() -> ClientProxy::new, () -> CommonProxy::new);
+   public static CommonProxy proxy = createProxy();
    public static CustomNpcs instance;
    public static boolean FreezeNPCs = false;
    public static final String MODID = "customnpcs";
@@ -284,23 +285,29 @@ public class CustomNpcs {
       if (!Dir.exists() && !Dir.mkdir()) { LogWriter.error("Error create config directory"); }
    }
 
-   public CustomNpcs() {
+   public CustomNpcs(IEventBus modBus) {
       instance = this;
       try {
-         // I'm tired of this warning in logs
-         java.lang.reflect.Method method = FMLJavaModLoadingContext.class.getMethod("get");
-         FMLJavaModLoadingContext context = (FMLJavaModLoadingContext) method.invoke(null);
-         context.getModEventBus().addListener(this::postLoad);
-         context.getModEventBus().addListener(this::setup);
-         context.getModEventBus().addListener(CustomFluidTypes::registerFluidTypes);
-         CustomTabs.CREATIVE_TABS.register(context.getModEventBus());
-         RecipeController.RECIPE_SERIALIZERS.register(context.getModEventBus());
-         CustomParticleTypes.CUSTOM_PARTICLES.register(context.getModEventBus());
+         modBus.addListener(this::postLoad);
+         modBus.addListener(this::setup);
+         modBus.addListener(CustomFluidTypes::registerFluidTypes);
+         modBus.addListener(Packets::registerPayloads);
+         CustomAttachments.ATTACHMENTS.register(modBus);
+         CustomTabs.CREATIVE_TABS.register(modBus);
+         RecipeController.RECIPE_SERIALIZERS.register(modBus);
+         CustomParticleTypes.CUSTOM_PARTICLES.register(modBus);
          File dir = new File(FMLPaths.CONFIGDIR.get().toFile(), "..");
          Config = new ConfigLoader(this, MODNAME, new File(dir, "config"));
-         CmdNoppes.registerArguments(context.getModEventBus());
+         CmdNoppes.registerArguments(modBus);
       }
       catch (Exception e) { e.printStackTrace(); }
+   }
+
+   /** The client proxy by name, so a dedicated server never loads its class. */
+   private static CommonProxy createProxy() {
+      if (FMLEnvironment.getDist() != Dist.CLIENT) { return new CommonProxy(); }
+      try { return (CommonProxy) Class.forName("noppes.npcs.client.ClientProxy").getDeclaredConstructor().newInstance(); }
+      catch (ReflectiveOperationException e) { throw new IllegalStateException("Custom NPCs client proxy", e); }
    }
 
    private void postLoad(FMLLoadCompleteEvent event) {
@@ -312,12 +319,12 @@ public class CustomNpcs {
    private void setup(FMLCommonSetupEvent event) {
       if (NpcNavRange < 16) { NpcNavRange = 16; }
 
-      Packets.register();
-      MinecraftForge.EVENT_BUS.register(new ServerEventsHandler());
-      MinecraftForge.EVENT_BUS.register(new ServerTickHandler());
-      MinecraftForge.EVENT_BUS.register(proxy);
-      MinecraftForge.EVENT_BUS.register(this);
-      MinecraftForge.EVENT_BUS.register(new CustomNpcsPermissions());
+
+      NeoForge.EVENT_BUS.register(new ServerEventsHandler());
+      NeoForge.EVENT_BUS.register(new ServerTickHandler());
+      // the proxies have no event handlers (26.3 NeoForge refuses to register a class without any)
+      NeoForge.EVENT_BUS.register(this);
+      NeoForge.EVENT_BUS.register(new CustomNpcsPermissions());
 
       Objects.requireNonNull(NpcAPI.Instance()).events().register(new AbilityEventHandler());
       proxy.load();
@@ -325,12 +332,12 @@ public class CustomNpcs {
 
       ScriptController controller = new ScriptController();
       if (EnableScripting && !controller.languages.isEmpty()) {
-         MinecraftForge.EVENT_BUS.register(controller);
-         MinecraftForge.EVENT_BUS.register((new ScriptPlayerEventHandler()).registerForgeEvents());
-         MinecraftForge.EVENT_BUS.register(new ScriptItemEventHandler());
+         NeoForge.EVENT_BUS.register(controller);
+         NeoForge.EVENT_BUS.register((new ScriptPlayerEventHandler()).registerForgeEvents());
+         NeoForge.EVENT_BUS.register(new ScriptItemEventHandler());
       }
 
-      setPrivateValue(RangedAttribute.class, (RangedAttribute)Attributes.MAX_HEALTH, Double.MAX_VALUE, 1);
+      ((RangedAttribute) Attributes.MAX_HEALTH.value()).maxValue = Double.MAX_VALUE;
       RecipeController.getInstance();
       DataObject.load();
    }
@@ -402,43 +409,29 @@ public class CustomNpcs {
       ServerLevel level;
       level = event.getServer().getLevel(Level.OVERWORLD);
       if (level != null) {
-         EntityNPCInterface.ChatEventPlayer = new FakePlayer(level, EntityNPCInterface.ChatEventProfile);
-         EntityNPCInterface.CommandPlayer = new FakePlayer(level, EntityNPCInterface.CommandProfile);
-         EntityNPCInterface.GenericPlayer = new FakePlayer(level, EntityNPCInterface.GenericProfile);
-      }
-      for (ServerLevel serverLevel : Server.getAllLevels()) {
-         level = serverLevel;
-         ServerScoreboard board = level.getScoreboard();
-         board.addDirtyListener(() -> {
-            Iterator<String> var1 = Availability.scores.iterator();
-            while (true) {
-               Objective so;
-               do {
-                  if (!var1.hasNext()) {
-                     debugData.end("Mod");
-                     return;
-                  }
-                  String objective = var1.next();
-                  so = board.getObjective(objective);
-               } while (so == null);
-               for (ServerPlayer player : Server.getPlayerList().getPlayers()) {
-                  if (!board.hasPlayerScore(player.getScoreboardName(), so) && board.getObjectiveDisplaySlotCount(so) == 0) {
-                     player.connection.send(new ClientboundSetObjectivePacket(so, 0));
-                  }
-                  Map<Objective, Score> map = ((IScoreboardMixin) board).getPlayerScores().computeIfAbsent(player.getScoreboardName(), (scoreboardName) -> new HashMap<>());
-                  Score sco = map.computeIfAbsent(so, (ob) -> new Score(board, ob, player.getScoreboardName()));
-                  player.connection.send(new ClientboundSetScorePacket(Method.CHANGE, so.getName(), sco.getOwner(), sco.getScore()));
-               }
-            }
-         });
-         board.addDirtyListener(() -> {
-            List<ServerPlayer> players = Server.getPlayerList().getPlayers();
-            for (ServerPlayer playerMP : players) {
-               VisibilityController.instance.onUpdate(playerMP);
-            }
-         });
+         EntityNPCInterface.ChatEventPlayer = new FakePlayer(level, EntityNPCInterface.ChatEventProfile.profile);
+         EntityNPCInterface.CommandPlayer = new FakePlayer(level, EntityNPCInterface.CommandProfile.profile);
+         EntityNPCInterface.GenericPlayer = new FakePlayer(level, EntityNPCInterface.GenericProfile.profile);
       }
       debugData.end("Mod");
+   }
+
+   /** Sends every player the scores availability checks read, and updates what NPCs they see (1.20: on scoreboard change). */
+   public static void syncAvailabilityScores() {
+      if (Server == null) { return; }
+      ServerScoreboard board = Server.getScoreboard();
+      for (String objective : new ArrayList<>(Availability.scores)) {
+         Objective so = board.getObjective(objective);
+         if (so == null) { continue; }
+         for (ServerPlayer player : Server.getPlayerList().getPlayers()) {
+            if (board.getPlayerScoreInfo(player, so) == null && board.getObjectiveDisplaySlotCount(so) == 0) {
+               player.connection.send(new ClientboundSetObjectivePacket(so, 0));
+            }
+            int value = board.getOrCreatePlayerScore(player, so).get();
+            player.connection.send(new ClientboundSetScorePacket(player.getScoreboardName(), so.getName(), value, Optional.empty(), Optional.empty()));
+         }
+      }
+      for (ServerPlayer playerMP : Server.getPlayerList().getPlayers()) { VisibilityController.instance.onUpdate(playerMP); }
    }
 
    @SubscribeEvent

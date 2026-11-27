@@ -7,21 +7,20 @@ import javax.annotation.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.common.NeoForge;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.api.constants.GuiComponentType;
@@ -36,7 +35,6 @@ import noppes.npcs.shared.common.util.LogWriter;
 import noppes.npcs.util.Util;
 import noppes.npcs.util.ValueUtil;
 
-@OnlyIn(Dist.CLIENT)
 public class GuiBasicContainer<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> implements IGuiInterface {
 
    public boolean drawDefaultBackground = true;
@@ -50,7 +48,7 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
 
    // New fields from Unofficial (BetaZavr)
    public float bgScale = 1.0F;
-   public ResourceLocation background = null;
+   public Identifier background = null;
    protected final List<Component> hoverText = new ArrayList<>();
    protected ClientProxy.FontContainer hoverFont = null;
    public int widthTexture = 0;
@@ -79,21 +77,22 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
       wrapper.init(minecraft, width, height);
    }
 
-   public static ResourceLocation getResource(String texture) {
-      return new ResourceLocation(CustomNpcs.MODID, "textures/gui/" + texture);
+   public static Identifier getResource(String texture) {
+      return Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/" + texture);
    }
 
    @Override
    public void containerTick() { wrapper.tick(); }
 
-   @Override
    public boolean mouseScrolled(double mouseX, double mouseY, double scrolled) {
-      return wrapper.mouseScrolled(mouseX, mouseY, scrolled) || super.mouseScrolled(mouseX, mouseY, scrolled);
+      return wrapper.mouseScrolled(mouseX, mouseY, scrolled) || super.mouseScrolled(mouseX, mouseY, 0.0D, scrolled);
    }
 
    @Override
+   public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) { return mouseScrolled(mouseX, mouseY, scrollY); }
+
    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
-      boolean bo  = wrapper.mouseClicked(mouseX, mouseY, mouseButton) || super.mouseClicked(mouseX, mouseY, mouseButton);
+      boolean bo  = wrapper.mouseClicked(mouseX, mouseY, mouseButton) || super.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false);
       if (GuiTextFieldNop.getActive() != null) {
          for (IComponentGui component : wrapper.components) {
             if (component instanceof GuiTextArea area) {
@@ -106,21 +105,28 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
    }
 
    @Override
+   public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseClicked(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
+
    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double dx, double dy) {
       if (wrapper.mouseDragged(mouseX, mouseY, mouseButton, dx, dy)) {
          return true;
       } else if (getFocused() != null && isDragging() && mouseButton == 0) {
-         getFocused().mouseDragged(mouseX, mouseY, mouseButton, dx, dy);
+         getFocused().mouseDragged(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), dx, dy);
          return true;
       } else {
-         return super.mouseDragged(mouseX, mouseY, mouseButton, dx, dy);
+         return super.mouseDragged(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), dx, dy);
       }
    }
 
    @Override
+   public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseDragged(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button()), dragX, dragY); }
+
    public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
-      return wrapper.mouseReleased(mouseX, mouseY, mouseButton) || super.mouseReleased(mouseX, mouseY, mouseButton);
+      return wrapper.mouseReleased(mouseX, mouseY, mouseButton) || super.mouseReleased(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton));
    }
+
+   @Override
+   public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseReleased(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
 
    @Nullable
    public Slot findSlot(double mouseX, double mouseY, Slot foundSlot) { return foundSlot; }
@@ -131,14 +137,18 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
    @Override
    public GuiWrapper getWrapper() { return wrapper; }
 
-   @Override
-   public boolean charTyped(char c, int i) { return wrapper.charTyped(c, i) || super.charTyped(c, i); }
+   public boolean charTyped(char c, int i) { return wrapper.charTyped(c, i) || super.charTyped(noppes.npcs.client.util.InputCompat.character(c, i)); }
 
    @Override
+   public boolean charTyped(net.minecraft.client.input.CharacterEvent event) { return charTyped(noppes.npcs.client.util.InputCompat.toChar(event), noppes.npcs.client.util.InputCompat.modifiers()); }
+
    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       GuiBasic.checkAltH();
-      return wrapper.keyPressed(keyCode, scanCode, modifiers) || super.keyPressed(keyCode, scanCode, modifiers);
+      return wrapper.keyPressed(keyCode, scanCode, modifiers) || super.keyPressed(noppes.npcs.client.util.InputCompat.key(keyCode, scanCode, modifiers));
    }
+
+   @Override
+   public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return keyPressed(event.key(), event.keycode(), event.modifiers()); }
 
    @Override
    public void setFocused(@Nullable GuiEventListener gui) {
@@ -364,10 +374,16 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
       return null;
    }
 
+   /** 26.3 container background: the default one (unless turned off), then 1.20's renderBg. */
    @Override
-   protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+   public void extractBackground(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+      if (drawDefaultBackground) { super.extractBackground(graphics, mouseX, mouseY, partialTick); }
+      renderBg(graphics, partialTick, mouseX, mouseY);
+   }
+
+   protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
       if (background != null) {
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
          matrixStack.translate((float)guiLeft, (float)guiTop, 0.0F);
          matrixStack.scale(bgScale, bgScale, bgScale);
@@ -386,7 +402,7 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
 
             for (int col = 0; col < maxCol; ++col) {
                for (int row = 0; row < maxRow; ++row) {
-                  graphics.blit(background, col * tileWidth,
+                  noppes.npcs.client.util.GuiDraw.blit(graphics, background, col * tileWidth,
                           row * tileHeight,
                           col == 0 ? 0 : col == maxCol - 1 ? uMax : uOffset,
                           row == 0 ? 0 : row == maxRow - 1 ? vMax : vOffset,
@@ -396,11 +412,11 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
             }
          }
          else if (imageWidth > 256) {
-            graphics.blit(background, 0, 0, 0, 0, 250, imageHeight);
-            graphics.blit(background, 250, 0, 256 - (imageWidth - 250), 0, imageWidth - 250, imageHeight);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 0, 0, 0, 250, imageHeight);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, background, 250, 0, 256 - (imageWidth - 250), 0, imageWidth - 250, imageHeight);
          }
          else {
-            graphics.blit(background, 0, 0, 0, 0, imageWidth, imageHeight);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 0, 0, 0, imageWidth, imageHeight);
          }
          matrixStack.popPose();
       }
@@ -416,10 +432,11 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
    public void save() { }
 
    @Override
-   protected void renderLabels(@Nonnull GuiGraphics graphics, int mouseX, int mouseY) {}
+   protected void extractLabels(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY) { renderLabels(graphics, mouseX, mouseY); }
 
-   @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   protected void renderLabels(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {}
+
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       wrapper.graphics = graphics;
       wrapper.mouseX = mouseX;
       wrapper.mouseY = mouseY;
@@ -431,26 +448,30 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
          x = 0;
          y = 0;
       }
-      super.render(graphics, x, y, partialTicks);
+      super.extractRenderState(graphics, x, y, partialTicks);
       if (title != null && !title.getString().isEmpty()) {
          GuiButtonNop.renderString(graphics, title, guiLeft + 4, guiTop + 5, guiLeft + imageWidth - 8, guiTop + 15,
                  CustomNpcs.LableColor.getRGB(), false, EnumAlignText.LEFT, true, null);
       }
       for (IComponentGui component : new ArrayList<>(wrapper.components)) {
-         if (component instanceof Renderable renderable) { renderable.render(graphics, x, y, partialTicks); }
+         if (component instanceof Renderable renderable) { renderable.extractRenderState(graphics, x, y, partialTicks); }
       }
       if (hasSubGui()) {
          menu.slots.addAll(slots);
-         graphics.pose().pushPose();
-         graphics.pose().translate(0.0F, 0.0F, 100.0F);
-         wrapper.subgui.render(graphics, mouseX, mouseY, partialTicks);
-         graphics.pose().popPose();
+         graphics.nextStratum(); // 1.20 lifted sub-GUIs 100 units above their parent
+         wrapper.subgui.extractRenderState(graphics, mouseX, mouseY, partialTicks);
       }
       else { renderTooltip(graphics, mouseX, mouseY); }
    }
 
    @Override
-   public void renderTooltip(@Nonnull GuiGraphics graphics, int mouseX, int mouseY) {
+   public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { render(graphics, mouseX, mouseY, partialTick); }
+
+   /** render() draws the tooltip itself (after any sub-GUI), so the container's own pass draws none. */
+   @Override
+   protected void extractTooltip(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY) { }
+
+   public void renderTooltip(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
       if (menu.getCarried().isEmpty() && hoveredSlot != null && hoveredSlot.hasItem()) {
          ItemStack itemstack = hoveredSlot.getItem();
          GuiTooltipUtils.renderTooltip(graphics, font, getTooltipFromContainerItem(itemstack), itemstack.getTooltipImage(), itemstack, mouseX, mouseY);
@@ -463,9 +484,8 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
       }
    }
 
-   @Override
-   public void renderBackground(@Nonnull GuiGraphics graphics) {
-      if (drawDefaultBackground) { super.renderBackground(graphics); }
+   /** 1.20 renderBackground: the default one is drawn by extractBackground. */
+   public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
       if (wrapper.subgui == null) { postDrawBackground(); }
    }
 
@@ -474,18 +494,18 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
    public void setScreen(Screen gui) {
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       if (gui == null) {
-         minecraft.setScreen(null);
+         minecraft.gui.setScreen(null);
          return;
       }
       ClientEvent.NextToGuiCustomNpcs event = new ClientEvent.NextToGuiCustomNpcs(NoppesUtilServer.getEditingNpc(player), this, gui);
-      MinecraftForge.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(NeoForge.EVENT_BUS, event);
       if (event.returnGui == null || event.isCanceled()) { return; }
-      minecraft.setScreen(event.returnGui);
+      minecraft.gui.setScreen(event.returnGui);
    }
 
    public void setSubGui(Screen gui) {
       ClientEvent.SubGuiCustomNpcs event = new ClientEvent.SubGuiCustomNpcs(NoppesUtilServer.getEditingNpc(player), gui, wrapper.subgui);
-      MinecraftForge.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(NeoForge.EVENT_BUS, event);
       if (event.isCanceled()) { return; }
 
       if (event.returnGui != null) { LogWriter.debug("Open SubGUI - " + event.returnGui.getClass() + "; In " + getClass().getSimpleName()); }
@@ -518,7 +538,7 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
 
    // New from Unofficial (BetaZavr)
    public void setBackground(String texture) {
-      background = new ResourceLocation(CustomNpcs.MODID, "textures/gui/" + texture);
+      background = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/" + texture);
       switch (texture) {
          case "bgfilled.png": {
             widthTexture = 256;
@@ -609,23 +629,23 @@ public class GuiBasicContainer<T extends AbstractContainerMenu> extends Abstract
    }
 
    @Override
-   public void drawWait(GuiGraphics graphics) {
+   public void drawWait(GuiGraphicsExtractor graphics) {
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       if (minecraft.level != null) {
          int x = minecraft.getWindow().getGuiScaledWidth() / 2;
          int y = minecraft.getWindow().getGuiScaledHeight() / 2 - 30;
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
          matrixStack.translate(0.0f, 0.0f, 150.0f);
-         graphics.drawCenteredString(minecraft.font, Component.translatable("gui.wait", ""), width / 2, height / 2, CustomNpcs.MainColor.getRGB());
+         graphics.centeredText(minecraft.font, Component.translatable("gui.wait", ""), width / 2, height / 2, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.MainColor.getRGB()));
          int pos_0 = (int) Math.floor((double) (minecraft.level.getGameTime() % 16) / 2.0d);
-         graphics.blit(GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_0) - 1, y + GuiBasic.getPosY.apply(pos_0) - 1, 0, 12, 6, 6);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_0) - 1, y + GuiBasic.getPosY.apply(pos_0) - 1, 0, 12, 6, 6);
          int pos_1 = pos_0 - 1;
          if (pos_1 < 0) { pos_1 += 8; }
-         graphics.blit(GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_1), y + GuiBasic.getPosY.apply(pos_1), 6, 12, 5, 5);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_1), y + GuiBasic.getPosY.apply(pos_1), 6, 12, 5, 5);
          int pos_2 = pos_0 - 2;
          if (pos_2 < 0) { pos_2 += 8; }
-         graphics.blit(GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_2) + 1, y + GuiBasic.getPosY.apply(pos_2) + 1, 11, 12, 4, 4);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_2) + 1, y + GuiBasic.getPosY.apply(pos_2) + 1, 11, 12, 4, 4);
          matrixStack.popPose();
       }
    }

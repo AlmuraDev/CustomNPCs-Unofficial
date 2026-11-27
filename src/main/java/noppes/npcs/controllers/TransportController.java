@@ -56,13 +56,13 @@ public class TransportController {
          try {
             File file = new File(saveDir, "transport.dat");
             if (file.exists()) {
-               load(NbtIo.readCompressed(new FileInputStream(file)));
+               load(noppes.npcs.util.Compat.readCompressed(new FileInputStream(file)));
             }
          } catch (IOException var5) {
             try {
                File file = new File(saveDir, "transport.dat_old");
                if (file.exists()) {
-                  load(NbtIo.readCompressed(new FileInputStream(file)));
+                  load(noppes.npcs.util.Compat.readCompressed(new FileInputStream(file)));
                }
             } catch (IOException ignored) {
             }
@@ -72,9 +72,9 @@ public class TransportController {
 
    public void load(CompoundTag compound) {
       clear();
-      lastUsedID = compound.getInt("lastID");
-      ListTag list = compound.getList("NPCTransportCategories", 10);
-      for (int i = 0; i < list.size(); ++i) { loadCategory(list.getCompound(i)); }
+      lastUsedID = compound.getIntOr("lastID", 0);
+      ListTag list = compound.getListOrEmpty("NPCTransportCategories");
+      for (int i = 0; i < list.size(); ++i) { loadCategory(list.getCompoundOrEmpty(i)); }
    }
 
    public void loadCategory(CompoundTag compound) {
@@ -108,7 +108,7 @@ public class TransportController {
          File file = new File(saveDir, "transport.dat_new");
          File file1 = new File(saveDir, "transport.dat_old");
          File file2 = new File(saveDir, "transport.dat");
-         NbtIo.writeCompressed(getNBT(), new FileOutputStream(file));
+         noppes.npcs.util.Compat.writeCompressed(getNBT(), new FileOutputStream(file));
          if (file1.exists() && !file1.delete()) { LogWriter.debug("Error delete \"" + file1.getName() + "\" file"); }
          if (!file2.renameTo(file1) || (file2.exists() && !file2.delete())) { LogWriter.debug("Error delete or rename \"" + file2.getName() + "\" file"); }
          if (!file.renameTo(file2) || (file.exists() && !file.delete())) { LogWriter.debug("Error delete or rename \"" + file.getName() + "\" file"); }
@@ -185,7 +185,7 @@ public class TransportController {
    }
 
    public void saveCategory(CompoundTag compound) {
-      int id = compound.getInt("CategoryId");
+      int id = compound.getIntOr("CategoryId", 0);
       if (id < 0) { id = getUniqueIdCategory(); }
       if (categories.containsKey(id)) {
          categories.get(id).load(compound);

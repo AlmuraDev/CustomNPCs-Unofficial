@@ -5,9 +5,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import noppes.npcs.api.constants.GuiComponentType;
@@ -217,7 +218,7 @@ public class GuiConfigEntries extends GuiBasic
             }
             if (configElement.isArray()) {
                 addButton(id * 4, valueX, hE, configElement.getTextValue())
-                        .setSize(viewWidth, hW)
+                        .setSizes(viewWidth, hW)
                         .setShowShadow(false)
                         .setHoverTexts(hover);
             }
@@ -226,7 +227,7 @@ public class GuiConfigEntries extends GuiBasic
                 addButton(id * 4, valueX, hE, configElement.getTextValue())
                         .setSize(w, hW);
                 add(new GuiColorButtonNop(this, id * 4 + 1, valueX + w + 2, hE + 1, (int) configElement.value)
-                        .setSize(viewWidth / 4 - 1, hW - 2));
+                        .setSizes(viewWidth / 4 - 1, hW - 2));
                 if (configElement.defaultValue != null) {
                     hover.append("<br>")
                             .append(Component.translatable("fml.configgui.tooltip.default",
@@ -272,16 +273,16 @@ public class GuiConfigEntries extends GuiBasic
             }
             if (owningScreen.titleLine2 == null) {
                 addLabel(id, labelX, hL, configElement.getLabel())
-                        .setSize(viewWidth, 12)
+                        .setSizes(viewWidth, 12)
                         .setColor(configElement.prop.type().equalsIgnoreCase("client") ? 0xD0CF90 :
                                 configElement.prop.type().equalsIgnoreCase("server") ? 0xB090d0 : 0x90D0CF)
                         .setHoverTexts(hover);            }
             addButton(id * 4 + 2, controlX, hE, "↶")
-                    .setSize(hW, hW)
+                    .setSizes(hW, hW)
                     .setIsEnabled(!configElement.isDefault())
                     .setHoverTexts("fml.configgui.tooltip.resetToDefault");
             addButton(id * 4 + 3, resetX, hE, "☄")
-                    .setSize(hW, hW)
+                    .setSizes(hW, hW)
                     .setIsEnabled(configElement.isChanged())
                     .setHoverTexts("fml.configgui.tooltip.undoChanges");
             id++;
@@ -337,6 +338,10 @@ public class GuiConfigEntries extends GuiBasic
     public GuiConfigEntries setCustomFont(ClientProxy.FontContainer font) { return this; }
 
     @Override
+
+    public GuiConfigEntries setSizes(int widthIn, int heightIn) { return setSize(widthIn, heightIn); }
+
+
     public GuiConfigEntries setSize(int widthIn, int heightIn) {
         width = widthIn;
         height = heightIn;
@@ -347,30 +352,30 @@ public class GuiConfigEntries extends GuiBasic
     public GuiComponentType getElementType() { return GuiComponentType.EXTRA; }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-        RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        graphics.enableScissor(guiLeft, guiTop, guiRight, guiBottom);
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+        // 26.3: GUI pipelines set this state: RenderSystem.enableDepthTest();
+        noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        noppes.npcs.client.util.GuiDraw.scissor(graphics, guiLeft, guiTop, guiRight, guiBottom);
         // background
-        graphics.fillGradient(RenderType.guiOverlay(), guiLeft, guiTop, guiRight, guiTop + 4, 0xFF000000, 0x60000000, 0);
-        graphics.fill(RenderType.guiOverlay(), guiLeft, guiTop + 4, guiRight, guiBottom - 4, 0x60000000);
-        graphics.fillGradient(RenderType.guiOverlay(), guiLeft, guiBottom - 4, guiRight, guiBottom, 0x60000000, 0xFF000000, 0);
+        graphics.fillGradient(guiLeft, guiTop, guiRight, guiTop + 4, 0xFF000000, 0x60000000);
+        graphics.fill(guiLeft, guiTop + 4, guiRight, guiBottom - 4, 0x60000000);
+        graphics.fillGradient(guiLeft, guiBottom - 4, guiRight, guiBottom, 0x60000000, 0xFF000000);
         // gui elements
         for (GuiLabel label : wrapper.getComponents(GuiLabel.class)) {
             label.setIsVisible(label.getY() + label.getHeight() <= guiBottom && label.getY() >= guiTop)
-                    .render(graphics, mouseX, mouseY, partialTicks);
+                    .extractRenderState(graphics, mouseX, mouseY, partialTicks);
         }
         for (GuiTextFieldNop tf : wrapper.getComponents(GuiTextFieldNop.class)) {
             tf.setIsVisible(tf.getY() + tf.getHeight() <= guiBottom && tf.getY() >= guiTop)
-                    .render(graphics, mouseX, mouseY, partialTicks);
+                    .extractRenderState(graphics, mouseX, mouseY, partialTicks);
         }
         for (GuiButtonNop button : wrapper.getComponents(GuiButtonNop.class)) {
             button.setIsVisible(button.getY() + button.getHeight() <= guiBottom && button.getY() >= guiTop)
-                    .render(graphics, mouseX, mouseY, partialTicks);
+                    .extractRenderState(graphics, mouseX, mouseY, partialTicks);
         }
         // draw scrolling
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         if (scrollHeight < height - 2) {
             double x = mouseX - guiLeft;
             double y = mouseY - guiTop;
@@ -381,9 +386,9 @@ public class GuiConfigEntries extends GuiBasic
 
         if (hasSubGui()) {
             hoverText.clear();
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             matrixStack.translate(0.0F, 0.0F, 60.0F);
-            wrapper.subgui.render(graphics, mouseX, mouseY, partialTicks);
+            wrapper.subgui.extractRenderState(graphics, mouseX, mouseY, partialTicks);
             matrixStack.translate(0.0F, 0.0F, -60.0F);
         } else {
             mouseInList = isMouseHover(mouseX, mouseY, guiLeft, guiTop, width, height);
@@ -392,7 +397,7 @@ public class GuiConfigEntries extends GuiBasic
                 if (scrollHeight < height - 2) {
                     mouseY -= guiTop;
                     if (isScrolling) {
-                        isScrolling = ((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0;
+                        isScrolling = noppes.npcs.client.util.InputCompat.activeButton() == 0;
                         if (isScrolling) {
                             int moved = (int) ((float) mouseY / (float) height * (float) -listSize);
                             if (lastY != moved) { moveY(moved - lastY); }
@@ -489,27 +494,27 @@ public class GuiConfigEntries extends GuiBasic
         lastY += step;
     }
 
-    private void drawScrollBar(GuiGraphics graphics, float color) {
-        RenderSystem.setShaderTexture(0, GuiCustomScrollNop.resource);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0F);
-        PoseStack matrixStack = graphics.pose();
+    private void drawScrollBar(GuiGraphicsExtractor graphics, float color) {
+        noppes.npcs.client.util.GuiDraw.bindTexture( GuiCustomScrollNop.resource);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0F);
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(guiLeft + width - 10, guiTop, 0.0f);
         int h0 = height / 2;
         int h1 = height - h0;
-        graphics.blit(GuiCustomScrollNop.resource, 0, 0, 0, 0, 10, h0);
-        graphics.blit(GuiCustomScrollNop.resource, 0, h0, 0, 256 - h1, 10, h1);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiCustomScrollNop.resource, 0, 0, 0, 0, 10, h0);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiCustomScrollNop.resource, 0, h0, 0, 256 - h1, 10, h1);
         matrixStack.popPose();
 
         h0 = (scrollHeight - 1) / 2;
         h1 = scrollHeight - h0;
         matrixStack.pushPose();
         matrixStack.translate(guiLeft + width - 9.0f, guiTop + (int) ((float) scrollY / (float) listHeight * (float)(height - 2)) + 1.0f, 0.0f);
-        RenderSystem.setShaderColor(color, color, color, 1.0F);
-        graphics.blit(GuiCustomScrollNop.resource, 0, 0, 10, 0, 8, h0);
-        graphics.blit(GuiCustomScrollNop.resource, 0, h0, 10, 256 - h1, 8, h1);
+        noppes.npcs.client.util.GuiDraw.setColor(color, color, color, 1.0F);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiCustomScrollNop.resource, 0, 0, 10, 0, 8, h0);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiCustomScrollNop.resource, 0, h0, 10, 256 - h1, 8, h1);
         matrixStack.popPose();
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0F);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0F);
     }
 
 }

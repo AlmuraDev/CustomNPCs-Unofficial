@@ -33,20 +33,20 @@ public class ContainerNPCBank extends AbstractContainerMenu {
 
    public ContainerNPCBank(int containerId, Inventory playerInventory, @Nonnull CompoundTag nbtBD) {
       super(CustomContainer.container_bank, containerId);
-      ceil = nbtBD.getInt("GuiCeil");
-      scrollY = nbtBD.getInt("GuiScrollY");
-      ceilPos = nbtBD.getInt("GuiCeilPos");
-      ceilsUpdate = nbtBD.getInt("GuiCeilsUpdate");
-      Bank bank = BankController.getInstance().getBank(nbtBD.getInt("id"));
+      ceil = nbtBD.getIntOr("GuiCeil", 0);
+      scrollY = nbtBD.getIntOr("GuiScrollY", 0);
+      ceilPos = nbtBD.getIntOr("GuiCeilPos", 0);
+      ceilsUpdate = nbtBD.getIntOr("GuiCeilsUpdate", 0);
+      Bank bank = BankController.getInstance().getBank(nbtBD.getIntOr("id", 0));
       if (bank == null) { bank = new Bank(); }
       // Server
       BankData bd = new BankData(bank, "");
       if (playerInventory.player instanceof ServerPlayer sPlayer) {
-         PlayerData pd = PlayerDataController.instance.getDataFromUsername(sPlayer.getServer(), ContainerNPCBank.editPlayerBankData);
+         PlayerData pd = PlayerDataController.instance.getDataFromUsername(noppes.npcs.util.Compat.getServer(sPlayer), ContainerNPCBank.editPlayerBankData);
          if (pd == null) {
             ContainerNPCBank.editPlayerBankData = null;
             Packets.send(sPlayer, new PacketBankSetPlayer(""));
-            pd = PlayerDataController.instance.getDataFromUsername(sPlayer.getServer(), sPlayer.getName().getString());
+            pd = PlayerDataController.instance.getDataFromUsername(noppes.npcs.util.Compat.getServer(sPlayer), sPlayer.getName().getString());
          }
          if (pd != null) {
             bd = pd.bankData.get(bank.id);

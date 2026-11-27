@@ -1,5 +1,7 @@
 package noppes.npcs.command;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
@@ -7,7 +9,7 @@ import java.util.Collection;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import net.minecraft.commands.CommandRuntimeException;
+import noppes.npcs.command.CommandRuntimeException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -31,7 +33,7 @@ public class CmdQuest {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("quest");
         command.then(Commands.literal("start")
                 .then(Commands.argument("players", EntityArgument.players())
-                        .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                        .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                         .then(Commands.argument("quest", IntegerArgumentType.integer(0))
                                 .suggests(getQuestSuggests())
                                 .executes((context) -> {
@@ -51,7 +53,7 @@ public class CmdQuest {
                                     return 1;
                                 }))));
         command.then(Commands.literal("finish")
-                .then(Commands.argument("players", EntityArgument.players()).requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                .then(Commands.argument("players", EntityArgument.players()).requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                         .then(Commands.argument("quest", IntegerArgumentType.integer(0))
                                 .suggests(getQuestSuggests())
                                 .executes((context) -> {
@@ -67,7 +69,7 @@ public class CmdQuest {
                                     return 1;
                                 }))));
         command.then(Commands.literal("stop")
-                .then(Commands.argument("players", EntityArgument.players()).requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                .then(Commands.argument("players", EntityArgument.players()).requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                         .then(Commands.argument("quest", IntegerArgumentType.integer(0))
                                 .suggests(getQuestSuggests())
                                 .executes((context) -> {
@@ -84,7 +86,7 @@ public class CmdQuest {
                                     return 1;
                                 }))));
         command.then(Commands.literal("remove")
-                .then(Commands.argument("players", EntityArgument.players()).requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                .then(Commands.argument("players", EntityArgument.players()).requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                         .then(Commands.argument("quest", IntegerArgumentType.integer(0))
                                 .suggests(getQuestSuggests())
                                 .executes((context) -> {
@@ -101,7 +103,7 @@ public class CmdQuest {
                                     return 1;
                                 }))));
         command.then(Commands.literal("objective")
-                .then(Commands.argument("players", EntityArgument.players()).requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                .then(Commands.argument("players", EntityArgument.players()).requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                         .then(Commands.argument("quest", IntegerArgumentType.integer(0))
                                 .suggests(getQuestSuggests())
                                 .executes((context) -> {
@@ -156,7 +158,7 @@ public class CmdQuest {
                                                     }
                                                     return 1;
                                                 }))))));
-        command.requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2)).then(Commands.literal("reload").executes((context) -> {
+        command.requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2)).then(Commands.literal("reload").executes((context) -> {
             (new QuestController()).load();
             for (QuestCategory category : QuestController.instance.categories.values()) {
                 Packets.sendAll(new PacketSync(3, category.save(new CompoundTag()), false));
@@ -167,7 +169,7 @@ public class CmdQuest {
         return command;
     }
 
-    private static @Nonnull Quest getQuest(CommandContext<CommandSourceStack> context) throws CommandRuntimeException {
+    private static @Nonnull Quest getQuest(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         String questValue = "";
         Quest quest = null;
         try {

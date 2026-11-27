@@ -5,14 +5,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -39,7 +39,6 @@ import noppes.npcs.shared.client.gui.util.EnumAlignText;
 import noppes.npcs.util.Util;
 import noppes.npcs.util.ValueUtil;
 import org.jetbrains.annotations.NotNull;
-import org.lwjgl.glfw.GLFW;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -47,10 +46,10 @@ import java.util.*;
 
 public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> {
 
-   protected final ResourceLocation bg = new ResourceLocation(CustomNpcs.MODID, "textures/gui/extrasmallbg.png");
-   public static final ResourceLocation INVENTORY_ITEMS = new ResourceLocation(CustomNpcs.MODID, "textures/gui/bank/inventory.png");
-   public static final ResourceLocation INVENTORY_EMPTY = new ResourceLocation(CustomNpcs.MODID, "textures/gui/bank/empty.png");
-   public static final ResourceLocation SAFE = new ResourceLocation(CustomNpcs.MODID, "textures/gui/bank/safe.png");
+   protected final Identifier bg = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/extrasmallbg.png");
+   public static final Identifier INVENTORY_ITEMS = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/bank/inventory.png");
+   public static final Identifier INVENTORY_EMPTY = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/bank/empty.png");
+   public static final Identifier SAFE = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/bank/safe.png");
 
    public static double startXMouse = 0;
    public static double startYMouse = 0;
@@ -107,7 +106,7 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
       }
       title.append(Component.translatable(menu.data.bank.name).withStyle(ChatFormatting.BOLD));
       addLabel(0, guiLeft + 5, guiTop + 5, title)
-              .setSize(imageWidth - 10, 10)
+              .setSizes(imageWidth - 10, 10)
               .setColor(color);
       // currency to open or upgrade
       stack = ItemStack.EMPTY;
@@ -139,7 +138,7 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
             int y = v + slot.y - 22; // upgrade button up + right or center
             boolean showButton = player.isCreative() || canUpgrade ? menu.items.getContainerSize() < cs.maxCells : menu.ceil < menu.data.bank.ceilSettings.size();
             addButton(0, x, y, canUpgrade ? "bank.upgrade" : "bank.unlock")
-                    .setSize(51, 18)
+                    .setSizes(51, 18)
                     .setIsEnabled(showButton);
             // size -> open / upgrade
             if (canUpgrade) {
@@ -157,25 +156,25 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
                   else if (ceilsUpdate == 20) { p = 3; }
                   else if (ceilsUpdate != 1) { p = 4; ceilsUpdate = s; }
                   addButton(14, x + 52, y, true, p , list.toArray(new Object[0]))
-                          .setSize(37, 18)
+                          .setSizes(37, 18)
                           .setIsEnabled(showButton)
                           .setIsVisible(cs.maxCells - menu.items.getContainerSize() > 0);
                }
             }
             if (money > 0) {
                addLabel(1, guiLeft + 21, y + (donat > 0 ? -1 : 4), Util.instance.getTextReducedNumber(money, true, true, false) + CustomNpcs.displayCurrencies)
-                       .setSize(38, 10)
+                       .setSizes(38, 10)
                        .setColor(color);
             }
             if (donat > 0) {
                addLabel(2, guiLeft + 21, y + (money > 0 ? 11 : 4), Util.instance.getTextReducedNumber(money, true, true, false) + CustomNpcs.displayCurrencies)
-                       .setSize(38, 10)
+                       .setSizes(38, 10)
                        .setColor(color);
             }
          }
          else {
             addLabel(10, u + slot.x + 6, v + slot.y - 18, "")
-                    .setSize(162, 10)
+                    .setSizes(162, 10)
                     .setColor(color);
          }
          // clear items
@@ -196,7 +195,7 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
                        setScreen(guiYesNo);
                     }
                  })
-                 .setSize(14, 14)
+                 .setSizes(14, 14)
                  .setTexture(INVENTORY_ITEMS)
                  .setUV(190, 20, 24, 24)
                  .setDefBack(false)
@@ -210,16 +209,16 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
          int x = guiLeft + imageWidth + 7;
          int y = guiTop + 15;
          addButton(11, x, y, "bank.lock")
-                 .setSize(80, 18)
+                 .setSizes(80, 18)
                  .setIsEnabled(menu.items.getContainerSize() > 0 && !cs.openStack.isEmpty())
                  .setHoverTexts("bank.hover.lock");
          int size = Math.max(menu.data.bank.ceilSettings.get(menu.ceil).startCells, menu.items.getContainerSize() - ceilsUpdate);
          addButton(12, x, y += 21, "bank.regrade")
-                 .setSize(80, 18)
+                 .setSizes(80, 18)
                  .setIsEnabled(menu.items.getContainerSize() > cs.startCells)
                  .setHoverTexts(Component.translatable("bank.hover.regrade", ((char) 167) + "6" + (menu.items.getContainerSize() - size)));
          addButton(13, x, y + 21, "gui.reset")
-                 .setSize(80, 18)
+                 .setSizes(80, 18)
                  .setIsEnabled(!menu.items.isEmpty() || menu.items.getContainerSize() != cs.startCells)
                  .setHoverTexts("bank.hover.reset");
       }
@@ -256,9 +255,8 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
       // lock
       if (menu.data.bank.isPublic) {
          addButton(9, (width - imageWidth) / 2 - 29, (height - imageHeight) / 2 + 109, "")
-                 .setTexture(AbstractWidget.WIDGETS_LOCATION) // lock
-                 .setUV(menu.data.bank.owner.isEmpty() ? 20 : 0, 146, 20, 20)
-                 .setSize(20, 20)
+                 .setSprite(net.minecraft.resources.Identifier.withDefaultNamespace(menu.data.bank.owner.isEmpty() ? "widget/unlocked_button" : "widget/locked_button")) // lock
+                 .setSizes(20, 20)
                  .setIsVisible(isOwner)
                  .setHoverTexts("bank.hover.settings");
       }
@@ -333,50 +331,50 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
    }
 
    @Override
-   protected void renderBg(@NotNull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+   protected void renderBg(@NotNull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
       super.renderBg(graphics, partialTicks, mouseX, mouseY);
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       int u = (width - imageWidth) / 2 - 8;
       int v = (height - imageHeight) / 2;
-      RenderSystem.enableBlend();
-      PoseStack matrixStack = graphics.pose();
+      // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       // safe
       matrixStack.pushPose();
       matrixStack.translate((float) u - 29.0f, (float) v + 14.0f, 0.0f);
       matrixStack.scale(0.5f, 0.5f, 1.0f);
-      graphics.blit(SAFE, 0, 0, 0, 0, 70, 194);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, SAFE, 0, 0, 0, 0, 70, 194);
       matrixStack.popPose();
       // scroll bar
       if (menu.items.getContainerSize() > 0) {
-         if (!isMany) { RenderSystem.setShaderColor(0.5f, 0.5f, 0.5f, 1.0F); }
+         if (!isMany) { noppes.npcs.client.util.GuiDraw.setColor(0.5f, 0.5f, 0.5f, 1.0F); }
          // place
          matrixStack.pushPose();
          matrixStack.translate(u + 181.5, v + 18, 0.0f);
          matrixStack.scale(0.5f, 0.5f, 1.0f);
-         graphics.blit(INVENTORY_ITEMS, 0, 0, 236, 0, 20, 170); // up
-         graphics.blit(INVENTORY_ITEMS, 0, 170, 236, 86, 20, 170); // down
+         noppes.npcs.client.util.GuiDraw.blit(graphics, INVENTORY_ITEMS, 0, 0, 236, 0, 20, 170); // up
+         noppes.npcs.client.util.GuiDraw.blit(graphics, INVENTORY_ITEMS, 0, 170, 236, 86, 20, 170); // down
          matrixStack.popPose();
          // bar
          matrixStack.pushPose();
          matrixStack.translate(u + 181.5f, v + (isMany ? 14.5f + scrollBarY : 33.0f), 0.0f);
          matrixStack.scale(0.5f, 0.5f, 1.0f);
-         graphics.blit(INVENTORY_ITEMS, 0, -30, 215, 0, 20, 30); // up
-         graphics.blit(INVENTORY_ITEMS, 0, 0, 215, 30, 20, 31); // down
+         noppes.npcs.client.util.GuiDraw.blit(graphics, INVENTORY_ITEMS, 0, -30, 215, 0, 20, 30); // up
+         noppes.npcs.client.util.GuiDraw.blit(graphics, INVENTORY_ITEMS, 0, 0, 215, 30, 20, 31); // down
          matrixStack.popPose();
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
       }
       // Slots
       hoverSlot = null;
       if (!hasSubGui() && menu.items.getContainerSize() > 0) {
          int x = guiLeft + 7, xs;
          int y = guiTop + 20, ys;
-         graphics.enableScissor(x, y, x + 162, y + 90);
+         noppes.npcs.client.util.GuiDraw.scissor(graphics, x, y, x + 162, y + 90);
          for (int s = 0; s < menu.items.getContainerSize(); s++) {
             Slot slot = menu.slots.get(s);
             xs = x + (s % 9) * 18;
             ys = y - scrollY + (int) (Math.floor((double) s / 9.0d) * 18.0d);
             if (ys > y - 17 && ys < y + 90) {
-               graphics.blit(INVENTORY_ITEMS, xs, ys, 191, 1, 18, 18);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, INVENTORY_ITEMS, xs, ys, 191, 1, 18, 18);
                xs += 1;
                ys += 1;
                if (slot.isActive()) { renderSlot(graphics, slot, xs, ys); }
@@ -387,8 +385,8 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
                if (isMouseHover(mouseX, mouseY, xs, yh, 16, hy)) {
                   hoverSlot = slot;
                   if (hoverSlot.isHighlightable()) {
-                     renderSlotHighlight(graphics, xs, ys, 0, getSlotColor(s));
-                     RenderSystem.enableBlend();
+                     graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace("container/slot_highlight_back"), xs - 4, ys - 4, 24, 24);
+                     // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
                   }
                }
             }
@@ -403,7 +401,7 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
             int xs = u + slot.x + 61;
             int ys = v + slot.y - 22;
             // background
-            graphics.blit(INVENTORY_ITEMS, xs - 1, ys - 1, 190, 0, 20, 20);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, INVENTORY_ITEMS, xs - 1, ys - 1, 190, 0, 20, 20);
             xs += 1;
             ys += 1;
             // item
@@ -422,10 +420,10 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
             matrixStack.translate(u + slot.x + 4, v + slot.y - (money > 0 && donat > 0 ? 27 : 22), 0.0f);
             float s = 16.0f / 250.f;
             matrixStack.scale(s, s, s);
-            graphics.blit(GuiBasic.MONEY, 0, 0, 0, 0, 256, 256);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.MONEY, 0, 0, 0, 0, 256, 256);
             if (donat > 0) {
                if (money > 0) { matrixStack.translate(0.0f, 192.0f, 0.0f); }
-               graphics.blit(GuiBasic.DONAT, 0, 0, 0, 0, 256, 256);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.DONAT, 0, 0, 0, 0, 256, 256);
             }
             matrixStack.popPose();
             if (money > 0 && isMouseHover(mouseX, mouseY, u + slot.x + 4, v + slot.y - (donat > 0 ? 25 : 20), 53, 12)) {
@@ -440,8 +438,8 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
       if (player.isCreative()) {
          int x = guiLeft + imageWidth + 2;
          int y = guiTop + 10;
-         graphics.blit(bg, x, y, 0, 0, 45, 71);
-         graphics.blit(bg, x + 45, y, 131, 0, 45, 71);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, bg, x, y, 0, 0, 45, 71);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, bg, x + 45, y, 131, 0, 45, 71);
       }
       // info
       if (getLabel(10) != null) {
@@ -457,10 +455,10 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       if (startXMouse != 0 && startYMouse != 0) {
-         GLFW.glfwSetCursorPos(minecraft.getWindow().getWindow(),
+         com.mojang.blaze3d.platform.InputConstants.releaseMouse(minecraft.getWindow(),
                  startXMouse * minecraft.getWindow().getGuiScale(),
                  startYMouse * minecraft.getWindow().getGuiScale());
          startXMouse = 0;
@@ -674,11 +672,12 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
       }
    }
 
-   private void renderSlot(@NotNull GuiGraphics graphics, Slot slotIn, int xPos, int yPos) {
+   private void renderSlot(@NotNull GuiGraphicsExtractor graphics, Slot slotIn, int xPos, int yPos) {
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-      Slot clickedSlot = ((IAbstractContainerScreenMixin) this).getClickedSlot();
-      ItemStack draggingItem = ((IAbstractContainerScreenMixin) this).getDraggingItem();
-      boolean isSplittingStack = ((IAbstractContainerScreenMixin) this).getIsSplittingStack();
+      // 26.3 dropped touchscreen dragging (the clicked slot / dragged item / split state)
+      Slot clickedSlot = null;
+      ItemStack draggingItem = ItemStack.EMPTY;
+      boolean isSplittingStack = false;
       int quickCraftingType = ((IAbstractContainerScreenMixin) this).getQuickCraftingType();
 
       ItemStack itemstack = slotIn.getItem();
@@ -695,7 +694,7 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
             hovering = true;
             int k = Math.min(itemstack1.getMaxStackSize(), slotIn.getMaxStackSize(itemstack1));
             int l = slotIn.getItem().isEmpty() ? 0 : slotIn.getItem().getCount();
-            int i1 = AbstractContainerMenu.getQuickCraftPlaceCount(quickCraftSlots, quickCraftingType, itemstack1) + l;
+            int i1 = AbstractContainerMenu.getQuickCraftPlaceCount(quickCraftSlots.size(), quickCraftingType, itemstack1) + l;
             if (i1 > k) {
                i1 = k;
                s = ChatFormatting.YELLOW.toString() + k;
@@ -706,13 +705,12 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
             recalculateQuickCraftRemaining();
          }
       }
-      graphics.pose().pushPose();
-      graphics.pose().translate(0.0F, 0.0F, 100.0F);
+      noppes.npcs.client.util.GuiPose.of(graphics).pushPose();
+      noppes.npcs.client.util.GuiPose.of(graphics).translate(0.0F, 0.0F, 100.0F);
       if (itemstack.isEmpty() && slotIn.isActive()) {
-         Pair<ResourceLocation, ResourceLocation> pair = slotIn.getNoItemIcon();
-         if (pair != null) {
-            TextureAtlasSprite textureatlassprite = minecraft.getTextureAtlas(pair.getFirst()).apply(pair.getSecond());
-            graphics.blit(xPos, yPos, 0, 16, 16, textureatlassprite);
+         Identifier icon = slotIn.getNoItemIcon();
+         if (icon != null) {
+            graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, icon, xPos, yPos, 16, 16);
             flag1 = true;
          }
       }
@@ -720,7 +718,7 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
          if (hovering) { graphics.fill(xPos, yPos, xPos + 16, yPos + 16, 0x80FFFFFF); }
          GuiBasic.renderStackInGUI(graphics, itemstack, xPos, yPos, 0.0f, 1.0f, s);
       }
-      graphics.pose().popPose();
+      noppes.npcs.client.util.GuiPose.of(graphics).popPose();
    }
 
    private void recalculateQuickCraftRemaining() {
@@ -736,7 +734,7 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
                ItemStack itemstack1 = slot.getItem();
                int i = itemstack1.isEmpty() ? 0 : itemstack1.getCount();
                int j = Math.min(itemstack.getMaxStackSize(), slot.getMaxStackSize(itemstack));
-               int k = Math.min(AbstractContainerMenu.getQuickCraftPlaceCount(quickCraftSlots, quickCraftingType, itemstack) + i, j);
+               int k = Math.min(AbstractContainerMenu.getQuickCraftPlaceCount(quickCraftSlots.size(), quickCraftingType, itemstack) + i, j);
                int quickCraftingRemainder = ((IAbstractContainerScreenMixin) this).getQuickCraftingRemainder();
                ((IAbstractContainerScreenMixin) this).setQuickCraftingRemainder(quickCraftingRemainder - (k - i));
             }
@@ -777,13 +775,13 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
       }
 
       @Override
-      public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
          if (!visible) { return; }
          Minecraft mc = Minecraft.getInstance();
          isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-         RenderSystem.enableBlend();
-         PoseStack matrixStack = graphics.pose();
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, alpha);
+         // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          // animation
          matrixStack.pushPose();
          matrixStack.translate(getX(), getY(), 0);
@@ -792,11 +790,11 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
          if (isCeil) { drawDoor(graphics, listener.menu.ceil == ceil || isHovered); }
          else {
             if (isHovered) {
-               float f = ((IMouseHandlerMixin) mc.mouseHandler).getActiveButton() == 0 ? 0.5f : 0.75f;
-               RenderSystem.setShaderColor(f, f, f, alpha);
+               float f = noppes.npcs.client.util.InputCompat.activeButton() == 0 ? 0.5f : 0.75f;
+               noppes.npcs.client.util.GuiDraw.setColor(f, f, f, alpha);
             }
-            graphics.blit(SAFE, 0, 0, txrX, txrY, txrW, txrH);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, SAFE, 0, 0, txrX, txrY, txrW, txrH);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, alpha);
          } // up or down
          matrixStack.popPose();
          // text
@@ -808,7 +806,7 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
          matrixStack.popPose();
       }
 
-      private void drawDoor(GuiGraphics graphics, boolean isOpen) {
+      private void drawDoor(GuiGraphicsExtractor graphics, boolean isOpen) {
          // inside
          float f0 = 0.0f;
          NpcMiscInventory inv = listener.menu.data.get(ceil);
@@ -816,11 +814,11 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
             f0 = inv.getContainerSize() == 0 ? 1.0f : (float) inv.getCountEmpty() / (float) inv.getContainerSize();
          }
          int y = f0 >= 0.95f ? 106 : f0 <= 0.2f ? 50 : 78;
-         graphics.blit(SAFE, 0, 0, txrX, y, txrW, txrH);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, SAFE, 0, 0, txrX, y, txrW, txrH);
          double d0 = (double) ticks;
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          if (d0 < 0) { ticks = 0; d0 = 0; }
-         if (d0 == 0.0d) { graphics.blit(SAFE, 0, 0, txrX, txrY, txrW, txrH); }
+         if (d0 == 0.0d) { noppes.npcs.client.util.GuiDraw.blit(graphics, SAFE, 0, 0, txrX, txrY, txrW, txrH); }
          else if (d0 < 500.0d) {
             double d1 = Math.sin(Math.toRadians(90 * d0 / 500.0d));
             if (d1 < 0.5d) {
@@ -829,10 +827,10 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
                        0.0d, 21.0f);
                matrixStack.scale(f0, 1.0f, 1.0f);
                matrixStack.translate(f1, -4.0d, 1.0d);
-               graphics.blit(SAFE, 0, 0, 136, 0, 20, 41);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, SAFE, 0, 0, 136, 0, 20, 41);
                matrixStack.pushPose();
                matrixStack.scale(2.0f * (float) d1, 1.0f, 1.0f);
-               graphics.blit(SAFE, -6, 0, 130, 0, 6, 41);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, SAFE, -6, 0, 130, 0, 6, 41);
                matrixStack.popPose();
             }
             else {
@@ -841,12 +839,12 @@ public class GuiNPCBankChest extends GuiContainerNPCInterface<ContainerNPCBank> 
                        11.227d, 38.0d);
                matrixStack.scale(f0, 1.0f, 1.0f);
                matrixStack.translate(f1, -4.0f, 1.0f);
-               graphics.blit(SAFE, 0, 0, 130, 0, 26, 41);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, SAFE, 0, 0, 130, 0, 26, 41);
             }
          }
          else {
             matrixStack.translate(38.0f, -4.0d, 1.0d);
-            graphics.blit(SAFE, 0, 0, 130, 0, 26, 41);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, SAFE, 0, 0, 130, 0, 26, 41);
          }
          long l = System.currentTimeMillis() - lastTick;
          ticks = ValueUtil.correctLong(ticks + (isOpen ? l : -l), 0L, 500L);

@@ -3,14 +3,14 @@ package noppes.npcs.shared.client.gui.components;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.constants.GuiComponentType;
 import noppes.npcs.client.ClientProxy;
@@ -35,7 +35,6 @@ public class GuiCustomWindowNop extends GuiBasic
         implements IComponentGui, ICustomScrollListener, ISliderListener, ITextfieldListener, ITextChangeListener {
 
 
-    @OnlyIn(Dist.CLIENT)
     public interface OnClose {
         void onClose(GuiCustomWindowNop window);
     }
@@ -78,7 +77,7 @@ public class GuiCustomWindowNop extends GuiBasic
         setBackground("bgfilled.png");
         listener = gui;
         exit = addButton(2500, width - 11, 3, "X")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -86,7 +85,7 @@ public class GuiCustomWindowNop extends GuiBasic
                 .setColor(new Color(0xFF404040).getRGB());
         exit.layerColor = new Color(0xFFFF0000).getRGB();
         lock = addButton(2501, width - 20, 3, false, 0, "", "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS_SLOTS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -120,9 +119,9 @@ public class GuiCustomWindowNop extends GuiBasic
     }
 
     @Override
-    public void renderBackground(@Nonnull GuiGraphics graphics) {
+    public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
         if (drawDefaultBackground) {
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             matrixStack.pushPose();
             matrixStack.translate(guiLeft, guiTop, -1.0f);
             int right = imageWidth;
@@ -133,10 +132,10 @@ public class GuiCustomWindowNop extends GuiBasic
                     matrixStack.scale(0.5f * bgScale, 0.5f * bgScale, 0.5f * bgScale);
                     graphics.fill(0, 0, right, bottom, YDEController.backColor);
                     int color = (isHovered ? YDEController.hoverLineColor : YDEController.componentLineColor) & 0xFFFFFF | 0xC0000000;
-                    graphics.hLine(1, right - 2, 1, color);
-                    graphics.vLine(1, 1, bottom - 2, color);
-                    graphics.vLine(right - 2, 1, bottom - 2, color);
-                    graphics.hLine(1, right - 2, bottom - 2, color);
+                    graphics.horizontalLine(1, right - 2, 1, color);
+                    graphics.verticalLine(1, 1, bottom - 2, color);
+                    graphics.verticalLine(right - 2, 1, bottom - 2, color);
+                    graphics.horizontalLine(1, right - 2, bottom - 2, color);
                     if (title != null && !title.getString().isEmpty()) {
                         matrixStack.translate(3.0f, 3.0f, 0.0f);
                         drawTopRect(graphics, right - 1);
@@ -168,7 +167,7 @@ public class GuiCustomWindowNop extends GuiBasic
 
                         for (int col = 0; col < maxCol; ++col) {
                             for (int row = 0; row < maxRow; ++row) {
-                                graphics.blit(background, col * tileWidth,
+                                noppes.npcs.client.util.GuiDraw.blit(graphics, background, col * tileWidth,
                                         row * tileHeight,
                                         col == 0 ? 0 : col == maxCol - 1 ? uMax : uOffset,
                                         row == 0 ? 0 : row == maxRow - 1 ? vMax : vOffset,
@@ -178,10 +177,10 @@ public class GuiCustomWindowNop extends GuiBasic
                         }
                     }
                     else if (imageWidth > 256) {
-                        graphics.blit(background, 0, 0, 0, 0, 250, imageHeight);
-                        graphics.blit(background, 250, 0, 256 - (imageWidth - 250), 0, imageWidth - 250, imageHeight);
+                        noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 0, 0, 0, 250, imageHeight);
+                        noppes.npcs.client.util.GuiDraw.blit(graphics, background, 250, 0, 256 - (imageWidth - 250), 0, imageWidth - 250, imageHeight);
                     }
-                    else { graphics.blit(background, 0, 0, 0, 0, imageWidth, imageHeight); }
+                    else { noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 0, 0, 0, imageWidth, imageHeight); }
                 }
                 matrixStack.translate(3.0f, 3.0f, 0.0f);
                 drawTopRect(graphics, right - 3);
@@ -196,7 +195,7 @@ public class GuiCustomWindowNop extends GuiBasic
     }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         width = imageWidth;
         height = imageHeight;
         isHovered = visible && isMouseHover(mouseX, mouseY, getX(), guiTop, imageWidth, imageHeight);
@@ -217,7 +216,7 @@ public class GuiCustomWindowNop extends GuiBasic
             int y = hasSubGui() ? 0 : mouseY;
             if (drawDefaultBackground) { renderBackground(graphics); }
             for (IComponentGui component : new ArrayList<>(wrapper.components)) {
-                if (component instanceof Renderable renderable) { renderable.render(graphics, x, y, partialTicks); }
+                if (component instanceof Renderable renderable) { renderable.extractRenderState(graphics, x, y, partialTicks); }
             }
             if (wrapper.subgui == null) {
                 if (point != null && customFont == null) {
@@ -249,7 +248,7 @@ public class GuiCustomWindowNop extends GuiBasic
                 }
             }
             if (!isLock && mouseMovedPos[0] > 0.0d && mouseMovedPos[1] > 0.0d) {
-                if (((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0) {
+                if (noppes.npcs.client.util.InputCompat.activeButton() == 0) {
                     x = (int) (mouseX - mouseMovedPos[0]);
                     y = (int) (mouseY - mouseMovedPos[1]);
                     if (Math.abs(x) > 0 || Math.abs(y) > 0) {
@@ -319,6 +318,10 @@ public class GuiCustomWindowNop extends GuiBasic
     }
 
     @Override
+
+    public GuiCustomWindowNop setSizes(int width, int height) { return setSize(width, height); }
+
+
     public GuiCustomWindowNop setSize(int width, int height) {
         imageWidth = width;
         imageHeight = height;
@@ -465,17 +468,17 @@ public class GuiCustomWindowNop extends GuiBasic
 
     public boolean isHovered() { return visible && isHovered; }
 
-    public void drawTopRect(GuiGraphics graphics, int width) {
+    public void drawTopRect(GuiGraphicsExtractor graphics, int width) {
         float r = (colorLine >> 16) / 255.0f;
         float g = (colorLine >> 8) / 255.0f;
         float b = (colorLine & 0xFF) / 255.0f;
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(RenderType.gui());
-        Matrix4f matrix = graphics.pose().last().pose();
-        consumer.vertex(matrix, 0.0f, 0.0f, 0.0f).color(r, g, b, 1.0f).endVertex();
-        consumer.vertex(matrix, 0.0f, 8.0f, 0.0f).color(r, g, b, 1.0f).endVertex();
-        consumer.vertex(matrix, width - 6.0f, 8.0f, 0.0f).color(r, g, b, 0.5f).endVertex();
-        consumer.vertex(matrix, width - 6.0f, 0.0f, 0.0f).color(r, g, b, 0.5f).endVertex();
-        graphics.bufferSource().endBatch();
+        VertexConsumer consumer = noppes.npcs.client.util.GuiDraw.guiQuads(graphics);
+        Matrix4f matrix = new org.joml.Matrix4f();
+        consumer.addVertex(matrix, 0.0f, 0.0f, 0.0f).setColor(r, g, b, 1.0f);
+        consumer.addVertex(matrix, 0.0f, 8.0f, 0.0f).setColor(r, g, b, 1.0f);
+        consumer.addVertex(matrix, width - 6.0f, 8.0f, 0.0f).setColor(r, g, b, 0.5f);
+        consumer.addVertex(matrix, width - 6.0f, 0.0f, 0.0f).setColor(r, g, b, 0.5f);
+        /* 26.3: GuiPip scenes draw GUI 3D */
     }
 
     public void setPoint(IComponentGui component) { point = component; }

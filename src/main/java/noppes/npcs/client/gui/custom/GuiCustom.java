@@ -9,12 +9,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.entity.IPlayer;
 import noppes.npcs.api.wrapper.gui.CustomGuiTexturedRectWrapper;
@@ -32,7 +31,6 @@ import noppes.npcs.shared.client.gui.listeners.custom.IComponentCustomGui;
 
 import javax.annotation.Nonnull;
 
-@OnlyIn(Dist.CLIENT)
 public class GuiCustom extends GuiBasicContainer<ContainerCustomGui> implements IGuiData {
 
    protected GuiCustomComponents components = new GuiCustomComponents();
@@ -70,41 +68,30 @@ public class GuiCustom extends GuiBasicContainer<ContainerCustomGui> implements 
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       hoverText.clear();
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       renderBackground(graphics);
-      PoseStack posestack = RenderSystem.getModelViewStack();
-      posestack.pushPose();
-      posestack.translate((float) getGuiLeft(), (float) getGuiTop(), 0.0F);
-      RenderSystem.applyModelViewMatrix();
+      // 1.20 moved the model-view stack; 26.3 moves the GUI pose
       matrixStack.pushPose();
+      matrixStack.translate((float) leftPos, (float) topPos, 0.0F);
       if (background != null) { background.render(graphics, mouseX, mouseY, partialTicks); }
-      components.render(graphics, mouseX - getGuiLeft(), mouseY - getGuiTop(), partialTicks);
-      scrollingPanel.render(graphics, mouseX - getGuiLeft(), mouseY - getGuiTop(), partialTicks);
+      components.render(graphics, mouseX - leftPos, mouseY - topPos, partialTicks);
+      scrollingPanel.render(graphics, mouseX - leftPos, mouseY - topPos, partialTicks);
       if (!hoverText.isEmpty() && subgui == null) {
-         GuiTooltipUtils.renderTooltip(graphics, font, hoverText, Optional.empty(), mouseX - getGuiLeft(), mouseY - getGuiTop());
+         GuiTooltipUtils.renderTooltip(graphics, font, hoverText, Optional.empty(), mouseX - leftPos, mouseY - topPos);
       }
-      posestack.popPose();
-      RenderSystem.applyModelViewMatrix();
+      matrixStack.popPose();
       super.render(graphics, mouseX, mouseY, partialTicks);
       if (subgui == null) { renderTooltip(graphics, mouseX, mouseY); }
-      matrixStack.popPose();
       if (subgui != null) {
-         matrixStack.pushPose();
-         posestack.pushPose();
-         posestack.translate(0.0F, 0.0F, 40.0F);
-         RenderSystem.applyModelViewMatrix();
-         matrixStack.translate(0.0F, 0.0F, 40.0F);
+         graphics.nextStratum();
          subgui.render(graphics, mouseX, mouseY, partialTicks);
-         matrixStack.popPose();
-         posestack.popPose();
-         RenderSystem.applyModelViewMatrix();
       }
    }
 
    @Override
-   protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int x, int y) {}
+   protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int x, int y) {}
 
     @Override
    public boolean charTyped(char typedChar, int keyCode) {
@@ -120,15 +107,15 @@ public class GuiCustom extends GuiBasicContainer<ContainerCustomGui> implements 
       if (components.keyPressed(key, key_1, key_2)) { return true; }
       if (scrollingPanel.keyPressed(key, key_1, key_2)) { return true; }
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-      return minecraft.options.keyInventory.isActiveAndMatches(InputConstants.getKey(key, key_1)) || super.keyPressed(key, key_1, key_2);
+      return minecraft.options.keyInventory.matches(noppes.npcs.client.util.InputCompat.key(key, key_1, key_2)) || super.keyPressed(key, key_1, key_2);
    }
 
    @Override
    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
       if (subgui != null) { return subgui.mouseClicked(mouseX, mouseY, mouseButton); }
       boolean clicked = false;
-      clicked |= components.mouseClicked(mouseX - (double)getGuiLeft(), mouseY - (double)getGuiTop(), mouseButton);
-      clicked |= scrollingPanel.mouseClicked(mouseX - (double)getGuiLeft(), mouseY - (double)getGuiTop(), mouseButton);
+      clicked |= components.mouseClicked(mouseX - (double)leftPos, mouseY - (double)topPos, mouseButton);
+      clicked |= scrollingPanel.mouseClicked(mouseX - (double)leftPos, mouseY - (double)topPos, mouseButton);
       return clicked | super.mouseClicked(mouseX, mouseY, mouseButton);
    }
 
@@ -136,15 +123,15 @@ public class GuiCustom extends GuiBasicContainer<ContainerCustomGui> implements 
    public boolean mouseScrolled(double mouseX, double mouseY, double mouseScrolled) {
       if (subgui != null) { return subgui.mouseScrolled(mouseX, mouseY, mouseScrolled); }
       if (super.mouseScrolled(mouseX, mouseY, mouseScrolled)) { return true; }
-      return scrollingPanel.mouseScrolled(mouseX - (double)getGuiLeft(), mouseY - (double)getGuiTop(), mouseScrolled);
+      return scrollingPanel.mouseScrolled(mouseX - (double)leftPos, mouseY - (double)topPos, mouseScrolled);
    }
 
    @Override
    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double dx, double dy) {
       if (subgui != null) { return subgui.mouseDragged(mouseX, mouseY, mouseButton, dx, dy); }
       boolean clicked = false;
-      clicked |= components.mouseDragged(mouseX - (double)getGuiLeft(), mouseY - (double)getGuiTop(), mouseButton, dx, dy);
-      clicked |= scrollingPanel.mouseDragged(mouseX - (double)getGuiLeft(), mouseY - (double)getGuiTop(), mouseButton, dx, dy);
+      clicked |= components.mouseDragged(mouseX - (double)leftPos, mouseY - (double)topPos, mouseButton, dx, dy);
+      clicked |= scrollingPanel.mouseDragged(mouseX - (double)leftPos, mouseY - (double)topPos, mouseButton, dx, dy);
       return clicked | super.mouseDragged(mouseX, mouseY, mouseButton, dx, dy);
    }
 
@@ -152,8 +139,8 @@ public class GuiCustom extends GuiBasicContainer<ContainerCustomGui> implements 
    public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
       if (subgui != null) { return subgui.mouseReleased(mouseX, mouseY, mouseButton); }
       boolean clicked = false;
-      clicked |= components.mouseReleased(mouseX - (double)getGuiLeft(), mouseY - (double)getGuiTop(), mouseButton);
-      clicked |= scrollingPanel.mouseReleased(mouseX - (double)getGuiLeft(), mouseY - (double)getGuiTop(), mouseButton);
+      clicked |= components.mouseReleased(mouseX - (double)leftPos, mouseY - (double)topPos, mouseButton);
+      clicked |= scrollingPanel.mouseReleased(mouseX - (double)leftPos, mouseY - (double)topPos, mouseButton);
       return clicked | super.mouseReleased(mouseX, mouseY, mouseButton);
    }
 
@@ -182,9 +169,9 @@ public class GuiCustom extends GuiBasicContainer<ContainerCustomGui> implements 
    }
 
    @Override
-   public void resize(@Nonnull Minecraft minecraft, int width, int height) {
-      super.resize(minecraft, width, height);
-      if (subgui != null) { subgui.resize(minecraft, width, height); }
+   public void resize(int width, int height) {
+      super.resize(width, height);
+      if (subgui != null) { subgui.resize(width, height); }
    }
 
    public void setGuiWrapper(CustomGuiWrapper guiWrapperIn) {
@@ -196,7 +183,7 @@ public class GuiCustom extends GuiBasicContainer<ContainerCustomGui> implements 
       if (guiWrapperIn.getSubGuiWrapper() != null) {
          if (subgui == null &&minecraft.player != null) {
             subgui = new GuiCustom(menu, minecraft.player.getInventory(), Component.empty());
-            subgui.init(minecraft, width, height);
+            subgui.init(width, height);
          }
          if (subgui != null) {
             subgui.parent = this;
@@ -212,10 +199,10 @@ public class GuiCustom extends GuiBasicContainer<ContainerCustomGui> implements 
    }
 
    @SuppressWarnings("unused")
-   public int getTotalGuiLeft() { return parent != null ? parent.getTotalGuiLeft() + getGuiLeft() : getGuiLeft(); }
+   public int getTotalGuiLeft() { return parent != null ? parent.getTotalGuiLeft() + leftPos : leftPos; }
 
    @SuppressWarnings("unused")
-   public int getTotalGuiTop() { return parent != null ? parent.getTotalGuiTop() + getGuiTop() : getGuiTop(); }
+   public int getTotalGuiTop() { return parent != null ? parent.getTotalGuiTop() + topPos : topPos; }
 
    public void addPanel(IComponentGui component) { scrollingPanel.components.put(component.getId(), component); }
 

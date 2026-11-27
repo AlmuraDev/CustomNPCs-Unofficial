@@ -1,8 +1,10 @@
 package noppes.npcs.shared.client.gui.components;
 
+import net.minecraft.resources.Identifier;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.renderer.GameRenderer;
@@ -24,6 +26,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GuiSliderNop extends AbstractWidget implements IComponentGui {
+
+   public static final Identifier SLIDER_SPRITE = Identifier.withDefaultNamespace("widget/slider");
+   public static final Identifier SLIDER_HIGHLIGHTED_SPRITE = Identifier.withDefaultNamespace("widget/slider_highlighted");
+   public static final Identifier SLIDER_HANDLE_SPRITE = Identifier.withDefaultNamespace("widget/slider_handle");
+   public static final Identifier SLIDER_HANDLE_HIGHLIGHTED_SPRITE = Identifier.withDefaultNamespace("widget/slider_handle_highlighted");
 
    protected final IGuiInterface listener;
    public int id;
@@ -75,11 +82,11 @@ public class GuiSliderNop extends AbstractWidget implements IComponentGui {
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void extractWidgetRenderState(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!visible) { return; }
-      super.render(graphics, mouseX, mouseY, partialTicks);
+      renderWidget(graphics, mouseX, mouseY, partialTicks);
       if (isHovered && !hoverText.isEmpty() && listener != null) { listener.setHoverText(hoverText); }
-      if (!isHovered && isDrag && ((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() != 0) { isDrag = false; }
+      if (!isHovered && isDrag && noppes.npcs.client.util.InputCompat.activeButton() != 0) { isDrag = false; }
    }
 
    @Override
@@ -103,24 +110,11 @@ public class GuiSliderNop extends AbstractWidget implements IComponentGui {
       setY(getY() + addY);
    }
 
-   @Override
-   protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-      RenderSystem.setShader(GameRenderer::getPositionTexShader);
-      RenderSystem.setShaderTexture(0, WIDGETS_LOCATION);
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-      RenderSystem.enableBlend();
-      RenderSystem.defaultBlendFunc();
-      RenderSystem.enableDepthTest();
-      int h0 = height / 2;
-      int h1 = height - h0;
-      int x = getX();
-      int y = getY();
-      int wp = width / 2;
-      // background
-      graphics.blit(WIDGETS_LOCATION, x, y, 0, 46, wp, h0); // left up
-      graphics.blit(WIDGETS_LOCATION, x, y + h0, 0, 66 - h1, wp, h1); // left down
-      graphics.blit(WIDGETS_LOCATION, x + wp, y, 200 - wp, 46, wp, h0); // right up
-      graphics.blit(WIDGETS_LOCATION, x + wp, y + h0, 200 - wp, 66 - h1, wp, h1); // right down
+      protected void renderWidget(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+      // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+      // background (26.3 slider sprite; 1.20 cut it from widgets.png)
+      graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, isHoveredOrFocused() ? SLIDER_HIGHLIGHTED_SPRITE : SLIDER_SPRITE,
+              getX(), getY(), width, height, net.minecraft.util.ARGB.white(alpha));
       // scroll
       renderBg(graphics);
       GuiButtonNop.renderString(graphics, getMessage(), getX(), getY(), getX() + getWidth(), getY() + getHeight(),
@@ -128,14 +122,33 @@ public class GuiSliderNop extends AbstractWidget implements IComponentGui {
    }
 
    @Override
+   public void onClick(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { onClick(event.x(), event.y()); }
+
+   @Override
+   public void onRelease(net.minecraft.client.input.MouseButtonEvent event) { onRelease(event.x(), event.y()); }
+
+   @Override
+   protected void onDrag(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) { onDrag(event.x(), event.y(), dx, dy); }
+
+   /** 1.20 isValidClickButton(int): the left button. */
+   protected boolean isValidClickButton(int mouseButton) { return mouseButton == 0; }
+
+   /** 1.20 Forge text color. */
+   public int packedFGColor = -1;
+
+   public int getFGColor() {
+      if (packedFGColor != -1) { return packedFGColor; }
+      return active ? CustomNpcs.ButtonColor.getRGB() : CustomNpcs.NotEnableColor.getRGB();
+   }
+
+   public void setFGColor(int color) { packedFGColor = color; }
+
    public void onClick(double x, double y) {
       if (visible && active) {
          setSliderValue((float)(x - (double)(getX() + 4)) / (float)(width - 8));
-         super.onClick(x, y);
       }
    }
 
-   @Override
    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double dx, double dy) {
       if (isValidClickButton(mouseButton) && (isHovered || isDrag)) {
          isDrag = true;
@@ -146,6 +159,8 @@ public class GuiSliderNop extends AbstractWidget implements IComponentGui {
    }
 
    @Override
+   public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseDragged(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button()), dragX, dragY); }
+
    protected void onDrag(double mouseX, double mouseY, double dx, double dy) {
       setSliderValue((float) (mouseX - (double)(getX() + 4)) / (float)(width - 8));
    }
@@ -153,7 +168,6 @@ public class GuiSliderNop extends AbstractWidget implements IComponentGui {
    @Override
    protected void updateWidgetNarration(@Nonnull NarrationElementOutput narrationElementOutput) {}
 
-   @Override
    public void onRelease(double x, double y) {
       if (sliderValue != startValue) {
          super.playDownSound(Minecraft.getInstance().getSoundManager());
@@ -162,24 +176,11 @@ public class GuiSliderNop extends AbstractWidget implements IComponentGui {
       }
    }
 
-   public void renderBg(GuiGraphics graphics) {
+   public void renderBg(GuiGraphicsExtractor graphics) {
       if (visible) {
-         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderSystem.setShaderTexture(0, WIDGETS_LOCATION);
-         int lvt_4_1_ = (isHovered || isFocused() ? 2 : 1) * 20;
          int x = getX() + (int)((double)sliderValue * (double)(getWidth() - 8));
-         int y = getY();
-         int h0 = getHeight() / 2;
-         int h1 = getHeight() - h0;
-         // left top side
-         graphics.blit(WIDGETS_LOCATION, x, y, 0, 46 + lvt_4_1_, 4, h0);
-         // left bottom side
-         graphics.blit(WIDGETS_LOCATION, x, y + h0, 0, 66 + lvt_4_1_ - h1, 4, h1);
-         // right top side
-         graphics.blit(WIDGETS_LOCATION, x + 4, y, 196, 46 + lvt_4_1_, 4, h0);
-         // right bottom side
-         graphics.blit(WIDGETS_LOCATION, x + 4, y + h0, 196, 66 + lvt_4_1_ - h1, 4, h1);
+         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, isHovered || isFocused() ? SLIDER_HANDLE_HIGHLIGHTED_SPRITE : SLIDER_HANDLE_SPRITE,
+                 x, getY(), 8, getHeight());
       }
    }
 
@@ -222,7 +223,7 @@ public class GuiSliderNop extends AbstractWidget implements IComponentGui {
    }
 
    @Override
-   public GuiSliderNop setSize(int widthIn, int heightIn) {
+   public GuiSliderNop setSizes(int widthIn, int heightIn) {
       width = widthIn;
       height = heightIn;
       return this;
@@ -231,7 +232,6 @@ public class GuiSliderNop extends AbstractWidget implements IComponentGui {
    @Override
    public GuiComponentType getElementType() { return GuiComponentType.SLIDER; }
 
-   @Override
    public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
       if (isValidClickButton(mouseButton)) {
          onRelease(mouseX, mouseY);
@@ -241,6 +241,8 @@ public class GuiSliderNop extends AbstractWidget implements IComponentGui {
    }
 
    @Override
+   public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseReleased(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
+
    public boolean mouseScrolled(double mouseX, double mouseY, double scrolled) {
       if (visible && enabled && isHovered && scrolled != 0.0d) {
          float step = (float) width / 100.0f;
@@ -249,5 +251,8 @@ public class GuiSliderNop extends AbstractWidget implements IComponentGui {
       }
       return false;
    }
+
+   @Override
+   public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) { return mouseScrolled(mouseX, mouseY, scrollY); }
 
 }

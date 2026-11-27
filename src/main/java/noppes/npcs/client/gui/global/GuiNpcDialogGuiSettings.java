@@ -3,10 +3,10 @@ package noppes.npcs.client.gui.global;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.CustomEntities;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.select.SubGuiColorSelector;
@@ -28,10 +28,10 @@ public class GuiNpcDialogGuiSettings
         extends GuiNPCInterface2
         implements ISliderListener, ITextfieldListener {
 
-    protected final ResourceLocation[] resources = {
-            new ResourceLocation(CustomNpcs.MODID, "textures/gui/screens/overworld.png"),
-            new ResourceLocation(CustomNpcs.MODID, "textures/gui/screens/netherworld.png"),
-            new ResourceLocation(CustomNpcs.MODID, "textures/gui/screens/endworld.png")
+    protected final Identifier[] resources = {
+            Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/screens/overworld.png"),
+            Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/screens/netherworld.png"),
+            Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/screens/endworld.png")
     };
     protected final DialogGuiSettings guiSettings;
     protected int dialogHeight;
@@ -136,10 +136,10 @@ public class GuiNpcDialogGuiSettings
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        PoseStack matrixStack = graphics.pose();
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
         matrixStack.pushPose();
         // window:
         int x = guiLeft + 199;
@@ -147,14 +147,14 @@ public class GuiNpcDialogGuiSettings
         matrixStack.translate(x, y, 1.0f);
         matrixStack.scale(0.5f, 0.5f, 0.5f);
         graphics.fillGradient(-1, -1, 428, 241, 0xFF404040, 0xFF404040);
-        graphics.enableScissor(x, y, x + 213, y + 120);
+        noppes.npcs.client.util.GuiDraw.scissor(graphics, x, y, x + 213, y + 120);
         // background
         graphics.fillGradient(0, 0, 427, 240, 0xFFC6C6C6, 0xFFC6C6C6);
         if (screenID > -1 && screenID < 3) {
             matrixStack.pushPose();
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
             matrixStack.scale(1.66796875f, 0.9375f, 1.0f);
-            graphics.blit(resources[screenID], 0, 0, 0, 0, 256, 256);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, resources[screenID], 0, 0, 0, 0, 256, 256);
             matrixStack.popPose();
         }
         // dialog gui:
@@ -165,14 +165,14 @@ public class GuiNpcDialogGuiSettings
         if (guiSettings.backTexture != null) {
             matrixStack.pushPose();
             matrixStack.scale(1.66796875f, 0.9375f, 1.0f);
-            graphics.blit(guiSettings.backTexture, 0, 0, 0, 0, 256, 256);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, guiSettings.backTexture, 0, 0, 0, 0, 256, 256);
             matrixStack.popPose();
         }
         if (guiSettings.windowTexture != null) {
             matrixStack.pushPose();
             matrixStack.translate(guiSettings.guiLeft, 0.0f, 0.0f);
             matrixStack.scale(guiSettings.dialogWidth / 427.0f * 1.66796875f, 0.9375f, 1.0f);
-            graphics.blit(guiSettings.windowTexture, 0, 0, 0, 0, 256, 256);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, guiSettings.windowTexture, 0, 0, 0, 0, 256, 256);
             matrixStack.popPose();
         }
         switch (guiSettings.getType()) {
@@ -187,21 +187,21 @@ public class GuiNpcDialogGuiSettings
                 if (vType != 0) {
                     int lX = guiSettings.guiLeft - 1;
                     if (hType == 2) {
-                        graphics.vLine(lX, 0, dialogHeight - 2, guiSettings.linesColor);
-                        graphics.vLine(lX, dialogHeight - 2, 238, guiSettings.linesColor);
+                        graphics.verticalLine(lX, 0, dialogHeight - 2, guiSettings.linesColor);
+                        graphics.verticalLine(lX, dialogHeight - 2, 238, guiSettings.linesColor);
                         lX = guiSettings.guiLeft - 3;
                     }
                     else if (hType == 1) {
-                        graphics.vLine(lX, 0, 238, guiSettings.linesColor);
+                        graphics.verticalLine(lX, 0, 238, guiSettings.linesColor);
                         lX = guiSettings.guiLeft - 3;
                     }
-                    if (vType == 2) { graphics.vLine(lX, 1, 238, guiSettings.linesColor); }
+                    if (vType == 2) { graphics.verticalLine(lX, 1, 238, guiSettings.linesColor); }
                 }
                 if (hType == 2) {
-                    graphics.hLine(guiSettings.guiLeft, 424, dialogHeight - 3, guiSettings.linesColor);
-                    graphics.hLine(guiSettings.guiLeft, 424, dialogHeight - 1, guiSettings.linesColor);
+                    graphics.horizontalLine(guiSettings.guiLeft, 424, dialogHeight - 3, guiSettings.linesColor);
+                    graphics.horizontalLine(guiSettings.guiLeft, 424, dialogHeight - 1, guiSettings.linesColor);
                 }
-                else if (hType == 1) { graphics.hLine(guiSettings.guiLeft, 424, dialogHeight - 2, guiSettings.linesColor); }
+                else if (hType == 1) { graphics.horizontalLine(guiSettings.guiLeft, 424, dialogHeight - 2, guiSettings.linesColor); }
                 break;
             } // right
             case 1: {
@@ -220,34 +220,34 @@ public class GuiNpcDialogGuiSettings
                     int rX = guiSettings.guiRight + 1;
                     if (hType == 2) {
                         // left
-                        graphics.vLine(lX, 0, dialogHeight - 2, guiSettings.linesColor);
-                        graphics.vLine(lX, dialogHeight - 2, 238, guiSettings.linesColor);
+                        graphics.verticalLine(lX, 0, dialogHeight - 2, guiSettings.linesColor);
+                        graphics.verticalLine(lX, dialogHeight - 2, 238, guiSettings.linesColor);
                         // right
-                        graphics.vLine(rX, 0, dialogHeight - 2, guiSettings.linesColor);
-                        graphics.vLine(rX, dialogHeight - 2, 238, guiSettings.linesColor);
+                        graphics.verticalLine(rX, 0, dialogHeight - 2, guiSettings.linesColor);
+                        graphics.verticalLine(rX, dialogHeight - 2, 238, guiSettings.linesColor);
                         lX = guiSettings.guiLeft - 3;
                         rX += 2;
                     }
                     else if (hType == 1) {
                         // left
-                        graphics.vLine(lX, 0, 238, guiSettings.linesColor);
+                        graphics.verticalLine(lX, 0, 238, guiSettings.linesColor);
                         // right
-                        graphics.vLine(rX, 0, 238, guiSettings.linesColor);
+                        graphics.verticalLine(rX, 0, 238, guiSettings.linesColor);
                         lX = guiSettings.guiLeft - 3;
                         rX += 2;
                     }
                     if (vType == 2) {
                         // left
-                        graphics.vLine(lX, 0, 238, guiSettings.linesColor);
+                        graphics.verticalLine(lX, 0, 238, guiSettings.linesColor);
                         // right
-                        graphics.vLine(rX, 0, 238, guiSettings.linesColor);
+                        graphics.verticalLine(rX, 0, 238, guiSettings.linesColor);
                     }
                 }
                 if (hType == 2) {
-                    graphics.hLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 3, guiSettings.linesColor);
-                    graphics.hLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 1, guiSettings.linesColor);
+                    graphics.horizontalLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 3, guiSettings.linesColor);
+                    graphics.horizontalLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 1, guiSettings.linesColor);
                 }
-                else if (hType == 1) { graphics.hLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 2, guiSettings.linesColor); }
+                else if (hType == 1) { graphics.horizontalLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 2, guiSettings.linesColor); }
                 break;
             } // center
             case 2: {
@@ -261,32 +261,32 @@ public class GuiNpcDialogGuiSettings
                 if (vType != 0) {
                     int rX = guiSettings.guiRight + 1;
                     if (hType == 2) {
-                        graphics.vLine(rX, 0, dialogHeight - 2, guiSettings.linesColor);
-                        graphics.vLine(rX, dialogHeight - 2, 238, guiSettings.linesColor);
+                        graphics.verticalLine(rX, 0, dialogHeight - 2, guiSettings.linesColor);
+                        graphics.verticalLine(rX, dialogHeight - 2, 238, guiSettings.linesColor);
                         rX += 2;
                     }
                     else if (hType == 1) {
-                        graphics.vLine(rX, 0, 238, guiSettings.linesColor);
+                        graphics.verticalLine(rX, 0, 238, guiSettings.linesColor);
                         rX += 2;
                     }
                     if (vType == 2) {
-                        graphics.vLine(rX, 0, 238, guiSettings.linesColor);
+                        graphics.verticalLine(rX, 0, 238, guiSettings.linesColor);
                     }
                 }
                 if (hType == 2) {
-                    graphics.hLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 3, guiSettings.linesColor);
-                    graphics.hLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 1, guiSettings.linesColor);
+                    graphics.horizontalLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 3, guiSettings.linesColor);
+                    graphics.horizontalLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 1, guiSettings.linesColor);
                 }
-                else if (hType == 1) { graphics.hLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 2, guiSettings.linesColor); }
+                else if (hType == 1) { graphics.horizontalLine(guiSettings.guiLeft, guiSettings.guiRight, dialogHeight - 2, guiSettings.linesColor); }
                 break;
             } // left
         }
         // Dialog text lines
         graphics.fill(guiSettings.guiLeft + 44, dialogHeight + 2, guiSettings.guiRight - 12, dialogHeight + 23, guiSettings.selectOptionLeftColor);
-        graphics.hLine(guiSettings.guiLeft + 4, guiSettings.guiRight - 13, dialogHeight + 1, guiSettings.hoverLineColor);
-        graphics.hLine(guiSettings.guiLeft + 4, guiSettings.guiRight - 13, dialogHeight + 23, guiSettings.hoverLineColor);
-        graphics.hLine(guiSettings.guiLeft + 4, guiSettings.guiRight - 13, dialogHeight + 46, guiSettings.scrollLineColor);
-        graphics.hLine(guiSettings.guiLeft + 4, guiSettings.guiRight - 13, dialogHeight + 70, guiSettings.scrollLineColor);
+        graphics.horizontalLine(guiSettings.guiLeft + 4, guiSettings.guiRight - 13, dialogHeight + 1, guiSettings.hoverLineColor);
+        graphics.horizontalLine(guiSettings.guiLeft + 4, guiSettings.guiRight - 13, dialogHeight + 23, guiSettings.hoverLineColor);
+        graphics.horizontalLine(guiSettings.guiLeft + 4, guiSettings.guiRight - 13, dialogHeight + 46, guiSettings.scrollLineColor);
+        graphics.horizontalLine(guiSettings.guiLeft + 4, guiSettings.guiRight - 13, dialogHeight + 70, guiSettings.scrollLineColor);
         // scroll bar
         graphics.fill(guiSettings.guiRight - 11, 1, guiSettings.guiRight - 1, 50, guiSettings.sliderColor);
         graphics.fill(guiSettings.guiRight - 11, dialogHeight + 1, guiSettings.guiRight - 1, dialogHeight + 35, guiSettings.sliderColor);
@@ -294,15 +294,15 @@ public class GuiNpcDialogGuiSettings
         x = 1 + guiSettings.guiLeft / 2;
         matrixStack.pushPose();
         matrixStack.scale(2.0f, 2.0f, 1.0f);
-        graphics.drawString(font, getTempLine("Noppes: Dialog text"), x, 1, 0xE0E0E0);
+        graphics.text(font, getTempLine("Noppes: Dialog text"), x, 1, noppes.npcs.client.util.GuiDraw.argb(0xE0E0E0));
         matrixStack.popPose();
 
         matrixStack.pushPose();
         matrixStack.scale(2.0f, 2.0f, 1.0f);
         y = 2 + dialogHeight / 2;
-        graphics.drawString(font, getTempLine("  -> 1 Option"), x, y, 0xE0E0E0);
-        graphics.drawString(font, getTempLine("    * 2 Option"), x, y += 12, 0xE0E0E0);
-        graphics.drawString(font, getTempLine("    * 2 Option"), x, y + 12, 0xE0E0E0);
+        graphics.text(font, getTempLine("  -> 1 Option"), x, y, noppes.npcs.client.util.GuiDraw.argb(0xE0E0E0));
+        graphics.text(font, getTempLine("    * 2 Option"), x, y += 12, noppes.npcs.client.util.GuiDraw.argb(0xE0E0E0));
+        graphics.text(font, getTempLine("    * 2 Option"), x, y + 12, noppes.npcs.client.util.GuiDraw.argb(0xE0E0E0));
         matrixStack.popPose();
 
         matrixStack.popPose(); // <- line 144
@@ -342,18 +342,18 @@ public class GuiNpcDialogGuiSettings
         addLabel(lId++, x0, y + 1, "gui.type")
                 .setSize(43, 12);
         addButton(1, x1, y, true, guiSettings.getType(), "gui.left", "gui.center", "gui.right")
-                .setSize(60, 14)
+                .setSizes(60, 14)
                 .setHoverTexts("dialog.gui.settings.hover.place");
         // npc in left
         addCheckBox(2, x1 + 63, y - 1, "gui.left", "gui.right", guiSettings.npcInLeft)
-                .setSize(83, 14)
+                .setSizes(83, 14)
                 .setIsVisible(guiSettings.getType() == 1)
                 .setHoverTexts("dialog.gui.settings.hover.in.left");
         // width
         addLabel(lId++, x0, (y += 16) + 1, "scale.width")
                 .setSize(43, 12);
         addSlider(0, x1, y + 3, 2.0f * (float) guiSettings.getWidth() - 0.8f)
-                .setSize(108, 8)
+                .setSizes(108, 8)
                 .setHoverTexts("dialog.gui.settings.hover.width");
         addTextField(0, x1 + 110, y, 30, 13, (int) (guiSettings.getWidth() * 100.0d))
                 .setMinMaxDefault(40, 90, (int) (guiSettings.getWidth() * 100.0d))
@@ -364,7 +364,7 @@ public class GuiNpcDialogGuiSettings
         addLabel(lId++, x0, (y += 15) + 1, "schematic.height")
                 .setSize(43, 12);
         addSlider(1, x1, y + 3, 1.666667f * (float) guiSettings.getOptionHeight() - 0.25f)
-                .setSize(108, 8)
+                .setSizes(108, 8)
                 .setHoverTexts("dialog.gui.settings.hover.height");
         addTextField(1, x1 + 110, y, 30, 13, (int) (guiSettings.getOptionHeight() * 100.0d))
                 .setMinMaxDefault(15, 75, (int) (guiSettings.getOptionHeight() * 100.0d))
@@ -376,14 +376,14 @@ public class GuiNpcDialogGuiSettings
         addLabel(lId++, x0, (y += 18) + 1, "NPC: ")
                 .setSize(43, 12);
         addCheckBox(3, x1, y, "availability.visible", "availability.invisible", guiSettings.showNPC)
-                .setSize(83, 14)
+                .setSizes(83, 14)
                 .setHoverTexts("dialog.gui.settings.hover.visible");
             // pos x
         addLabel(lId++, x1 - 12, (y += 15) + 1, "X: ")
                 .setSize(43, 12);
         float[] pos = guiSettings.getNpcPos();
         addSlider(2, x1, y + 3, pos[0] + 0.5f)
-                .setSize(108, 8)
+                .setSizes(108, 8)
                 .setHoverTexts("dialog.gui.settings.hover.pos", "X");
         addTextField(2, x1 + 110, y, 30, 13, (int) (100.0f * pos[0]))
                 .setMinMaxDefault(-50, 50, (int) (100.0f * pos[0]))
@@ -394,7 +394,7 @@ public class GuiNpcDialogGuiSettings
         addLabel(lId++, x1 - 12, (y += 15) + 1, "Y: ")
                 .setSize(43, 12);
         addSlider(3, x1, y + 3, 2.0f * pos[1] + 0.5f)
-                .setSize(108, 8)
+                .setSizes(108, 8)
                 .setHoverTexts("dialog.gui.settings.hover.pos", "Y");
         addTextField(3, x1 + 110, y, 30, 13, Math.round(100.0f * pos[1]))
                 .setMinMaxDefault(-25, 25, Math.round(100.0f * pos[1]))
@@ -405,7 +405,7 @@ public class GuiNpcDialogGuiSettings
         addLabel(lId++, x0, (y += 15) + 1, "model.scale")
                 .setSize(43, 12);
         addSlider(4, x1, y + 3, 0.206186f * guiSettings.getNpcScale() - 0.030928f)
-                .setSize(108, 8)
+                .setSizes(108, 8)
                 .setHoverTexts("dialog.gui.settings.hover.scale");
         addTextField(4, x1 + 110, y, 30, 13, Math.round(100.0f * guiSettings.getNpcScale()))
                 .setMinMaxDefault(15, 500, Math.round(100.0f * guiSettings.getNpcScale()))
@@ -416,7 +416,7 @@ public class GuiNpcDialogGuiSettings
         addLabel(lId++, x0, (y += 15) + 1, "gui.conversion")
                 .setSize(43, 12);
         addSlider(5, x1, y + 3, 4.0f * guiSettings.getBlurringLine())
-                .setSize(108, 8)
+                .setSizes(108, 8)
                 .setHoverTexts("dialog.gui.settings.hover.blurring.line");
         addTextField(5, x1 + 110, y, 30, 13, Math.round(100.0f * guiSettings.getBlurringLine()))
                 .setMinMaxDefault(0, 25, Math.round(100.0f * guiSettings.getBlurringLine()))
@@ -431,10 +431,10 @@ public class GuiNpcDialogGuiSettings
         addButton(6, x2, y - 1, "mco.template.button.select")
                 .setSize(50, 15);
         add(new GuiColorButtonNop(this, 5, x2 + 52, y - 1, guiSettings.backBorderColor)
-                .setSize(30, 15)
+                .setSizes(30, 15)
                 .setHoverTexts("dialog.gui.settings.hover.back.color"));
         addButton(100, guiLeft + imageWidth - 67, y, true, screenID + 1, "over", "nether", "end")
-                .setSize(60, 14)
+                .setSizes(60, 14)
                 .setHoverTexts("dialog.gui.settings.hover.place");
         // window color
         addLabel(lId++, x0, (y += 15) + 1, "gui.texture")
@@ -444,7 +444,7 @@ public class GuiNpcDialogGuiSettings
         addButton(7, x2, y - 1, "mco.template.button.select")
                 .setSize(50, 15);
         add(new GuiColorButtonNop(this, 4, x2 + 52, y - 1, guiSettings.backWindowColor)
-                .setSize(30, 15)
+                .setSizes(30, 15)
                 .setHoverTexts("dialog.gui.settings.hover.win.color"));
         // colors
         x1 += 30;
@@ -454,15 +454,15 @@ public class GuiNpcDialogGuiSettings
         addLabel(lId++, x0, (y += 15) + 1, "dialog.gui.settings.line.v")
                 .setSize(73, 12);
         addButton(8, x1, y, true, guiSettings.getShowVerticalLines(), 0, 1, 2)
-                .setSize(35, 14)
+                .setSizes(35, 14)
                 .setHoverTexts("dialog.gui.settings.hover.line.v.type");
         add(new GuiColorButtonNop(this, 9, x1 + 37, y + 7, guiSettings.linesColor)
-                .setSize(30, 15)
+                .setSizes(30, 15)
                 .setHoverTexts("dialog.gui.settings.hover.line.color"));
         addLabel(lId++, x0, (y += 15) + 1, "dialog.gui.settings.line.h")
                 .setSize(73, 12);
         addButton(10, x1, y, true, guiSettings.getShowHorizontalLines(), 0, 1, 2)
-                .setSize(35, 14)
+                .setSizes(35, 14)
                 .setHoverTexts("dialog.gui.settings.hover.line.h.type");
             // options
         x0 = x1 + 69;
@@ -471,17 +471,17 @@ public class GuiNpcDialogGuiSettings
         addLabel(lId++, x0, y + 1, "dialog.gui.settings.line.option.slot")
                 .setSize(73, 12);
         add(new GuiColorButtonNop(this, 11, x1, y, guiSettings.scrollLineColor)
-                .setSize(30, 15)
+                .setSizes(30, 15)
                 .setHoverTexts("dialog.gui.settings.hover.line.option.slot"));
         addLabel(lId++, x0, (y += 15) + 1, "dialog.gui.settings.line.option.select")
                 .setSize(73, 12);
         add(new GuiColorButtonNop(this, 12, x1, y, guiSettings.hoverLineColor)
-                .setSize(30, 15)
+                .setSizes(30, 15)
                 .setHoverTexts("dialog.gui.settings.hover.line.option.select"));
         addLabel(lId++, x0, (y += 15) + 1, "dialog.gui.settings.option.back")
                 .setSize(73, 12);
         add(new GuiColorButtonNop(this, 13, x1, y, guiSettings.selectOptionLeftColor)
-                .setSize(30, 15)
+                .setSizes(30, 15)
                 .setHoverTexts("dialog.gui.settings.hover.option.back"));
             // select
         x0 = x1 + 32;
@@ -490,12 +490,12 @@ public class GuiNpcDialogGuiSettings
         addLabel(lId++, x0, y + 1, "dialog.gui.settings.pointer.color")
                 .setSize(73, 12);
         add(new GuiColorButtonNop(this, 14, x1, y, guiSettings.pointerColor)
-                .setSize(30, 15)
+                .setSizes(30, 15)
                 .setHoverTexts("dialog.gui.settings.hover.pointer.color"));
         addLabel(lId, x0, (y += 15) + 1, "dialog.gui.settings.slider.color")
                 .setSize(73, 12);
         add(new GuiColorButtonNop(this, 15, x1, y, guiSettings.sliderColor)
-                .setSize(30, 15)
+                .setSizes(30, 15)
                 .setHoverTexts("dialog.gui.settings.slider.color"));
     }
 
@@ -582,12 +582,12 @@ public class GuiNpcDialogGuiSettings
             } // blurring line
             case 6: {
                 if (textField.isEmpty()) { guiSettings.backTexture = null; }
-                else { guiSettings.backTexture = new ResourceLocation(textField.getValue()); }
+                else { guiSettings.backTexture = Identifier.parse(textField.getValue()); }
                 break;
             } // background texture
             case 7: {
                 if (textField.isEmpty()) { guiSettings.windowTexture = null; }
-                else { guiSettings.windowTexture = new ResourceLocation(textField.getValue()); }
+                else { guiSettings.windowTexture = Identifier.parse(textField.getValue()); }
                 break;
             } // window texture
         }

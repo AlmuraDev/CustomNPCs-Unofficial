@@ -1,7 +1,6 @@
 package noppes.npcs.util;
 
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 import noppes.npcs.NoppesUtilPlayer;
 
 import java.util.*;
@@ -9,7 +8,7 @@ import java.util.*;
 // net.minecraftforge.common.util.RecipeMatcher
 public class CustomRecipeMatcher {
 
-    public static int[] findMatches(List<ItemStack> inputs, List<Ingredient> tests, boolean ignoreDamage, boolean ignoreNBT) {
+    public static int[] findMatches(List<ItemStack> inputs, List<ItemStack[]> tests, boolean ignoreDamage, boolean ignoreNBT) {
         int elements = inputs.size();
         if (elements != tests.size()) { return null; }
         int[] ret = new int[elements];
@@ -18,7 +17,7 @@ public class CustomRecipeMatcher {
         for (int x = 0; x < elements; x++) {
             int matched = 0;
             int offset = (x + 2) * elements;
-            Ingredient ingredient = tests.get(x);
+            ItemStack[] ingredient = tests.get(x);
             for (int y = 0; y < elements; y++) {
                 ItemStack stack = inputs.get(y);
                 if (!data.get(y) && test(stack, ingredient, ignoreDamage, ignoreNBT)) {
@@ -33,10 +32,10 @@ public class CustomRecipeMatcher {
         return null;
     }
 
-    private static boolean test(ItemStack inputStack, Ingredient ingredient, boolean ignoreDamage, boolean ignoreNBT) {
+    private static boolean test(ItemStack inputStack, ItemStack[] ingredient, boolean ignoreDamage, boolean ignoreNBT) {
         if (inputStack == null) { return false; }
-        if (ingredient.isEmpty()) { return inputStack.isEmpty(); }
-        for(ItemStack itemstack : ingredient.getItems()) {
+        if (ingredient.length == 0) { return inputStack.isEmpty(); }
+        for(ItemStack itemstack : ingredient) {
             if (NoppesUtilPlayer.compareItems(itemstack, inputStack, ignoreDamage, ignoreNBT) &&
                     inputStack.getCount() >= itemstack.getCount()) { return true; }
         }

@@ -1,18 +1,19 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.handler.data.IDropSetData;
 import noppes.npcs.containers.inventories.NpcMiscInventory;
@@ -34,8 +35,8 @@ import java.util.*;
 
 public class Deal implements IDeal, IDropSetData {
 
-    public final static ResourceLocation defaultCaseOBJ = new ResourceLocation(CustomNpcs.MODID, "models/util/chest.obj");
-    public static ResourceLocation defaultCaseTexture = new ResourceLocation("minecraft", "entity/chest/christmas");
+    public final static Identifier defaultCaseOBJ = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "models/util/chest.obj");
+    public static Identifier defaultCaseTexture = Identifier.fromNamespaceAndPath("minecraft", "entity/chest/christmas");
 
     public Availability availability = new Availability();
     protected float chance = 1.0f; // 0.0 <-> 1.0
@@ -52,9 +53,9 @@ public class Deal implements IDeal, IDropSetData {
     protected int rarityColor = 0;
     // Case
     protected final Map<Integer, DropSet> caseItems = new TreeMap<>();
-    protected ResourceLocation caseObjModel = null;
-    protected ResourceLocation caseSound = null;
-    protected ResourceLocation caseTexture = null;
+    protected Identifier caseObjModel = null;
+    protected Identifier caseSound = null;
+    protected Identifier caseTexture = null;
     protected boolean isCase = false;
     protected boolean caseInShow = false;
     protected int caseCount = 1;
@@ -197,39 +198,39 @@ public class Deal implements IDeal, IDropSetData {
 
     public void loadData(CompoundTag compound) {
         load(compound);
-        amount = compound.getInt("Amount");
-        id = compound.getInt("DealID");
+        amount = compound.getIntOr("Amount", 0);
+        id = compound.getIntOr("DealID", 0);
     }
 
     public void load(CompoundTag compound) {
-        availability.load(compound.getCompound("Availability"));
-        ignoreDamage = compound.getBoolean("IgnoreDamage");
-        ignoreNBT = compound.getBoolean("IgnoreNBT");
-        inventoryCurrency.load(compound.getCompound("Currency"));
-        inventoryProduct.load(compound.getCompound("Product"));
-        type = compound.getInt("Type");
-        money = compound.getInt("Money");
-        donat = compound.getInt("Donat");
-        count = compound.getIntArray("Count");
-        chance = compound.getFloat("Chance");
-        id = compound.getInt("DealID");
-        setRarityColor(compound.getInt("RarityColor"));
+        availability.load(compound.getCompoundOrEmpty("Availability"));
+        ignoreDamage = compound.getBooleanOr("IgnoreDamage", false);
+        ignoreNBT = compound.getBooleanOr("IgnoreNBT", false);
+        inventoryCurrency.load(compound.getCompoundOrEmpty("Currency"));
+        inventoryProduct.load(compound.getCompoundOrEmpty("Product"));
+        type = compound.getIntOr("Type", 0);
+        money = compound.getIntOr("Money", 0);
+        donat = compound.getIntOr("Donat", 0);
+        count = compound.getIntArray("Count").orElse(new int[0]);
+        chance = compound.getFloatOr("Chance", 0.0F);
+        id = compound.getIntOr("DealID", 0);
+        setRarityColor(compound.getIntOr("RarityColor", 0));
 
-        isCase = compound.getBoolean("IsCase");
-        caseInShow = compound.getBoolean("CaseInShow");
-        caseCount = compound.getInt("CaseCount");
-        caseName = compound.getString("CaseName");
-        caseCommand = compound.getString("CaseCommand");
+        isCase = compound.getBooleanOr("IsCase", false);
+        caseInShow = compound.getBooleanOr("CaseInShow", false);
+        caseCount = compound.getIntOr("CaseCount", 0);
+        caseName = compound.getStringOr("CaseName", "");
+        caseCommand = compound.getStringOr("CaseCommand", "");
         caseObjModel = null;
-        if (compound.contains("CaseObjModel", 8)) { caseObjModel = new ResourceLocation(compound.getString("CaseObjModel")); }
+        if (NBTTags.has(compound, "CaseObjModel", 8)) { caseObjModel = Identifier.parse(compound.getStringOr("CaseObjModel", "")); }
         caseSound = null;
-        if (compound.contains("CaseSound", 8)) { caseSound = new ResourceLocation(compound.getString("CaseSound")); }
-        if (compound.contains("CaseTexture", 8)) { caseTexture = new ResourceLocation(compound.getString("CaseTexture")); }
+        if (NBTTags.has(compound, "CaseSound", 8)) { caseSound = Identifier.parse(compound.getStringOr("CaseSound", "")); }
+        if (NBTTags.has(compound, "CaseTexture", 8)) { caseTexture = Identifier.parse(compound.getStringOr("CaseTexture", "")); }
 
         caseItems.clear();
-        for (int i = 0; i < compound.getList("NpcInv", 10).size(); i++) {
+        for (int i = 0; i < compound.getListOrEmpty("NpcInv").size(); i++) {
             DropSet ds = new DropSet(this);
-            ds.load(compound.getList("NpcInv", 10).getCompound(i));
+            ds.load(compound.getListOrEmpty("NpcInv").getCompoundOrEmpty(i));
             ds.pos = i;
             caseItems.put(i, ds);
         }
@@ -393,10 +394,10 @@ public class Deal implements IDeal, IDropSetData {
     }
 
     @Override
-    public ResourceLocation getCaseObjModel() { return caseObjModel != null ? caseObjModel : Deal.defaultCaseOBJ; }
+    public Identifier getCaseObjModel() { return caseObjModel != null ? caseObjModel : Deal.defaultCaseOBJ; }
 
     @Override
-    public void setCaseObjModel(ResourceLocation objModel) {
+    public void setCaseObjModel(Identifier objModel) {
         if ((caseObjModel != null && !caseObjModel.equals(objModel)) || (caseObjModel == null && objModel != null)) {
             caseObjModel = objModel;
             update = true;
@@ -404,10 +405,10 @@ public class Deal implements IDeal, IDropSetData {
     }
 
     @Override
-    public ResourceLocation getCaseSound() { return caseSound; }
+    public Identifier getCaseSound() { return caseSound; }
 
     @Override
-    public void setCaseSound(ResourceLocation sound) {
+    public void setCaseSound(Identifier sound) {
         if ((caseSound != null && !caseSound.equals(sound)) || (caseSound == null && sound != null)) {
             caseObjModel = sound;
             update = true;
@@ -415,12 +416,12 @@ public class Deal implements IDeal, IDropSetData {
     }
 
     @Override
-    public ResourceLocation getCaseTexture() { return caseTexture != null ? caseTexture : Deal.defaultCaseTexture; }
+    public Identifier getCaseTexture() { return caseTexture != null ? caseTexture : Deal.defaultCaseTexture; }
 
     @Override
-    public void setCaseTexture(ResourceLocation texture) {
+    public void setCaseTexture(Identifier texture) {
         if (texture != null && texture.getPath().toLowerCase().endsWith(".png")) {
-            texture = new ResourceLocation(texture.getNamespace(), texture.getPath().substring(0, texture.getPath().length() - 4));
+            texture = Identifier.fromNamespaceAndPath(texture.getNamespace(), texture.getPath().substring(0, texture.getPath().length() - 4));
         }
         if ((caseTexture != null && !caseTexture.equals(texture)) || (caseTexture == null && texture != null)) {
             caseTexture = texture;
@@ -596,7 +597,6 @@ public class Deal implements IDeal, IDropSetData {
         return compound;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void putHoverCaseItems(List<Component> hovers, TooltipFlag type) {
         for (int pos: caseItems.keySet()) {
             DropSet dropSet = caseItems.get(pos);

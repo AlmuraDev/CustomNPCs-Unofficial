@@ -13,7 +13,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.client.EntityUtil;
 import noppes.npcs.client.gui.util.GuiNPCInterface2;
 import noppes.npcs.constants.EnumGuiType;
@@ -39,9 +39,9 @@ public class GuiNpcGuard extends GuiNPCInterface2 implements ICustomScrollListen
       super(npc);
       backGui = EnumGuiType.MainMenuAdvanced;
       role = (JobGuard) npc.job;
-      for (EntityType<?> ent : ForgeRegistries.ENTITY_TYPES.getValues()) {
+      for (EntityType<?> ent : BuiltInRegistries.ENTITY_TYPE.stream().toList()) {
          try {
-            Entity entity = ent.create(player.level());
+            Entity entity = ent.create(player.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
             if (entity != null) {
                if (LivingEntity.class.isAssignableFrom(entity.getClass()) && !EntityNPCInterface.class.isAssignableFrom(entity.getClass())) {
                   entityData.put(ent.getDescriptionId(), ent);
@@ -63,7 +63,7 @@ public class GuiNpcGuard extends GuiNPCInterface2 implements ICustomScrollListen
          EntityType<?> type = entityData.get(descriptionId);
          boolean needAdd = true;
          if (type != null) {
-            Entity entity = type.create(player.level());
+            Entity entity = type.create(player.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
             if (entity != null) {
                selected.add(entity.getName());
                needAdd = false;
@@ -169,9 +169,9 @@ public class GuiNpcGuard extends GuiNPCInterface2 implements ICustomScrollListen
          } // <
          case 13: {
             role.targets.clear();
-            for (EntityType<?> ent : ForgeRegistries.ENTITY_TYPES.getValues()) {
+            for (EntityType<?> ent : BuiltInRegistries.ENTITY_TYPE.stream().toList()) {
                try {
-                  Entity entity = ent.create(player.level());
+                  Entity entity = ent.create(player.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
                   if (entity != null) {
                      if (LivingEntity.class.isAssignableFrom(entity.getClass()) && !EntityNPCInterface.class.isAssignableFrom(entity.getClass())) {
                         role.targets.add(ent.getDescriptionId());

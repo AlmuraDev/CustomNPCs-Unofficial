@@ -4,7 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.controllers.data.PlayerData;
 import noppes.npcs.packets.Packets;
@@ -39,7 +39,7 @@ public class SPacketSyncUpdate extends PacketServerBasic {
     }
 
     public static SPacketSyncUpdate decode(FriendlyByteBuf buf) {
-        return new SPacketSyncUpdate(buf.readInt(), buf.readNbt(new NbtAccounter(Long.MAX_VALUE)));
+        return new SPacketSyncUpdate(buf.readInt(), buf.readNbt());
     }
 
     @Override
@@ -50,7 +50,7 @@ public class SPacketSyncUpdate extends PacketServerBasic {
         CustomNpcs.debugData.start("Packets");
         switch (type) {
             case 0: {
-                CustomNpcs.TypeShowQuestCompass = data.getInt("value");
+                CustomNpcs.TypeShowQuestCompass = data.getIntOr("value", 0);
                 Packets.sendAll(new PacketSyncUpdate(CustomNpcs.TypeShowQuestCompass, 16, new CompoundTag()));
                 break;
             } // TypeShowQuestCompass

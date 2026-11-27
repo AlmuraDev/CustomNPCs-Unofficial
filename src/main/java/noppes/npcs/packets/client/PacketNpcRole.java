@@ -5,8 +5,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.entity.EntityNPCInterface;
@@ -33,14 +32,13 @@ public class PacketNpcRole extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       ClientLevel level = Minecraft.getInstance().level;
       if (level != null) {
          Entity entity = level.getEntity(id);
          if (entity instanceof EntityNPCInterface npc) {
-            npc.advanced.setRole(data.getInt("Type"));
+            npc.advanced.setRole(data.getIntOr("Type", 0));
             npc.role.load(data);
             NoppesUtilServer.setEditingNpc(player, npc);
          }

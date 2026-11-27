@@ -40,8 +40,8 @@ public class PlayerBankData implements IPlayerData  {
       File file = CustomNpcs.getLevelSaveDirectory("playerdata/" + main.uuid + "/banks/" + bank.id + ".dat");
       try {
          if (file != null) {
-            if (file.exists() && file.isFile()) { lastBank.load(NbtIo.readCompressed(Files.newInputStream(file.toPath()))); } // load
-            else if (!file.exists() || file.delete()) { NbtIo.writeCompressed(lastBank.getNBT(), Files.newOutputStream(file.toPath())); } // create
+            if (file.exists() && file.isFile()) { lastBank.load(noppes.npcs.util.Compat.readCompressed(Files.newInputStream(file.toPath()))); } // load
+            else if (!file.exists() || file.delete()) { noppes.npcs.util.Compat.writeCompressed(lastBank.getNBT(), Files.newOutputStream(file.toPath())); } // create
          }
       } catch (Exception e) { LogWriter.error(e); }
       return lastBank;
@@ -49,27 +49,27 @@ public class PlayerBankData implements IPlayerData  {
 
    @Override
    public void load(CompoundTag compound) {
-      if (compound == null || !compound.contains(dataName, 10)) { return; }
+      if (compound == null || !NBTTags.has(compound, dataName, 10)) { return; }
       // load old data
-      if (compound.contains(dataName, 9)) {
+      if (NBTTags.has(compound, dataName, 9)) {
          File dir = CustomNpcs.getLevelSaveDirectory("playerdata/" + main.uuid + "/banks");
-         ListTag list = compound.getList("BankData", 10);
+         ListTag list = compound.getListOrEmpty("BankData");
          for (int bankPos = 0; bankPos < list.size(); bankPos++) {
-            CompoundTag nbt = list.getCompound(bankPos);
-            Bank bank = BankController.getInstance().getBank(nbt.getInt("DataBankId"));
+            CompoundTag nbt = list.getCompoundOrEmpty(bankPos);
+            Bank bank = BankController.getInstance().getBank(nbt.getIntOr("DataBankId", 0));
             if (bank == null) { continue; }
             BankData bd = new BankData(bank, main.uuid);
-            int unlockedCeils = nbt.getInt("unlockedCeils");
-            HashMap<Integer, Boolean> upgradedSlots = NBTTags.getBooleanList(nbt.getList("UpdatedSlots", 10));
-            for (int ceil = 0; ceil < nbt.getList("BankInv", 10).size(); ceil++) {
-               CompoundTag nbtCeils = nbt.getList("BankInv", 10).getCompound(ceil);
-               int c = nbtCeils.getInt("Slot");
+            int unlockedCeils = nbt.getIntOr("unlockedCeils", 0);
+            HashMap<Integer, Boolean> upgradedSlots = NBTTags.getBooleanList(nbt.getListOrEmpty("UpdatedSlots"));
+            for (int ceil = 0; ceil < nbt.getListOrEmpty("BankInv").size(); ceil++) {
+               CompoundTag nbtCeils = nbt.getListOrEmpty("BankInv").getCompoundOrEmpty(ceil);
+               int c = nbtCeils.getIntOr("Slot", 0);
                if (c > unlockedCeils) { break; }
                if (bd.openNew(ceil)) {
                   NpcMiscInventory inv = bd.get(ceil);
                   if (inv != null) {
                      inv.setNewSize(upgradedSlots.get(c) ? 54 : 27);
-                     inv.load(nbtCeils.getCompound("BankItems"));
+                     inv.load(nbtCeils.getCompoundOrEmpty("BankItems"));
                   }
                }
             }
@@ -77,7 +77,7 @@ public class PlayerBankData implements IPlayerData  {
             File file = new File(dir, bank.id + ".dat");
             try {
                if (file.exists() || file.createNewFile()) {
-                  NbtIo.writeCompressed(bd.getNBT(), Files.newOutputStream(file.toPath()));
+                  noppes.npcs.util.Compat.writeCompressed(bd.getNBT(), Files.newOutputStream(file.toPath()));
                }
             }
             catch (IOException e) { LogWriter.error(e); }

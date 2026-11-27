@@ -30,15 +30,15 @@ import noppes.npcs.shared.common.CommonUtil;
 
 public class BlockWaypoint extends BlockInterface {
 
-   public BlockWaypoint() { super(Properties.copy(Blocks.BARRIER).sound(SoundType.METAL)); }
+   public BlockWaypoint() { super(noppes.npcs.util.Reg.blockPropsFrom(Blocks.BARRIER).sound(SoundType.METAL)); }
 
    @Override
    @SuppressWarnings("deprecation")
-   public @Nonnull InteractionResult use(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Player playerIn,
-                                         @Nonnull InteractionHand hand, @Nonnull BlockHitResult ray) {
+   protected @Nonnull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player playerIn, BlockHitResult ray) {
+      InteractionHand hand = InteractionHand.MAIN_HAND;
       if (!level.isClientSide() && playerIn instanceof ServerPlayer player &&
-              (player.getInventory().getSelected().getItem() == CustomItems.wand ||
-              player.getInventory().getSelected().getItem() == CustomBlocks.waypoint_item)) {
+              (player.getInventory().getSelectedItem().getItem() == CustomItems.wand ||
+              player.getInventory().getSelectedItem().getItem() == CustomBlocks.waypoint_item)) {
          if ((CustomNpcs.OpsOnly && !CommonUtil.isOp(player)) ||
                  !CustomNpcsPermissions.hasPermission(player, CustomNpcsPermissions.EDIT_BLOCKS)) {
             player.sendSystemMessage(Component.translatable("availability.permission"));
@@ -51,7 +51,7 @@ public class BlockWaypoint extends BlockInterface {
 
    @Override
    public void setPlacedBy(Level level, @Nonnull BlockPos pos, @Nonnull BlockState state, @Nullable LivingEntity entity, @Nonnull ItemStack item) {
-      if (!level.isClientSide && entity instanceof ServerPlayer sPlayer) {
+      if (!level.isClientSide() && entity instanceof ServerPlayer sPlayer) {
          SPacketGuiOpen.sendOpenGui(sPlayer, EnumGuiType.Waypoint, null, pos);
       }
    }

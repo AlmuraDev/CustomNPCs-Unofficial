@@ -59,12 +59,12 @@ public class EntityAIAttackTarget
                return false;
             }
          }
-         return isWithinRestriction(entityTarget.blockPosition());
+         return isWithinHome(entityTarget.blockPosition());
       }
       return false;
    }
 
-   public boolean isWithinRestriction(BlockPos pos) {
+   public boolean isWithinHome(BlockPos pos) {
       int range = Math.max(npc.stats.aggroRange * 2, 64);
       return startPos.distSqr(pos) < (double)(range * range);
    }
@@ -101,8 +101,8 @@ public class EntityAIAttackTarget
       if (minRange > range) { range = minRange; }
       if (distance <= range && (npc.canSee(entityTarget) || distance < minRange) && attackTick <= 0) {
          attackTick = npc.stats.melee.getDelay();
-         npc.swing(InteractionHand.MAIN_HAND);
-         npc.doHurtTarget(entityTarget);
+         npc.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+         if (npc.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) { npc.doHurtTarget(serverLevel, entityTarget); }
       }
    }
 

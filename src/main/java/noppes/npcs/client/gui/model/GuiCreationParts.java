@@ -3,10 +3,10 @@ package noppes.npcs.client.gui.model;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.wrapper.gui.CustomGuiEntityDisplayWrapper;
 import noppes.npcs.client.parts.MpmPart;
@@ -23,8 +23,8 @@ import java.util.*;
 
 public class GuiCreationParts extends GuiCreationScreenInterface implements ICustomScrollListener {
 
-    protected static final ResourceLocation background = new ResourceLocation(CustomNpcs.MODID, "textures/gui/bgfilled.png");
-    public static final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "textures/gui/misc.png");
+    protected static final Identifier background = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/bgfilled.png");
+    public static final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/misc.png");
     protected static final List<Component> partData = new ArrayList<>();
     public static Component selectedPart = Component.empty();
 
@@ -77,7 +77,7 @@ public class GuiCreationParts extends GuiCreationScreenInterface implements ICus
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
         for (int id : guiParts.keySet()) {
             boolean bo = ((GuiCheckBoxNop) guiParts.get(id).getButton(0)).selected();
@@ -91,12 +91,12 @@ public class GuiCreationParts extends GuiCreationScreenInterface implements ICus
         // background
         int w0 = w / 2;
         int w1 = w - w0;
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(guiLeft + 123.0f, 3.0f, 0.0f);
         matrixStack.scale(bgScale, bgScale, bgScale);
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         int maxRow = ValueUtil.correctInt((int) Math.ceil((float) h / 248.0f), 2, 10);
         int tileHeight = h / maxRow;
         int lastTileHeight = h - tileHeight * (maxRow - 1);
@@ -104,7 +104,7 @@ public class GuiCreationParts extends GuiCreationScreenInterface implements ICus
         int vMax = 256 - lastTileHeight;
         for (int col = 0; col < 2; ++col) {
             for (int row = 0; row < maxRow; ++row) {
-                graphics.blit(background,
+                noppes.npcs.client.util.GuiDraw.blit(graphics, background,
                         col * w0,
                         row * tileHeight,
                         col == 0 ? 0 : 256 - w1,
@@ -119,7 +119,7 @@ public class GuiCreationParts extends GuiCreationScreenInterface implements ICus
         hover = getMouseOver(mouseX, mouseY);
         if (scrollHeight < h - 2) {
             if (isScrolling) {
-                isScrolling = ((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0;
+                isScrolling = noppes.npcs.client.util.InputCompat.activeButton() == 0;
                 if (isScrolling) {
                     scrollY = (mouseY - 5) * listHeight / (height - 2) - scrollHeight;
                     if (scrollY < 0) { scrollY = 0; }
@@ -132,7 +132,7 @@ public class GuiCreationParts extends GuiCreationScreenInterface implements ICus
             drawScrollBar(graphics, color);
         }
         // Parts:
-        graphics.enableScissor(guiLeft + 127, 7, guiLeft + 119 + w0 + w1, h - 1);
+        noppes.npcs.client.util.GuiDraw.scissor(graphics, guiLeft + 127, 7, guiLeft + 119 + w0 + w1, h - 1);
         for (GuiModelPart guiPart : guiParts.values()) {
             guiPart.height = height;
             guiPart.render(scrollY, hover, graphics, mouseX, mouseY, partialTicks);
@@ -140,16 +140,16 @@ public class GuiCreationParts extends GuiCreationScreenInterface implements ICus
         graphics.disableScissor();
     }
 
-    private void drawScrollBar(GuiGraphics graphics, float color) {
-        RenderSystem.setShaderTexture(0, resource);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0F);
-        PoseStack matrixStack = graphics.pose();
+    private void drawScrollBar(GuiGraphicsExtractor graphics, float color) {
+        noppes.npcs.client.util.GuiDraw.bindTexture( resource);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0F);
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(guiLeft + 267, 7, 0.0f);
         int h0 = (h - 8) / 2;
         int h1 = (h - 8) - h0;
-        graphics.blit(resource, 0, 0, 0, 0, 10, h0);
-        graphics.blit(resource, 0, h0, 0, 256 - h1, 10, h1);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, 0, 0, 0, 10, h0);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, h0, 0, 256 - h1, 10, h1);
         matrixStack.popPose();
 
         h0 = (scrollHeight - 2) / 2;
@@ -157,11 +157,11 @@ public class GuiCreationParts extends GuiCreationScreenInterface implements ICus
 
         matrixStack.pushPose();
         matrixStack.translate(guiLeft + 268, 7 + (int) ((float) scrollY / (float) listHeight * (float)(h - 10)) + 1.0f, 0.0f);
-        RenderSystem.setShaderColor(color, color, color, 1.0F);
-        graphics.blit(resource, 0, 0, 10, 0, 8, h0);
-        graphics.blit(resource, 0, h0, 10, 256 - h1, 8, h1);
+        noppes.npcs.client.util.GuiDraw.setColor(color, color, color, 1.0F);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, 0, 10, 0, 8, h0);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, h0, 10, 256 - h1, 8, h1);
         matrixStack.popPose();
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0F);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0F);
     }
 
     @Override

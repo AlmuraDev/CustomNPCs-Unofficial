@@ -1,5 +1,7 @@
 package noppes.npcs.entity.data;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 
 import net.minecraft.ChatFormatting;
@@ -9,7 +11,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -90,7 +92,7 @@ public class DropSet implements Container, ICustomDrop {
         return dns;
     }
 
-    public IEnchantSet addEnchant(Enchantment enchant) {
+    public IEnchantSet addEnchant(Identifier enchant) {
         if (enchant != null) {
             EnchantSet newES = new EnchantSet(this);
             newES.setEnchant(enchant);
@@ -110,12 +112,12 @@ public class DropSet implements Container, ICustomDrop {
     }
 
     @Override
-    public IEnchantSet addEnchant(int enchantId) { return addEnchant(Enchantment.byId(enchantId)); }
+    public IEnchantSet addEnchant(int enchantId) { return addEnchant(EnchantSet.byLegacyId(enchantId)); }
 
     @Override
     @SuppressWarnings("deprecation")
     public IEnchantSet addEnchant(String enchantName) {
-        return addEnchant(BuiltInRegistries.ENCHANTMENT.get(new ResourceLocation(enchantName)));
+        return addEnchant(Identifier.tryParse(enchantName));
     }
 
     public void clear() { item = ItemStack.EMPTY; }
@@ -152,7 +154,8 @@ public class DropSet implements Container, ICustomDrop {
                         }
                         else { lvl = (int) Math.round((double) lvlM + (double) (lvlN - lvlM) * Math.random()); }
                     }
-                    dItem.enchant(es.ench, lvl);
+                    net.minecraft.core.Holder<Enchantment> holder = es.holder();
+                    if (holder != null) { dItem.enchant(holder, lvl); }
                 }
             }
 
@@ -181,13 +184,13 @@ public class DropSet implements Container, ICustomDrop {
         if (!tags.isEmpty()) {
             for (DropNbtSet dns : tags) {
                 if (dns.getValues().length > 0 && (dns.getChance() >= 1.0d || dns.getChance() * addChance / 100.0d < Math.random())) {
-                    ItemStackWrapper iStack = dItem.getCapability(ItemStackWrapper.ITEMSCRIPTEDDATA_CAPABILITY, null).orElse(ItemStackWrapper.AIR);
+                    ItemStackWrapper iStack = ItemStackWrapper.of(dItem);
                     if (iStack != ItemStackWrapper.AIR) { dns.createAndPut(iStack); }
                 }
             }
         }
-        if (dItem.hasTag()) {
-            if (dItem.getTag() != null && dItem.getTag().isEmpty()) { dItem.setTag(null); }
+        if (noppes.npcs.util.Compat.hasTag(dItem)) {
+            if (noppes.npcs.util.Compat.getTag(dItem) != null && noppes.npcs.util.Compat.getTag(dItem).isEmpty()) { noppes.npcs.util.Compat.setTag(dItem, null); }
         }
         return dItem;
     }
@@ -280,19 +283,19 @@ public class DropSet implements Container, ICustomDrop {
         amount = new int[] { 1, 1 };
         // Amount
         if (itemIn.getCount() > 1) { amount[1] = itemIn.getCount(); }
-        CompoundTag itemNbt = itemIn.getTag() == null ? new CompoundTag() : itemIn.getTag();
+        CompoundTag itemNbt = noppes.npcs.util.Compat.getTag(itemIn) == null ? new CompoundTag() : noppes.npcs.util.Compat.getTag(itemIn);
         // Enchants
-        if (itemNbt.contains("ench", 9) || itemNbt.contains("StoredEnchantments", 9)) {
-            String key = itemNbt.contains("ench", 9) ? "ench" : "StoredEnchantments";
+        if (NBTTags.has(itemNbt, "ench", 9) || NBTTags.has(itemNbt, "StoredEnchantments", 9)) {
+            String key = NBTTags.has(itemNbt, "ench", 9) ? "ench" : "StoredEnchantments";
             enchants.clear();
-            if (!itemNbt.getList(key, 10).isEmpty()) {
+            if (!itemNbt.getListOrEmpty(key).isEmpty()) {
                 lootMode = 2;
-                ch /= itemNbt.getList(key, 10).size();
-                for (Tag nbtEnch : itemNbt.getList(key, 10)) {
-                    IEnchantSet es = addEnchant(((CompoundTag) nbtEnch).getString("id"));
+                ch /= itemNbt.getListOrEmpty(key).size();
+                for (Tag nbtEnch : itemNbt.getListOrEmpty(key)) {
+                    IEnchantSet es = addEnchant(((CompoundTag) nbtEnch).getStringOr("id", ""));
                     if (es != null) {
-                        es.setLevels(0, ((CompoundTag) nbtEnch).getShort("lvl"));
-                        es.setChance(85.0d / (double) itemNbt.getList(key, 10).size());
+                        es.setLevels(0, ((CompoundTag) nbtEnch).getShortOr("lvl", (short) 0));
+                        es.setChance(85.0d / (double) itemNbt.getListOrEmpty(key).size());
                     }
                 }
                 itemNbt.remove(key);
@@ -301,18 +304,18 @@ public class DropSet implements Container, ICustomDrop {
         // Attributes
         if (itemNbt.contains("AttributeModifiers")) {
             lootMode = 2;
-            ch /= itemNbt.getList("AttributeModifiers", 10).size();
-            for (Tag nbtAttr : itemNbt.getList("AttributeModifiers", 10)) {
-                IAttributeSet as = addAttribute(((CompoundTag) nbtAttr).getString("AttributeName"));
+            ch /= itemNbt.getListOrEmpty("AttributeModifiers").size();
+            for (Tag nbtAttr : itemNbt.getListOrEmpty("AttributeModifiers")) {
+                IAttributeSet as = addAttribute(((CompoundTag) nbtAttr).getStringOr("AttributeName", ""));
                 if (as != null) {
                     int slot = -1;
-                    if (attributeSlotsName.containsKey(((CompoundTag) nbtAttr).getString("Slot"))) { slot = attributeSlotsName.get(((CompoundTag) nbtAttr).getString("Slot")); }
+                    if (attributeSlotsName.containsKey(((CompoundTag) nbtAttr).getStringOr("Slot", ""))) { slot = attributeSlotsName.get(((CompoundTag) nbtAttr).getStringOr("Slot", "")); }
                     as.setSlot(slot);
-                    double value = ((CompoundTag) nbtAttr).getDouble("Amount");
+                    double value = ((CompoundTag) nbtAttr).getDoubleOr("Amount", 0.0D);
                     if (value < 0.0d) { as.setValues(value, 0.0d); }
                     else if (value > 0.0d) { as.setValues(0.0d, value); }
                     else { as.setValues(0.0d, 0.05d); }
-                    as.setChance(85.0d / (double) itemNbt.getList("AttributeModifiers", 10).size());
+                    as.setChance(85.0d / (double) itemNbt.getListOrEmpty("AttributeModifiers").size());
                 }
             }
             itemNbt.remove("AttributeModifiers");
@@ -321,9 +324,9 @@ public class DropSet implements Container, ICustomDrop {
         setChance(ch);
         // Simple Item Set
         CompoundTag itemFromNbt = new CompoundTag();
-        itemIn.save(itemFromNbt);
+        noppes.npcs.util.Compat.saveStack(itemIn);
         if (!itemNbt.isEmpty()) { itemFromNbt.put("tag", itemNbt); }
-        ItemStack newItem = ItemStack.of(itemFromNbt);
+        ItemStack newItem = noppes.npcs.util.Compat.loadStack(itemFromNbt);
         newItem.setCount(1);
         item = newItem;
     }
@@ -474,7 +477,7 @@ public class DropSet implements Container, ICustomDrop {
                 if (es.ench == null) { enchKey.append(Component.literal("null").withStyle(ChatFormatting.GRAY)); }
                 else {
                     enchKey.append(Component.literal("id: ").withStyle(ChatFormatting.GRAY))
-                            .append(Component.literal("" + BuiltInRegistries.ENCHANTMENT.getId(es.ench)).withStyle(ChatFormatting.AQUA));
+                            .append(Component.literal("" + es.ench).withStyle(ChatFormatting.AQUA));
                 }
                 start = true;
             }
@@ -579,30 +582,32 @@ public class DropSet implements Container, ICustomDrop {
     public boolean canPlaceItem(int slotId, @NotNull ItemStack itemstack) { return true; }
 
     @Override
-    public void startOpen(@NotNull Player player) { }
+    public void startOpen(net.minecraft.world.entity.ContainerUser containerUser) {
+      Player player = containerUser instanceof Player containerPlayer ? containerPlayer : null; }
 
     @Override
-    public void stopOpen(@NotNull Player player) { }
+    public void stopOpen(net.minecraft.world.entity.ContainerUser containerUser) {
+      Player player = containerUser instanceof Player containerPlayer ? containerPlayer : null; }
 
     @Override
     public void clearContent() { }
 
     public void load(CompoundTag nbtDS) {
-        item = ItemStack.of(nbtDS.getCompound("Item"));
-        chance = nbtDS.getDouble("Chance");
-        if (nbtDS.contains("LootMode", 1)) { lootMode = nbtDS.getBoolean("LootMode") ? 1 : 0;}
-        else if (nbtDS.contains("LootMode", 3)) { lootMode = nbtDS.getInt("LootMode");}
-        tiedToLevel = nbtDS.getBoolean("TiedToLevel");
-        if (nbtDS.contains("Availability", 10)) { availability.load(nbtDS.getCompound("Availability")); }
-        else if (nbtDS.contains("Availability", 10)) { // OLD
+        item = noppes.npcs.util.Compat.loadStack(nbtDS.getCompoundOrEmpty("Item"));
+        chance = nbtDS.getDoubleOr("Chance", 0.0D);
+        if (NBTTags.has(nbtDS, "LootMode", 1)) { lootMode = nbtDS.getBooleanOr("LootMode", false) ? 1 : 0;}
+        else if (NBTTags.has(nbtDS, "LootMode", 3)) { lootMode = nbtDS.getIntOr("LootMode", 0);}
+        tiedToLevel = nbtDS.getBooleanOr("TiedToLevel", false);
+        if (NBTTags.has(nbtDS, "Availability", 10)) { availability.load(nbtDS.getCompoundOrEmpty("Availability")); }
+        else if (NBTTags.has(nbtDS, "Availability", 10)) { // OLD
             availability.clear();
-            int questId = nbtDS.getInt("QuestId");
+            int questId = nbtDS.getIntOr("QuestId", 0);
             if (questId > 0) { availability.setQuest(questId, EnumAvailabilityQuest.Active.ordinal()); }
         }
-        int[] cnts = nbtDS.getIntArray("Amount");
-        if (nbtDS.contains("Amount", 9)) {
+        int[] cnts = nbtDS.getIntArray("Amount").orElse(new int[0]);
+        if (NBTTags.has(nbtDS, "Amount", 9)) {
             cnts = new int[2];
-            for (int i = 0; i < 2; i++) { cnts[i] = nbtDS.getList("Amount", 3).getInt(i); }
+            for (int i = 0; i < 2; i++) { cnts[i] = nbtDS.getListOrEmpty("Amount").getIntOr(i, 0); }
         }
         if (cnts.length != 2) {
             int m = 1, n = 1;
@@ -611,33 +616,33 @@ public class DropSet implements Container, ICustomDrop {
             cnts = new int[] { m, n };
         }
         List<EnchantSet> ench = new ArrayList<>();
-        for (Tag ne : nbtDS.getList("EnchantSettings", 10)) {
+        for (Tag ne : nbtDS.getListOrEmpty("EnchantSettings")) {
             EnchantSet es = new EnchantSet(this);
             es.load((CompoundTag) ne);
             ench.add(es);
         }
         enchants = ench;
         List<AttributeSet> attr = new ArrayList<>();
-        for (Tag na : nbtDS.getList("AttributeSettings", 10)) {
+        for (Tag na : nbtDS.getListOrEmpty("AttributeSettings")) {
             AttributeSet as = new AttributeSet(this);
             as.load((CompoundTag) na);
             attr.add(as);
         }
         attributes = attr;
         List<DropNbtSet> tgsl = new ArrayList<>();
-        for (Tag na : nbtDS.getList("TagSettings", 10)) {
+        for (Tag na : nbtDS.getListOrEmpty("TagSettings")) {
             DropNbtSet ts = new DropNbtSet(this);
             ts.load((CompoundTag) na);
             tgsl.add(ts);
         }
         tags = tgsl;
-        pos = nbtDS.getInt("Slot");
+        pos = nbtDS.getIntOr("Slot", 0);
         setAmount(cnts[0], cnts[1]);
     }
 
     public CompoundTag save() {
         CompoundTag nbtDS = new CompoundTag();
-        nbtDS.put("Item", item.save(new CompoundTag()));
+        nbtDS.put("Item", noppes.npcs.util.Compat.saveStack(item));
         nbtDS.putDouble("Chance", chance);
         nbtDS.putInt("LootMode", lootMode);
         nbtDS.putBoolean("TiedToLevel", tiedToLevel);

@@ -3,7 +3,7 @@ package noppes.npcs.client.parts;
 import java.util.Random;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import noppes.npcs.packets.Packets;
 import noppes.npcs.packets.client.PacketEyeBlink;
@@ -13,9 +13,9 @@ import noppes.npcs.shared.common.util.NopVector3f;
 
 public class ModelEyeData extends MpmPartData {
 
-   public static final ResourceLocation RESOURCE = new ResourceLocation("moreplayermodels", "eyes");
-   public static final ResourceLocation RESOURCE_LEFT = new ResourceLocation("moreplayermodels", "eyes_left");
-   public static final ResourceLocation RESOURCE_RIGHT = new ResourceLocation("moreplayermodels", "eyes_right");
+   public static final Identifier RESOURCE = Identifier.fromNamespaceAndPath("moreplayermodels", "eyes");
+   public static final Identifier RESOURCE_LEFT = Identifier.fromNamespaceAndPath("moreplayermodels", "eyes_left");
+   public static final Identifier RESOURCE_RIGHT = Identifier.fromNamespaceAndPath("moreplayermodels", "eyes_right");
    private final Random r = new Random();
    public boolean glint = true;
    public NopVector3f browThickness = new NopVector3f(1.0F, 0.4F, 1.0F);
@@ -85,20 +85,20 @@ public class ModelEyeData extends MpmPartData {
    @Override
    public void setNbt(CompoundTag compound) {
       super.setNbt(compound);
-      glint = compound.getBoolean("Glint");
-      useLidTexture = compound.getBoolean("UseLidTexture");
-      mirror = compound.getBoolean("Mirror");
-      disableBlink = compound.getBoolean("DisableBlink");
-      skinType = compound.getInt("SkinType");
-      eyeSize = compound.getInt("EyeSize");
-      lidColor = ColorUtil.colorToRgb(compound.getInt("SkinColor"));
-      browColor = ColorUtil.colorToRgb(compound.getInt("BrowColor"));
-      eyePos = new NopVector2i(compound.getInt("PositionX"), compound.getInt("PositionY"));
-      browThickness = new NopVector3f(1.0F, (float)compound.getInt("BrowThickness") / 10.0F, 1.0F);
+      glint = compound.getBooleanOr("Glint", false);
+      useLidTexture = compound.getBooleanOr("UseLidTexture", false);
+      mirror = compound.getBooleanOr("Mirror", false);
+      disableBlink = compound.getBooleanOr("DisableBlink", false);
+      skinType = compound.getIntOr("SkinType", 0);
+      eyeSize = compound.getIntOr("EyeSize", 0);
+      lidColor = ColorUtil.colorToRgb(compound.getIntOr("SkinColor", 0));
+      browColor = ColorUtil.colorToRgb(compound.getIntOr("BrowColor", 0));
+      eyePos = new NopVector2i(compound.getIntOr("PositionX", 0), compound.getIntOr("PositionY", 0));
+      browThickness = new NopVector3f(1.0F, (float)compound.getIntOr("BrowThickness", 0) / 10.0F, 1.0F);
    }
 
    public void update(LivingEntity npc) {
-      if (npc != null && npc.isAlive() && !disableBlink && !npc.level().isClientSide) {
+      if (npc != null && npc.isAlive() && !disableBlink && !npc.level().isClientSide()) {
          if (blinkStart < 0L) { ++blinkStart; }
          else if (blinkStart == 0L) {
             if (npc.isRemoved() || npc.isSleeping()) { return; }
@@ -112,8 +112,8 @@ public class ModelEyeData extends MpmPartData {
    }
 
    @Override
-   public ResourceLocation getUrlTexture() {
-      ResourceLocation url = super.getUrlTexture();
+   public Identifier getUrlTexture() {
+      Identifier url = super.getUrlTexture();
       return url == null ? MissingTextureAtlasSprite.getLocation() : url;
    }
 

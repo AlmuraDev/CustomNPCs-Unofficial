@@ -2,7 +2,7 @@ package noppes.npcs.client.model.animation;
 
 import java.util.HashMap;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import noppes.npcs.client.parts.ModelData;
@@ -13,7 +13,7 @@ public class AnimationHandler {
 
    private static final HashMap<Integer, AnimationBase> ANIMATIONS = new HashMap<>();
 
-   public static void animateBipedPre(ModelData ignoredData, HumanoidModel<? extends LivingEntity> bipedModel, LivingEntity livingEntity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+   public static void animateBipedPre(ModelData ignoredData, HumanoidModel<?> bipedModel, LivingEntity livingEntity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
       EntityNPCInterface npc = (EntityNPCInterface)livingEntity;
       bipedModel.body.x = bipedModel.body.y = bipedModel.body.z = 0.0F;
       bipedModel.body.xRot = bipedModel.body.yRot = bipedModel.body.zRot = 0.0F;
@@ -40,7 +40,7 @@ public class AnimationHandler {
       }
    }
 
-   public static void animateBipedPost(ModelData data, HumanoidModel<? extends LivingEntity> bipedModel, LivingEntity livingEntity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+   public static void animateBipedPost(ModelData data, HumanoidModel<?> bipedModel, LivingEntity livingEntity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
       EntityNPCInterface npc = (EntityNPCInterface) livingEntity;
       if (livingEntity.isSleeping() && bipedModel.head.xRot < 0.0F) {
          bipedModel.head.xRot = 90.0F;
@@ -51,19 +51,32 @@ public class AnimationHandler {
          animation.animatePost(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, livingEntity, bipedModel, npc.animationStart);
       }
 
-      if (bipedModel.crouching) {
+      if (crouching) {
          bipedModel.body.xRot = 0.5F / data.getPartConfig(EnumParts.BODY).scaleY;
       }
 
-      if (bipedModel instanceof PlayerModel<? extends LivingEntity> playerModel) {
-         playerModel.leftPants.copyFrom(playerModel.leftLeg);
-         playerModel.rightPants.copyFrom(playerModel.rightLeg);
-         playerModel.leftSleeve.copyFrom(playerModel.leftArm);
-         playerModel.rightSleeve.copyFrom(playerModel.rightArm);
-         playerModel.jacket.copyFrom(playerModel.body);
-      }
+      resetOverlays(bipedModel);
+   }
 
-      bipedModel.hat.copyFrom(bipedModel.head);
+   /** The render state of the model being posed (26.3 keeps arm poses, riding and swings there; set by BipedBodyMixin). */
+   public static net.minecraft.client.renderer.entity.state.HumanoidRenderState state;
+
+   /** Whether the model being posed crouches (26.3 keeps it in the render state; set by BipedBodyMixin). */
+   public static boolean crouching;
+
+   /**
+    * 1.20 copied each base part's pose onto its overlay (hat, jacket, sleeves, pants). 26.3 overlays are children of
+    * their base part and follow it, so the 1.20 animations' copies onto them are undone here.
+    */
+   public static void resetOverlays(HumanoidModel<?> bipedModel) {
+      bipedModel.hat.resetPose();
+      if (bipedModel instanceof PlayerModel playerModel) {
+         playerModel.leftPants.resetPose();
+         playerModel.rightPants.resetPose();
+         playerModel.leftSleeve.resetPose();
+         playerModel.rightSleeve.resetPose();
+         playerModel.jacket.resetPose();
+      }
    }
 
    public static void addAnimation(int enumAnimation, AnimationBase animationBase) { ANIMATIONS.put(enumAnimation, animationBase); }
@@ -88,19 +101,16 @@ public class AnimationHandler {
       addAnimation(13, new AniYes());
       addAnimation(14, new AniBlank());
       addAnimation(4, new AnimationBase() {
-         public void animatePre(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<? extends LivingEntity> model, int animationStart) {
-            model.crouching = true;
-         }
+         // sneaking: 26.3 crouches from the render state, which BipedBodyMixin sets for this animation
+         public void animatePre(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<?> model, int animationStart) { }
 
-         public void animatePost(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<? extends LivingEntity> model, int animationStart) {
-            model.crouching = false;
-         }
+         public void animatePost(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<?> model, int animationStart) { }
       });
       addAnimation(9, new AnimationBase() {
-         public void animatePre(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<? extends LivingEntity> model, int animationStart) {
+         public void animatePre(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<?> model, int animationStart) {
          }
 
-         public void animatePost(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<? extends LivingEntity> model, int animationStart) {
+         public void animatePost(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, Entity entity, HumanoidModel<?> model, int animationStart) {
             model.hat.xRot = model.head.xRot = 0.7F;
          }
       });

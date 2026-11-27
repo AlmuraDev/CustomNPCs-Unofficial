@@ -1,5 +1,7 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import java.awt.Point;
 import java.awt.Polygon;
 import java.util.*;
@@ -12,17 +14,17 @@ import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.api.INbt;
@@ -58,7 +60,7 @@ public class Zone3D implements IBorder, Predicate<LivingEntity> {
     protected boolean update;
 
     public final TreeMap<Integer, Point> points = new TreeMap<>();
-    public ResourceLocation dimension = new ResourceLocation("minecraft", "overworld");
+    public Identifier dimension = Identifier.fromNamespaceAndPath("minecraft", "overworld");
     public String name = "Default Region";
     public int[] y = new int[] { 0, 255 };
 
@@ -83,7 +85,7 @@ public class Zone3D implements IBorder, Predicate<LivingEntity> {
     public Zone3D(int id, String dimID, int posX, int posY, int posZ) {
         this();
         this.id = id;
-        dimension = new ResourceLocation(dimID);
+        dimension = Identifier.parse(dimID);
         y[0] = ValueUtil.correctInt(posY - 1, 0, 255);
         y[1] = ValueUtil.correctInt(posY + 4, 0, 255);
         points.put(0, new Point(posX, posZ - 4));
@@ -212,12 +214,12 @@ public class Zone3D implements IBorder, Predicate<LivingEntity> {
     }
 
     public boolean contains(Entity entity) {
-        return entity.level().dimension().location().equals(dimension) && contains(entity.getX(), entity.getY(), entity.getZ(), entity.getBbHeight());
+        return entity.level().dimension().identifier().equals(dimension) && contains(entity.getX(), entity.getY(), entity.getZ(), entity.getBbHeight());
     }
 
     @Override
     public boolean contains(IEntity<?> entity) {
-        return entity.getWorld().getMCLevel().dimension().location().equals(dimension) && contains(entity.getX(), entity.getY(), entity.getZ(), entity.getHeight());
+        return entity.getWorld().getMCLevel().dimension().identifier().equals(dimension) && contains(entity.getX(), entity.getY(), entity.getZ(), entity.getHeight());
     }
 
     @Override
@@ -742,37 +744,37 @@ public class Zone3D implements IBorder, Predicate<LivingEntity> {
     }
 
     public void load(CompoundTag nbtRegion) {
-        id = nbtRegion.getInt("ID");
-        name = nbtRegion.getString("Name");
-        dimension = new ResourceLocation(nbtRegion.getString("DimensionID"));
-        color = nbtRegion.getInt("Color");
+        id = nbtRegion.getIntOr("ID", 0);
+        name = nbtRegion.getStringOr("Name", "");
+        dimension = Identifier.parse(nbtRegion.getStringOr("DimensionID", ""));
+        color = nbtRegion.getIntOr("Color", 0);
 
-        int[] sy = nbtRegion.getIntArray("AxisY");
+        int[] sy = nbtRegion.getIntArray("AxisY").orElse(new int[0]);
         if (sy.length > 0) { y[0] = ValueUtil.correctInt(sy[0], 0, 255); }
         if (sy.length > 1) { y[1] = ValueUtil.correctInt(sy[1], 0, 255); }
 
         points.clear();
-        for (int i = 0; i < nbtRegion.getList("Points", 11).size(); i++) {
-            int[] p = nbtRegion.getList("Points", 11).getIntArray(i);
+        for (int i = 0; i < nbtRegion.getListOrEmpty("Points").size(); i++) {
+            int[] p = nbtRegion.getListOrEmpty("Points").getIntArray(i).orElse(new int[0]);
             points.put(i, new Point(p[0], p[1]));
         }
-        availability.load(nbtRegion.getCompound("Availability"));
-        message = nbtRegion.getString("Message");
+        availability.load(nbtRegion.getCompoundOrEmpty("Availability"));
+        message = nbtRegion.getStringOr("Message", "");
 
-        questID = nbtRegion.getInt("QuestID");
-        questWhenEnter = nbtRegion.getBoolean("QuestWhenEnter");
+        questID = nbtRegion.getIntOr("QuestID", 0);
+        questWhenEnter = nbtRegion.getBooleanOr("QuestWhenEnter", false);
 
-        if (nbtRegion.contains("HomePos", 4)) {
-            BlockPos pos = BlockPos.of(nbtRegion.getLong("HomePos"));
+        if (NBTTags.has(nbtRegion, "HomePos", 4)) {
+            BlockPos pos = BlockPos.of(nbtRegion.getLongOr("HomePos", 0L));
             setHomePos(pos.getX(), pos.getY(), pos.getZ());
-        } else if (nbtRegion.contains("HomePos", 11)) { // old
-            int[] pos = nbtRegion.getIntArray("HomePos");
+        } else if (NBTTags.has(nbtRegion, "HomePos", 11)) { // old
+            int[] pos = nbtRegion.getIntArray("HomePos").orElse(new int[0]);
             setHomePos(pos[0], pos[1], pos[2]);
         }
-        keepOut = nbtRegion.getBoolean("IsKeepOut");
-        showInClient = nbtRegion.getBoolean("ShowInClient");
+        keepOut = nbtRegion.getBooleanOr("IsKeepOut", false);
+        showInClient = nbtRegion.getBooleanOr("ShowInClient", false);
 
-        addData = nbtRegion.getCompound("AddData");
+        addData = nbtRegion.getCompoundOrEmpty("AddData");
         fix();
         update = false;
         entitiesWithinRegion.clear();
@@ -863,7 +865,7 @@ public class Zone3D implements IBorder, Predicate<LivingEntity> {
 
     @Override
     public void setDimensionId(String dimensionId) {
-        dimension = new ResourceLocation(dimensionId);
+        dimension = Identifier.parse(dimensionId);
         update = true;
     }
 
@@ -989,7 +991,7 @@ public class Zone3D implements IBorder, Predicate<LivingEntity> {
             Packets.sendAll(new PacketBorderData(save(new CompoundTag())));
             update = false;
         }
-        if (!points.isEmpty() && dimension.equals(level.dimension().location())) {
+        if (!points.isEmpty() && dimension.equals(level.dimension().identifier())) {
             List<LivingEntity> entitiesInside = level.getEntitiesOfClass(LivingEntity.class, getAxisAlignedBB().inflate(1.0d), this);
             for (LivingEntity entity : entitiesInside) {
                 if (!entitiesWithinRegion.contains(entity) && canEntityEnter(entity)) {
@@ -1016,7 +1018,7 @@ public class Zone3D implements IBorder, Predicate<LivingEntity> {
         ForgeEvent.EnterToRegion event = new ForgeEvent.EnterToRegion(entity, this);
         EventHooks.onEvent(ScriptController.Instance.playerScripts, EnumScriptType.REGION_ENTER, event);
         if (entity.isRemoved()) { return false; }
-        if (!MinecraftForge.EVENT_BUS.post(event) && !event.isCanceled()) {
+        if (!noppes.npcs.util.Compat.post(NeoForge.EVENT_BUS, event) && !event.isCanceled()) {
             ServerPlayer player = convertToPlayer(entity);
             if (player == null || player.isCreative() || availability.isAvailable(player) || !keepOut) { return true; }
             motionPlayer(player);
@@ -1029,7 +1031,7 @@ public class Zone3D implements IBorder, Predicate<LivingEntity> {
         ForgeEvent.LeaveRegion event = new ForgeEvent.LeaveRegion(entity, this);
         EventHooks.onEvent(ScriptController.Instance.playerScripts, EnumScriptType.REGION_LEAVE, event);
         if (entity.isRemoved()) { return true; }
-        if (!MinecraftForge.EVENT_BUS.post(event) && !event.isCanceled()) {
+        if (!noppes.npcs.util.Compat.post(NeoForge.EVENT_BUS, event) && !event.isCanceled()) {
             ServerPlayer player = convertToPlayer(entity);
             if (player == null || availability.isAvailable(player) || player.isCreative() || keepOut) { return true; }
             motionPlayer(player);
@@ -1058,7 +1060,7 @@ public class Zone3D implements IBorder, Predicate<LivingEntity> {
         }
         if (vec != null) {
             player.setDeltaMovement(vec);
-            player.hurtMarked = true;
+            player.needsSync = true;
         }
         else { player.teleportTo(getHomePos().getX() + 0.5d, getHomePos().getY(), getHomePos().getZ() + 0.5d); }
         if (!message.isEmpty()) { player.sendSystemMessage(Component.translatable(message), true); }

@@ -3,12 +3,9 @@ package noppes.npcs.shared.client.model;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
-import com.mojang.blaze3d.vertex.VertexBuffer.Usage;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import net.minecraft.world.level.levelgen.Heightmap.Usage;
 import com.mojang.math.Axis;
 import java.awt.image.BufferedImage;
 import java.io.FileInputStream;
@@ -16,9 +13,8 @@ import java.util.*;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
-import noppes.npcs.shared.client.model.util.BatchRenderer;
 import noppes.npcs.shared.client.model.util.CustomRenderStates;
 import noppes.npcs.shared.client.model.util.Polygon;
 import noppes.npcs.shared.client.model.util.Vertex;
@@ -43,15 +39,14 @@ public class Model2DRenderer extends NopModelPart {
    private float rotationOffsetX;
    private float rotationOffsetY;
    private float rotationOffsetZ;
-   public static ResourceLocation textureOverride = null;
-   private final ResourceLocation location;
+   public static Identifier textureOverride = null;
+   private final Identifier location;
    private float scaleX = 1.0F;
    private float scaleY = 1.0F;
    private float thickness = 1.0F;
-   private final Map<ResourceLocation, Polygon[]> compiled = new HashMap<>();
-   VertexBuffer cache;
+   private final Map<Identifier, Polygon[]> compiled = new HashMap<>();
 
-   public Model2DRenderer(int texWidth, int texHeight, int x, int y, int widthIn, int heightIn, ResourceLocation locationIn) {
+   public Model2DRenderer(int texWidth, int texHeight, int x, int y, int widthIn, int heightIn, Identifier locationIn) {
       super(texWidth, texHeight, 0, 0);
       width = widthIn;
       height = heightIn;
@@ -65,7 +60,7 @@ public class Model2DRenderer extends NopModelPart {
       init(location);
    }
 
-   public Polygon[] init(ResourceLocation location) {
+   public Polygon[] init(Identifier location) {
       Polygon[] polygons = compiled.get(location);
       if (polygons == null && location != null && !location.toString().isEmpty()) {
          if (ResourceDownloader.contains(location)) {
@@ -74,28 +69,17 @@ public class Model2DRenderer extends NopModelPart {
             BufferedImage image = null;
             Resource resource = Minecraft.getInstance().getResourceManager().getResource(location).orElse(null);
             if (resource != null) {
-               try {
-                  image = ImageIO.read(resource.open());
-               } catch (Exception var25) {
-                  AbstractTexture text = Minecraft.getInstance().getTextureManager().getTexture(location, null);
-                  if (text instanceof ImageDownloadAlt) {
-                     try {
-                        FileInputStream input = new FileInputStream(((ImageDownloadAlt)text).cacheFile);
-                        try {
-                           image = ImageIO.read(input);
-                        } catch (Throwable var21) {
-                           try {
-                              input.close();
-                           } catch (Throwable var20) {
-                              var21.addSuppressed(var20);
-                           }
-
-                           throw var21;
-                        }
-
-                        input.close();
-                     } catch (Exception ignored) {
-                     }
+               try (java.io.InputStream input = resource.open()) { image = ImageIO.read(input); }
+               catch (Exception ignored) { }
+            }
+            if (image == null) {
+               // downloaded textures (ImageDownloadAlt) are dynamic textures registered at their location
+               AbstractTexture text = ((noppes.npcs.mixin.client.renderer.texture.ITextureManagerMixin) Minecraft.getInstance().getTextureManager()).getByPath().get(location);
+               if (text instanceof net.minecraft.client.renderer.texture.DynamicTexture dynamic && dynamic.getPixels() != null) {
+                  com.mojang.blaze3d.platform.NativeImage pixels = dynamic.getPixels();
+                  image = new BufferedImage(pixels.getWidth(), pixels.getHeight(), BufferedImage.TYPE_INT_ARGB);
+                  for (int py = 0; py < pixels.getHeight(); py++) {
+                     for (int px = 0; px < pixels.getWidth(); px++) { image.setRGB(px, py, pixels.getPixel(px, py)); }
                   }
                }
             }
@@ -246,61 +230,32 @@ public class Model2DRenderer extends NopModelPart {
       render(textureOverride != null ? textureOverride : location, mstack, builder, lightMapUV, overlayUV, red, green, blue, alpha);
    }
 
-   public void render(ResourceLocation location, PoseStack mstack, VertexConsumer builder, int lightMapUV, int overlayUV, float red, float green, float blue, float alpha) {
+   public void render(Identifier location, PoseStack mstack, VertexConsumer builder, int lightMapUV, int overlayUV, float red, float green, float blue, float alpha) {
       if (visible && location != null && !location.toString().isEmpty()) {
          mstack.pushPose();
          translateAndRotate(mstack);
          float f = 0.0625F;
          mstack.translate(rotationOffsetX * f, rotationOffsetY * f, rotationOffsetZ * f);
          mstack.scale(scaleX * (float)width / (float)height, scaleY, thickness);
-         mstack.mulPose(Axis.XP.rotationDegrees(180.0F));
+         mstack.rotate(Axis.XP.rotationDegrees(180.0F));
          if (mirror) {
             mstack.translate(0.0F, 0.0F, -1.0F * f);
-            mstack.mulPose(Axis.YP.rotationDegrees(180.0F));
+            mstack.rotate(Axis.YP.rotationDegrees(180.0F));
          }
          renderModel(location, mstack.last().normal(), mstack.last().pose(), builder, lightMapUV, overlayUV, red, green, blue, alpha);
          mstack.popPose();
       }
    }
 
-   public void render(ResourceLocation resource, PoseStack mstack, int lightMapUV, int overlayUV, float red, float green, float blue, float alpha) {
-      if (visible && resource != null) {
-         Minecraft.getInstance().getTextureManager().bindForSetup(resource);
-         CustomRenderStates.entityCutout(resource);
-         RenderSystem.setShader(() -> CustomRenderStates.posTexNormalShader);
-         RenderSystem.setShaderTexture(0, resource);
-         RenderSystem.setTextureMatrix(BatchRenderer.createTranslateMatrix((float)texPos.x, (float)texPos.y, 0.0F));
-         if (cache == null) {
-            cache = new VertexBuffer(Usage.STATIC);
-            PoseStack mmstack = new PoseStack();
-            mmstack.pushPose();
-            Tesselator t = Tesselator.getInstance();
-            BufferBuilder bufferbuilder = t.getBuilder();
-            bufferbuilder.begin(Mode.TRIANGLES, CustomRenderStates.POS_TEX_NORMAL);
-            renderModel(resource, mmstack.last().normal(), mmstack.last().pose(), bufferbuilder, lightMapUV, overlayUV, red, green, blue, alpha);
-            cache.upload(bufferbuilder.end());
-            mmstack.popPose();
-         }
-
-         mstack.pushPose();
-         translateAndRotate(mstack);
-         float f = 0.0625F;
-         mstack.translate(rotationOffsetX * f, rotationOffsetY * f, rotationOffsetZ * f);
-         mstack.scale(scaleX * (float)width / (float)height, scaleY, thickness);
-         mstack.mulPose(Axis.XP.rotationDegrees(180.0F));
-         if (mirror) {
-            mstack.translate(0.0F, 0.0F, -1.0F * f);
-            mstack.mulPose(Axis.YP.rotationDegrees(180.0F));
-         }
-
-         Pose entry = mstack.last();
-         Matrix4f matrix = entry.pose();
-         cache.drawWithShader(matrix, new Matrix4f(), Objects.requireNonNull(RenderSystem.getShader()));
-         mstack.popPose();
+   /** 1.20 drew this from a cached vertex buffer; 26.3 draws into the buffer source of the pass being drawn. */
+   public void render(Identifier resource, PoseStack mstack, int lightMapUV, int overlayUV, float red, float green, float blue, float alpha) {
+      noppes.npcs.client.util.NopBufferSource buffers = noppes.npcs.client.util.NopBufferSource.current;
+      if (visible && resource != null && buffers != null) {
+         render(resource, mstack, buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(resource)), lightMapUV, overlayUV, red, green, blue, alpha);
       }
    }
 
-   public void renderModel(ResourceLocation resource, Matrix3f matrix3f, Matrix4f matrix4f, VertexConsumer builder, int lightMapUV, int overlayUV, float red, float green, float blue, float alpha) {
+   public void renderModel(Identifier resource, Matrix3f matrix3f, Matrix4f matrix4f, VertexConsumer builder, int lightMapUV, int overlayUV, float red, float green, float blue, float alpha) {
       Polygon[] polygons = init(resource);
       if (polygons != null) {
          for (Polygon p : polygons) {
@@ -314,13 +269,12 @@ public class Model2DRenderer extends NopModelPart {
                Vertex vec = p.vertexes[j];
                Vector4f vector4f = new Vector4f(vec.pos.x, vec.pos.y, vec.pos.z, 1.0F);
                vector4f.mul(matrix4f);
-               builder.vertex(vector4f.x(), vector4f.y(), vector4f.z());
-               builder.color(red, green, blue, alpha);
-               builder.uv(vec.texCoords.x, vec.texCoords.y);
-               builder.overlayCoords(overlayUV);
-               builder.uv2(lightMapUV);
-               builder.normal(nX, nY, nZ);
-               builder.endVertex();
+               builder.addVertex(vector4f.x(), vector4f.y(), vector4f.z());
+               builder.setColor(red, green, blue, alpha);
+               builder.setUv(vec.texCoords.x, vec.texCoords.y);
+               builder.setOverlay(overlayUV);
+               builder.setLight(lightMapUV);
+               builder.setNormal(nX, nY, nZ);
             }
          }
       }
@@ -329,13 +283,12 @@ public class Model2DRenderer extends NopModelPart {
    private void addVertex(VertexConsumer builder, Matrix4f matrix, float x, float y, float z, float red, float green, float blue, float alpha, float texU, float texV, int overlayUV, int lightMapUV, float normalX, float normalY, float normalZ) {
       Vector4f v = new Vector4f(x, y, z, 1.0F);
       v.mul(matrix);
-      builder.vertex(v.x(), v.y(), v.z());
-      builder.color(red, green, blue, alpha);
-      builder.uv(texU, texV);
-      builder.overlayCoords(overlayUV);
-      builder.uv2(lightMapUV);
-      builder.normal(normalX, normalY, normalZ);
-      builder.endVertex();
+      builder.addVertex(v.x(), v.y(), v.z());
+      builder.setColor(red, green, blue, alpha);
+      builder.setUv(texU, texV);
+      builder.setOverlay(overlayUV);
+      builder.setLight(lightMapUV);
+      builder.setNormal(normalX, normalY, normalZ);
    }
 
    public Model2DRenderer setRotationOffset(float x, float y, float z) {

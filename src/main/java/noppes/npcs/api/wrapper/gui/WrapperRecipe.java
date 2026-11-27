@@ -1,12 +1,14 @@
 package noppes.npcs.api.wrapper.gui;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -25,7 +27,7 @@ public class WrapperRecipe {
 
     public final @Nonnull Map<Integer, ItemStack[]> ingredients = new TreeMap<>(); // -> ItemStack[].length == 0 ... 16 max (not null)
     public @Nonnull Availability availability = new Availability();
-    public @Nonnull ResourceLocation id = new ResourceLocation(CustomNpcs.MODID, "");
+    public @Nonnull Identifier id = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "");
     public @Nonnull ItemStack product = ItemStack.EMPTY;
     public boolean isGlobal = true;
     public boolean isKnown = false;
@@ -40,7 +42,7 @@ public class WrapperRecipe {
     public void clear() {
         ingredients.clear();
         availability.clear();
-        id = new ResourceLocation(CustomNpcs.MODID, "");
+        id = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "");
         product = ItemStack.EMPTY;
         group = Component.empty();
         parent = null;
@@ -51,7 +53,7 @@ public class WrapperRecipe {
         compound.putString("Id", id.toString());
         compound.putString("Name", id.getPath());
         compound.putString("Group", group.getString());
-        compound.put("Item", product.save(new CompoundTag()));
+        compound.put("Item", noppes.npcs.util.Compat.saveStack(product));
         int size = isGlobal ? 3 : 4;
         int maxX = 0;
         int maxY = 0;
@@ -82,7 +84,7 @@ public class WrapperRecipe {
             ListTag ings = new ListTag();
             if (!isShaped) {
                 if (ingredients.get(slotId) != null) {
-                    for (ItemStack ing : ingredients.get(slotId)) { ings.add(ing.save(new CompoundTag())); }
+                    for (ItemStack ing : ingredients.get(slotId)) { ings.add(noppes.npcs.util.Compat.saveStack(ing)); }
                     if (!ings.isEmpty()) {
                         nbt.putByte("Slot", (byte) (nsPos++));
                         nbt.put("Ingredients", ings);
@@ -95,12 +97,12 @@ public class WrapperRecipe {
                 if (x >= minX && y >= minY && x < minX + width && y < minY + height) {
                     x -= minX;
                     y -= minY;
-                    for (ItemStack ing : ingredients.get(slotId)) { ings.add(ing.save(new CompoundTag())); }
+                    for (ItemStack ing : ingredients.get(slotId)) { ings.add(noppes.npcs.util.Compat.saveStack(ing)); }
                     nbt.putByte("Slot", (byte) (x + y * width));
                     nbt.put("Ingredients", ings);
                 }
             }
-            if (nbt.contains("Slot", 1)) { list.add(nbt); }
+            if (NBTTags.has(nbt, "Slot", 1)) { list.add(nbt); }
         }
         compound.put("Materials", list);
         compound.put("Availability", availability.save(new CompoundTag()));
@@ -127,7 +129,8 @@ public class WrapperRecipe {
         return false;
     }
 
-    public static WrapperRecipe of(@Nonnull Player player, @Nonnull CraftingRecipe recipe) {
+    /** A wrapper for a vanilla crafting recipe; 26.3 keeps recipes on the server, so this only has data there. */
+    public static WrapperRecipe of(@Nonnull Player player, @Nonnull net.minecraft.resources.Identifier recipeId, @Nonnull CraftingRecipe recipe) {
         if (recipe instanceof RecipeCarpentry npcRecipe) { return npcRecipe.getWrapperRecipe(); }
         WrapperRecipe wrapper = new WrapperRecipe();
         wrapper.parent = recipe;
@@ -135,37 +138,45 @@ public class WrapperRecipe {
         wrapper.isKnown = false;
         wrapper.ignoreDamage = false;
         wrapper.ignoreNBT = false;
-        wrapper.id = recipe.getId();
-        NonNullList<Ingredient> ings = recipe.getIngredients();
+        wrapper.id = recipeId;
         if (recipe instanceof ShapedRecipe sRecipe) {
+            java.util.List<java.util.Optional<Ingredient>> ings = sRecipe.getIngredients();
             wrapper.isShaped = true;
-            wrapper.width = sRecipe.getRecipeWidth();
-            wrapper.height = sRecipe.getRecipeHeight();
+            wrapper.width = sRecipe.getWidth();
+            wrapper.height = sRecipe.getHeight();
             for (int slotId = 0; slotId < 9; slotId++) {
                 int x = slotId % 3;
                 int y = (int) Math.floor((double) slotId / 3.0d);
-                if (x < wrapper.width && y < wrapper.height) { wrapper.ingredients.put(slotId, ings.get(x + y * wrapper.width).getItems()); }
+                if (x < wrapper.width && y < wrapper.height) { wrapper.ingredients.put(slotId, stacks(ings.get(x + y * wrapper.width).orElse(null))); }
                 else { wrapper.ingredients.put(slotId, new ItemStack[0]); }
             }
+            wrapper.product = sRecipe.assemble(net.minecraft.world.item.crafting.CraftingInput.EMPTY);
         }
         else {
+            java.util.List<Ingredient> ings = recipe.placementInfo().ingredients();
             wrapper.isShaped = false;
             int size = ings.size();
             wrapper.width = Math.max(1, size / 2);
             wrapper.height = Math.max(1, size - wrapper.width);
             for (int slotId = 0; slotId < 9; slotId++) {
-                if (slotId < size) { wrapper.ingredients.put(slotId, ings.get(slotId).getItems()); }
+                if (slotId < size) { wrapper.ingredients.put(slotId, stacks(ings.get(slotId))); }
                 else { wrapper.ingredients.put(slotId, new ItemStack[0]); }
             }
+            wrapper.product = recipe instanceof net.minecraft.world.item.crafting.ShapelessRecipe shapeless && shapeless.result() != null
+                    ? shapeless.result().create() : ItemStack.EMPTY;
         }
-        String groupName = recipe.getGroup().isEmpty() ? wrapper.id.getPath() : recipe.getGroup();
+        String groupName = recipe.group().isEmpty() ? wrapper.id.getPath() : recipe.group();
         if (!wrapper.id.getNamespace().equals(CustomNpcs.MODID)) {
             wrapper.group = Component.literal(groupName).withStyle(ChatFormatting.GRAY);
         } else {
             wrapper.group = Component.literal(groupName);
         }
-        wrapper.product = recipe.getResultItem(player.level().registryAccess());
         return wrapper;
+    }
+
+    private static ItemStack[] stacks(@javax.annotation.Nullable Ingredient ingredient) {
+        if (ingredient == null) { return new ItemStack[0]; }
+        return ingredient.items().map(ItemStack::new).toArray(ItemStack[]::new);
     }
 
     public Component getName() {

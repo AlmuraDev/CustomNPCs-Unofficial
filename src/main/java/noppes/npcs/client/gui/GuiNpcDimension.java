@@ -14,7 +14,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
@@ -66,35 +66,35 @@ public class GuiNpcDimension extends GuiNPCInterface
       DimensionHandler handler = DimensionHandler.getInstance();
       // title
       addLabel(0, x0, y, "gui.dimensions")
-              .setSize(imageWidth - 10, 10)
+              .setSizes(imageWidth - 10, 10)
               .setCenter(imageWidth - 10);
       // scroll
       add(scroll.setPos(x0, y += 10));
       ResourceKey<Level> id = data.getOrDefault(scroll.getNormalSelected(), Level.OVERWORLD);
       // tp to
       addButton(4, x1, y, "TP")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setIsEnabled(scroll.hasSelected() &&
                       !handler.isDelete(id))
               .setHoverTexts("dimensions.hover.tp");
       // settings
       addButton(1, x1, y += 22, "gui.settings")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setIsEnabled(scroll.hasSelected() &&
                       handler.getMCWorldInfo(id) != null &&
                       !handler.isDelete(id))
               .setHoverTexts("dimensions.hover.settings");
       // add
       addButton(2, x1, y += 44, "gui.add")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setHoverTexts("dimensions.hover.add");
       // del
       addButton(3, x1, y + 22,
               handler.isDelete(id) ? "gui.restore" : "gui.remove")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setIsEnabled(scroll.hasSelected() &&
-                      !id.location().getPath().equals("custom_dimension") &&
-                      id.location().getNamespace().equals(CustomNpcs.MODID) &&
+                      !id.identifier().getPath().equals("custom_dimension") &&
+                      id.identifier().getNamespace().equals(CustomNpcs.MODID) &&
                       DimensionController.has(id))
               .setHoverTexts("dimensions.hover.del");
    }
@@ -161,18 +161,18 @@ public class GuiNpcDimension extends GuiNPCInterface
    @Override
    public void setGuiData(CompoundTag compound) {
       data.clear();
-      ListTag dimsData = compound.getList("Data", 10);
+      ListTag dimsData = compound.getListOrEmpty("Data");
       List<Component> list = new ArrayList<>();
       List<Component> suffixes = new ArrayList<>();
       for (int i = 0; i < dimsData.size(); i++) {
-         CompoundTag nbt = dimsData.getCompound(i);
-         boolean isDel = nbt.getBoolean("deleted");
-         boolean isLoad = nbt.getBoolean("loaded");
+         CompoundTag nbt = dimsData.getCompoundOrEmpty(i);
+         boolean isDel = nbt.getBooleanOr("deleted", false);
+         boolean isLoad = nbt.getBooleanOr("loaded", false);
          ChatFormatting color = isDel ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY;
-         ResourceKey<Level> id = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(NoppesUtilServer.validLocation(nbt.getString("name"))));
+         ResourceKey<Level> id = ResourceKey.create(Registries.DIMENSION, Identifier.parse(NoppesUtilServer.validLocation(nbt.getStringOr("name", ""))));
          Component key = Component.empty()
                  .append(Component.literal("\"").withStyle(color))
-                 .append(Component.translatable(nbt.getString("name")).withStyle(isDel ? ChatFormatting.GRAY : ChatFormatting.RESET))
+                 .append(Component.translatable(nbt.getStringOr("name", "")).withStyle(isDel ? ChatFormatting.GRAY : ChatFormatting.RESET))
                  .append(Component.literal("\"").withStyle(color));
          list.add(key);
          data.put(key, id);

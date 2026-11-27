@@ -9,7 +9,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Nameable;
@@ -22,8 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fluids.IFluidBlock;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.CustomNPCsException;
 import noppes.npcs.api.IContainer;
@@ -76,7 +75,7 @@ public class BlockWrapper implements IBlock {
       BlockWrapper wrapper;
       if (block instanceof BlockScripted) { wrapper = new BlockScriptedWrapper(level, state, pos); }
       else if (block instanceof BlockScriptedDoor) { wrapper = new BlockScriptedDoorWrapper(level, state, pos); }
-      else if (block instanceof IFluidBlock) { wrapper = new BlockFluidContainerWrapper(level, state, pos); }
+      else if (block instanceof net.minecraft.world.level.block.LiquidBlock) { wrapper = new BlockFluidContainerWrapper(level, state, pos); }
       else { wrapper = new BlockWrapper(level, state, pos); }
       if (level != null && pos != null) { wrapper.setTile(level.getBlockEntity(pos)); }
       return wrapper;
@@ -86,11 +85,11 @@ public class BlockWrapper implements IBlock {
       BlockState state;
       if (level == null) { state = Blocks.AIR.defaultBlockState(); }
       else { state = NbtUtils.readBlockState(level.holderLookup(Registries.BLOCK), compound); }
-      BlockPos pos = BlockPos.of(compound.getLong("BlockPos"));
+      BlockPos pos = BlockPos.of(compound.getLongOr("BlockPos", 0L));
       Block block = state.getBlock();
       if (block instanceof BlockScripted) { return new BlockScriptedWrapper(level, state, pos); }
       else if (block instanceof BlockScriptedDoor) { return new BlockScriptedDoorWrapper(level, state, pos); }
-      else if (block instanceof IFluidBlock) { return new BlockFluidContainerWrapper(level, state, pos); }
+      else if (block instanceof net.minecraft.world.level.block.LiquidBlock) { return new BlockFluidContainerWrapper(level, state, pos); }
       return new BlockWrapper(level, state, pos);
    }
 
@@ -176,7 +175,7 @@ public class BlockWrapper implements IBlock {
    @Override
    public BlockWrapper setBlock(String name) {
       if (level != null) {
-         Block block = ForgeRegistries.BLOCKS.getValue(ResourceLocation.tryParse(name));
+         Block block = BuiltInRegistries.BLOCK.getValue(Identifier.tryParse(name));
          if (block != null) {
             BlockState st = block.defaultBlockState();
             level.getMCLevel().setBlock(iPos.blockPos, st, 2);
@@ -214,7 +213,7 @@ public class BlockWrapper implements IBlock {
    public IData getStoreddata() { return storeddata; }
 
    @Override
-   public String getName() { return Objects.requireNonNull(ForgeRegistries.BLOCKS.getKey(getMCBlockState().getBlock())).toString(); }
+   public String getName() { return Objects.requireNonNull(BuiltInRegistries.BLOCK.getKey(getMCBlockState().getBlock())).toString(); }
 
    @Override
    public String getStateName() { return getMCBlockState().toString(); }
@@ -243,7 +242,7 @@ public class BlockWrapper implements IBlock {
    @Override
    public INbt getBlockEntityNBT() {
       if (tile == null) { throw new CustomNPCsException("This block is not a entity"); }
-      CompoundTag compound = tile.saveWithoutMetadata();
+      CompoundTag compound = tile.saveWithoutMetadata(tile.getLevel() != null ? tile.getLevel().registryAccess() : noppes.npcs.util.Compat.registries());
       return new NBTWrapper(compound);
    }
 
@@ -256,7 +255,7 @@ public class BlockWrapper implements IBlock {
    @Override
    public void setTileEntityNBT(INbt nbt) {
       if (tile == null) { throw new CustomNPCsException("This block is not a entity"); }
-      tile.load(nbt.getMCNBT());
+      noppes.npcs.util.Compat.loadBlockEntity(tile, nbt.getMCNBT());
       tile.setChanged();
       if (level != null) {
          BlockState st = getMCBlockState();
@@ -281,7 +280,7 @@ public class BlockWrapper implements IBlock {
          Player player = EntityNPCInterface.GenericPlayer;
          ((IEntityMixin) player).setLevel(level.getMCLevel());
          player.setPos(iPos.getX(), iPos.getY(), iPos.getZ());
-         getMCBlockState().use(player.level(), EntityNPCInterface.CommandPlayer, InteractionHand.MAIN_HAND,
+         getMCBlockState().useWithoutItem(player.level(), EntityNPCInterface.CommandPlayer,
                  new BlockHitResult(Vec3.ZERO, Direction.from3DDataValue(side), iPos.blockPos, true));
       }
    }

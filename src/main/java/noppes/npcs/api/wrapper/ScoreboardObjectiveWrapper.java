@@ -45,30 +45,28 @@ public class ScoreboardObjectiveWrapper implements IScoreboardObjective {
    }
 
    public IScoreboardScore[] getScores() {
-      Collection<Score> list = this.board.getPlayerScores(this.objective);
+      Collection<net.minecraft.world.scores.PlayerScoreEntry> list = this.board.listPlayerScores(this.objective);
       IScoreboardScore[] scores = new IScoreboardScore[list.size()];
       int i = 0;
-      for(Iterator<Score> var4 = list.iterator(); var4.hasNext(); ++i) {
-         Score score = var4.next();
-         scores[i] = new ScoreboardScoreWrapper(score);
-      }
+      for (net.minecraft.world.scores.PlayerScoreEntry entry : list) { scores[i++] = new ScoreboardScoreWrapper(this.board, this.objective, entry.owner()); }
       return scores;
    }
 
    public IScoreboardScore getScore(String player) {
-      return !this.hasScore(player) ? null : new ScoreboardScoreWrapper(this.board.getOrCreatePlayerScore(player, this.objective));
+      return !this.hasScore(player) ? null : new ScoreboardScoreWrapper(this.board, this.objective, player);
    }
 
    public IScoreboardScore createScore(String player) {
-      return new ScoreboardScoreWrapper(this.board.getOrCreatePlayerScore(player, this.objective));
+      this.board.getOrCreatePlayerScore(net.minecraft.world.scores.ScoreHolder.forNameOnly(player), this.objective);
+      return new ScoreboardScoreWrapper(this.board, this.objective, player);
    }
 
    public void removeScore(String player) {
-      this.board.resetPlayerScore(player, this.objective);
+      this.board.resetSinglePlayerScore(net.minecraft.world.scores.ScoreHolder.forNameOnly(player), this.objective);
    }
 
    public boolean hasScore(String player) {
-      return this.board.hasPlayerScore(player, this.objective);
+      return this.board.getPlayerScoreInfo(net.minecraft.world.scores.ScoreHolder.forNameOnly(player), this.objective) != null;
    }
 
 }

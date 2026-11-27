@@ -7,7 +7,7 @@ import java.util.List;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
@@ -61,36 +61,36 @@ public class GuiNpcRemoteEditor
       int x = guiLeft + 170;
       int y = guiTop + 4;
       addButton(0, x, y, "selectServer.edit")
-              .setSize(82, 18)
+              .setSizes(82, 18)
               .setIsEnabled(selectEntity != null && !(selectEntity instanceof Player))
               .setHoverTexts("wand.hover.edit");
       // del
       addButton(1, x, y += 20, "selectServer.delete")
-              .setSize(82, 18)
+              .setSizes(82, 18)
               .setIsEnabled(selectEntity != null)
               .setHoverTexts("wand.hover.del");
       // reset
       addButton(2, x, y += 20, "gui.reset")
-              .setSize(82, 18)
+              .setSizes(82, 18)
               .setIsEnabled(selectEntity instanceof EntityNPCInterface)
               .setHoverTexts("wand.hover.reset");
       // tp
       addButton(4, x, y + 20, "remote.tp")
-              .setSize(82, 18)
+              .setSizes(82, 18)
               .setIsEnabled(selectEntity != null)
               .setHoverTexts("wand.hover.tp");
       // reset all
       addButton(5, x, y = guiTop + 174, "remote.resetall")
-              .setSize(82, 18)
+              .setSizes(82, 18)
               .setHoverTexts("wand.hover.resetall");
       // freeze
       addButton(3, x, y + 20, "remote.freeze")
-              .setSize(82, 18)
+              .setSizes(82, 18)
               .setHoverTexts("wand.hover.freeze");
       // New from Unofficial (BetaZavr)
       // all entities
       addCheckBox(6, x, guiTop + 87, Component.empty(), null, GuiNpcRemoteEditor.all)
-              .setSize(12, 12)
+              .setSizes(12, 12)
               .setHoverTexts("wand.hover.showall");
       // global
       addSideButton(7, guiLeft + imageWidth, guiTop + 8, "menu.global")
@@ -148,9 +148,9 @@ public class GuiNpcRemoteEditor
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!hasSubGui()) {
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
          int u = guiLeft + 191;
          int v = guiTop + 85;
@@ -186,7 +186,7 @@ public class GuiNpcRemoteEditor
       if (entity != null) {
          GuiNbtBook gui = new GuiNbtBook(entity.blockPosition());
          CompoundTag data = new CompoundTag();
-         entity.save(data);
+         noppes.npcs.util.Compat.saveEntity(entity, data);
          CompoundTag compound = new CompoundTag();
          compound.putInt("EntityId", entity.getId());
          compound.put("Data", data);
@@ -200,25 +200,25 @@ public class GuiNpcRemoteEditor
    // New from Unofficial (BetaZavr)
    @Override
    public void setGuiData(CompoundTag compound) {
-      ListTag nbtList = compound.getList("Data", 10);
+      ListTag nbtList = compound.getListOrEmpty("Data");
       dataIDs.clear();
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       if (minecraft.level == null) { return; }
       List<Component> list = new ArrayList<>();
       LinkedHashMap<Integer, List<Component>> hts = new LinkedHashMap<>();
       for (int i = 0; i < nbtList.size(); ++i) {
-         CompoundTag nbt = nbtList.getCompound(i);
-         int id = nbt.getInt("Id");
-         MutableComponent name = Component.Serializer.fromJson(nbt.getString("Name"));
+         CompoundTag nbt = nbtList.getCompoundOrEmpty(i);
+         int id = nbt.getIntOr("Id", 0);
+         MutableComponent name = noppes.npcs.util.Compat.componentFromJson(nbt.getStringOr("Name", ""));
          if (name == null) { name = Component.literal("not_name"); }
-         ChatFormatting type = switch (nbt.getInt("Type")) {
+         ChatFormatting type = switch (nbt.getIntOr("Type", 0)) {
             case 1 -> ChatFormatting.GREEN; // friendly
             case 2 -> ChatFormatting.RED; // aggressive
             case 3 -> ChatFormatting.YELLOW; // neutral
             case 4 -> ChatFormatting.AQUA; // player
             default -> ChatFormatting.GRAY; // not living
          };
-         Component distance = Component.literal(df.format(nbt.getFloat("Distance"))).withStyle(ChatFormatting.GOLD);
+         Component distance = Component.literal(df.format(nbt.getFloatOr("Distance", 0.0F))).withStyle(ChatFormatting.GOLD);
          MutableComponent key = Component.empty()
                  .append(Component.literal("ID:" + id + " ").withStyle(type))
                  .append(name.copy().withStyle(ChatFormatting.RESET))
@@ -237,7 +237,7 @@ public class GuiNpcRemoteEditor
                  .append(distance)
                  .append(Component.literal(" blocks").withStyle(ChatFormatting.GRAY)));
          hoverList.add(Component.literal("Class Type: ").withStyle(ChatFormatting.GRAY)
-                 .append(Component.literal(nbt.getString("Class")).withStyle(ChatFormatting.WHITE)));
+                 .append(Component.literal(nbt.getStringOr("Class", "")).withStyle(ChatFormatting.WHITE)));
          hts.put(i, hoverList);
       }
       scroll.setUnsortedList(list);

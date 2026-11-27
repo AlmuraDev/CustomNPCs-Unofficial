@@ -6,19 +6,17 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.gui.subgui.IPartSetting;
 import noppes.npcs.client.gui.select.SubGuiColorSelector;
@@ -41,11 +39,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-@OnlyIn(Dist.CLIENT)
 public class GuiModelPart extends GuiBasic {
 
-    public static PlayerModel<LivingEntity> biped;
-    protected static final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "textures/gui/components.png");
+    public static PlayerModel biped;
+    protected static final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/components.png");
     protected static final int SIZE = 53;
 
     protected final GuiCreationParts parent;
@@ -71,14 +68,14 @@ public class GuiModelPart extends GuiBasic {
         id = idIn;
 
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        biped = new PlayerModel<>(minecraft.getEntityModels().bakeLayer(ModelLayers.PLAYER), true);
+        biped = new PlayerModel(minecraft.getEntityModels().bakeLayer(ModelLayers.PLAYER), true);
         modelData = ((EntityCustomNpc) parent.npc).modelData;
 
         xPos = xPosIn + (idIn % 2) * 70.0f;
         part = mpmPartIn;
 
         all.add(part);
-        for (Map.Entry<ResourceLocation, MpmPart> entry : MpmPartReader.PARTS.entrySet()) {
+        for (Map.Entry<Identifier, MpmPart> entry : MpmPartReader.PARTS.entrySet()) {
             if (entry.getValue().parentId != null && entry.getValue().parentId.equals(part.id)) {
                 all.add(entry.getValue());
             }
@@ -143,32 +140,32 @@ public class GuiModelPart extends GuiBasic {
         parent.buttonEvent(button);
     }
 
-    public void render(float yOffset, int hoverID, GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(float yOffset, int hoverID, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         y = -yOffset + (float) Math.floor((float) id / 2.0f) * 70.0f + 7.0f;
         if (y < -67 || y > height - 5) { return; }
         isHovered = hoverID == id;
         customRender(graphics, mouseX, mouseY, partialTicks);
     }
 
-    public void customRender(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-        PoseStack matrixStack = graphics.pose();
+    public void customRender(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(xPos, y, 0.0f);
         // background
         graphics.fill(0, 0, 68, 68, 0x80000000);
         graphics.fill(1, 1, 67, 67, 0xFFC0C0C0);
         matrixStack.pushPose();
-        graphics.enableScissor((int) xPos + 1, (int) y + 1, (int) xPos + 67, (int) y + 67);
+        noppes.npcs.client.util.GuiDraw.scissor(graphics, (int) xPos + 1, (int) y + 1, (int) xPos + 67, (int) y + 67);
         if (!parent.hasSubGui()) { renderModel(graphics); }
         else if (parent.getSubGui() instanceof IPartSetting && disableButtons) { renderModel(graphics); }
         int x = 54;
         if (getButton(0) instanceof GuiCheckBoxNop checkBox && checkBox.selected()) {
-            graphics.vLine(x, 0, 40, 0x80000000);
-            graphics.hLine(x + 1, x + 12, 26, 0x80000000);
-            graphics.hLine(x + 1, x + 12, 39, 0x80000000);
+            graphics.verticalLine(x, 0, 40, 0x80000000);
+            graphics.horizontalLine(x + 1, x + 12, 26, 0x80000000);
+            graphics.horizontalLine(x + 1, x + 12, 39, 0x80000000);
         }
-        else if (!disableButtons) { graphics.vLine(x, 0, 14, 0x80000000); }
-        if (!disableButtons) { graphics.hLine(x + 1, x + 12, 13, 0x80000000); }
+        else if (!disableButtons) { graphics.verticalLine(x, 0, 14, 0x80000000); }
+        if (!disableButtons) { graphics.horizontalLine(x + 1, x + 12, 13, 0x80000000); }
         for (GuiButtonNop button : wrapper.getComponents(GuiButtonNop.class)) { button.offsetHover((int) xPos, (int) y); }
         if (isHovered && !parent.hasSubGui()) {
             List<Component> text = new ArrayList<>();
@@ -196,12 +193,12 @@ public class GuiModelPart extends GuiBasic {
         addCheckBox(0, x, y, Component.empty(), null, selected)
                 .setSize(12, 12);
         addButton(1, x, y += 13, Component.empty())
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setHoverTexts("hover.set.color")
                 .setTexture(resource)
                 .setUV(98, 0, 24, 24);
         addButton(2, x, y += 13, Component.empty())
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setHoverTexts("gui.settings")
                 .setTexture(resource)
                 .setUV(144, 0, 21, 21);
@@ -209,7 +206,7 @@ public class GuiModelPart extends GuiBasic {
             Object[] variants = new Object[all.size()];
             for (int i = 0; i < all.size(); i++) { variants[i] = i + 1; }
             addButton(3, x - 24, y + 27, true, 0, variants)
-                    .setSize(36, 12)
+                    .setSizes(36, 12)
                     .setHoverTexts("part.hover.variant");
         }
     }
@@ -228,27 +225,25 @@ public class GuiModelPart extends GuiBasic {
         Packets.sendServer(new SPacketCustomGuiParts(modelData.save()));
     }
 
-    private void renderModel(GuiGraphics graphics) {
+    private void renderModel(GuiGraphicsExtractor graphics) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        int lt = LightTexture.FULL_BRIGHT;
+        int lt = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT;
         int ot = OverlayTexture.NO_OVERLAY;
         renderData.mpmParts = modelData.mpmParts;
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(1.0D, 1.0D, 100.0D + (double) zPos);
         if (part.menu.equals("part.arms")) { matrixStack.translate(10.0D, 5.0D, 0.0D); }
         else if (part.menu.equals("part.body")) { matrixStack.translate(6.0D, 0.0D, 0.0D); }
         matrixStack.scale(1.0F, 1.0F, -1.0F);
-        RenderSystem.applyModelViewMatrix();
+        // 26.3: GUI pipelines set this state: RenderSystem.applyModelViewMatrix();
 
         matrixStack.pushPose();
         EntityRenderDispatcher entityRendererManager = minecraft.getEntityRenderDispatcher();
-        entityRendererManager.setRenderShadow(false);
-        MultiBufferSource.BufferSource iRenderTypeBuffer = minecraft.renderBuffers().bufferSource();
-        VertexConsumer iVertex = iRenderTypeBuffer.getBuffer(RenderType.entityCutoutNoCull(parent.npc.textureLocation));
+        noppes.npcs.client.util.NopBufferSource iRenderTypeBuffer = new noppes.npcs.client.util.NopBufferSource();
+        VertexConsumer iVertex = iRenderTypeBuffer.getBuffer(RenderTypes.entityCutout(parent.npc.textureLocation));
 
-        Lighting.setupForFlatItems();
-        RenderSystem.runAsFancy(() -> {
+        {
             biped.leftLeg.visible = !part.hiddenParts.contains(BodyPart.LEFT_LEG) && !part.hiddenParts.contains(BodyPart.LEGS);
             biped.leftPants.visible = biped.leftPants.visible && biped.leftLeg.visible;
             biped.rightLeg.visible = !part.hiddenParts.contains(BodyPart.RIGHT_LEG) && !part.hiddenParts.contains(BodyPart.LEGS);
@@ -264,8 +259,8 @@ public class GuiModelPart extends GuiBasic {
             if (part.bodyPart == BodyPart.HEAD) {
                 matrixStack.translate(32.0F, 46.0F, 25.0F);
                 matrixStack.scale(36.0F, 36.0F, 36.0F);
-                matrixStack.mulPose(Axis.XP.rotation(0.3926991F));
-                matrixStack.mulPose(Axis.YP.rotation((float)part.previewRotation * 0.017453292F));
+                matrixStack.rotate(Axis.XP.rotation(0.3926991F));
+                matrixStack.rotate(Axis.YP.rotation((float)part.previewRotation * 0.017453292F));
                 biped.head.render(matrixStack, iVertex, lt, ot);
                 biped.hat.render(matrixStack, iVertex, lt, ot);
             }
@@ -273,8 +268,8 @@ public class GuiModelPart extends GuiBasic {
             if (part.bodyPart == BodyPart.LEGS) {
                 matrixStack.translate(18.0F, 12.0F, 25.0F);
                 matrixStack.scale(36.0F, 36.0F, 36.0F);
-                matrixStack.mulPose(Axis.XP.rotation(0.3926991F));
-                matrixStack.mulPose(Axis.YP.rotation((float)part.previewRotation * 0.017453292F));
+                matrixStack.rotate(Axis.XP.rotation(0.3926991F));
+                matrixStack.rotate(Axis.YP.rotation((float)part.previewRotation * 0.017453292F));
                 biped.body.render(matrixStack, iVertex, lt, ot);
                 biped.jacket.render(matrixStack, iVertex, lt, ot);
                 if (part.animationType == PartBehaviorType.LEGS) {
@@ -298,8 +293,8 @@ public class GuiModelPart extends GuiBasic {
             if (part.bodyPart == BodyPart.ARMS) {
                 matrixStack.translate(18.0F, 12.0F, 25.0F);
                 matrixStack.scale(36.0F, 36.0F, 36.0F);
-                matrixStack.mulPose(Axis.XP.rotation(0.3926991F));
-                matrixStack.mulPose(Axis.YP.rotation((float)part.previewRotation * 0.017453292F));
+                matrixStack.rotate(Axis.XP.rotation(0.3926991F));
+                matrixStack.rotate(Axis.YP.rotation((float)part.previewRotation * 0.017453292F));
                 biped.body.render(matrixStack, iVertex, lt, ot);
                 biped.jacket.render(matrixStack, iVertex, lt, ot);
                 if (part.animationType == PartBehaviorType.ARMS) {
@@ -323,8 +318,8 @@ public class GuiModelPart extends GuiBasic {
             if (part.bodyPart == BodyPart.BODY) {
                 matrixStack.translate(18.0F, 18.0F, 25.0F);
                 matrixStack.scale(36.0F, 36.0F, 36.0F);
-                matrixStack.mulPose(Axis.XP.rotation(0.3926991F));
-                matrixStack.mulPose(Axis.YP.rotation((float)part.previewRotation * 0.017453292F));
+                matrixStack.rotate(Axis.XP.rotation(0.3926991F));
+                matrixStack.rotate(Axis.YP.rotation((float)part.previewRotation * 0.017453292F));
                 biped.body.render(matrixStack, iVertex, lt, ot);
                 biped.jacket.render(matrixStack, iVertex, lt, ot);
             }
@@ -334,13 +329,12 @@ public class GuiModelPart extends GuiBasic {
                 partC.rot = NopVector3f.ZERO;
                 LayerParts.renderPart(data, partC, matrixStack, iRenderTypeBuffer, lt, (EntityCustomNpc) parent.npc, biped, renderData);
             }
-        });
-        iRenderTypeBuffer.endBatch();
+        }
+        noppes.npcs.client.util.GuiPip.drawRecorded(graphics, iRenderTypeBuffer);
         matrixStack.popPose();
 
         matrixStack.popPose();
-        entityRendererManager.setRenderShadow(true);
-        RenderSystem.applyModelViewMatrix();
+        // 26.3: GUI pipelines set this state: RenderSystem.applyModelViewMatrix();
     }
 
 }

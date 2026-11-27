@@ -3,14 +3,12 @@ package noppes.npcs.client.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.entity.EntityNpcSlime;
 import noppes.npcs.shared.client.model.NopModelPart;
 import org.jetbrains.annotations.NotNull;
 
-@OnlyIn(Dist.CLIENT)
-public class ModelNpcSlime<T extends EntityNpcSlime> extends EntityModel<T> {
+public class ModelNpcSlime<T extends EntityNpcSlime> extends LegacyModel<T> {
 
    NopModelPart outerBody;
    NopModelPart innerBody;

@@ -6,8 +6,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.GuiNpcRemoteEditor;
 import noppes.npcs.entity.EntityNPCInterface;
@@ -31,16 +30,15 @@ public class PacketRemoteNpcsEntity extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        Optional<Entity> type = EntityType.create(data, player.level());
+        Optional<Entity> type = Optional.ofNullable(noppes.npcs.util.Compat.createEntity(data, player.level()));
         if (type.isPresent()) {
             Entity entity = type.get();
             if (entity instanceof EntityNPCInterface npc) { npc.ais.setStartPos(npc.blockPosition()); }
-            entity.load(data);
+            noppes.npcs.util.Compat.loadEntity(entity, data);
             entity.setPos(0, 0, 0);
-            if (Minecraft.getInstance().screen instanceof GuiNpcRemoteEditor gui) {
+            if (Minecraft.getInstance().gui.screen() instanceof GuiNpcRemoteEditor gui) {
                 gui.selectEntity = entity;
                 gui.init();
             }

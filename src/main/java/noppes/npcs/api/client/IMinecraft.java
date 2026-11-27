@@ -3,16 +3,13 @@ package noppes.npcs.api.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.api.interfaces.ParamName;
 import noppes.npcs.api.entity.IPlayer;
 
-@OnlyIn(Dist.CLIENT)
 public interface IMinecraft {
 
     Minecraft getMc();
@@ -35,7 +32,8 @@ public interface IMinecraft {
 
     SoundManager getSoundHandler();
 
-    ItemRenderer getItemRenderer();
+    /** 26.3: the item model resolver (1.20 ItemRenderer is gone). */
+    net.minecraft.client.renderer.item.ItemModelResolver getItemRenderer();
 
     Options getGameSettings();
 

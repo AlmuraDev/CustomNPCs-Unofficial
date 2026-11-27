@@ -16,7 +16,7 @@ public class NoppesUtilPlayer {
    private static boolean compareItemDetails(ItemStack item, ItemStack item2, boolean ignoreDamage, boolean ignoreNBT) {
       if (item.getItem() != item2.getItem()) { return false; }
       if (!ignoreDamage && item.getDamageValue() != item2.getDamageValue()) { return false; }
-      return ignoreNBT || Objects.equals(item.getTag(), item2.getTag());
+      return ignoreNBT || Objects.equals(noppes.npcs.util.Compat.getTag(item), noppes.npcs.util.Compat.getTag(item2));
    }
 
    public static boolean compareItems(Player player, ItemStack item, boolean ignoreDamage, boolean ignoreNBT) {

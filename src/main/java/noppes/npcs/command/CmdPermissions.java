@@ -16,7 +16,7 @@ public class CmdPermissions {
 
     public static ArgumentBuilder<CommandSourceStack,?> register() {
         return Commands.literal("permissions")
-                .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                 .executes((context) -> {
                     if (!CustomNpcsPermissions.hasPermission(context.getSource().getPlayer(), CustomNpcsPermissions.GLOBAL_PERMISSION)) { throw NO_PERMISSION.create(); }
                     if (context.getSource().getPlayer() != null) {

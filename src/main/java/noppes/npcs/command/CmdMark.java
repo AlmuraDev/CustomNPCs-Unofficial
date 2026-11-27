@@ -19,7 +19,7 @@ public class CmdMark {
 
    public static LiteralArgumentBuilder<CommandSourceStack> register() {
       LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("mark")
-              .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2));
+              .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2));
       command.then(Commands.argument("clear", EntityArgument.entities()).executes((context) -> {
          Collection<? extends Entity> entities = EntityArgument.getEntities(context, "entities");
          for (Entity entity : entities) {

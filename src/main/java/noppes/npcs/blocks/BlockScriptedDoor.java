@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeHooks;
+import net.neoforged.neoforge.common.CommonHooks;
 import noppes.npcs.*;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.event.BlockEvent;
@@ -43,12 +43,12 @@ import java.util.Objects;
 public class BlockScriptedDoor extends BlockNpcDoorInterface {
 
    public BlockScriptedDoor() {
-      super(Properties.copy(Blocks.IRON_DOOR).strength(5.0F, 10.0F));
+      super(noppes.npcs.util.Reg.blockPropsFrom(Blocks.IRON_DOOR).strength(5.0F, 10.0F));
    }
 
    @Override
    @SuppressWarnings("deprecation")
-   public @Nonnull ItemStack getCloneItemStack(@Nonnull BlockGetter worldIn, @Nonnull BlockPos pos, @Nonnull BlockState state) {
+   protected @Nonnull ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader worldIn, BlockPos pos, BlockState state, boolean includeData) {
       return new ItemStack(CustomBlocks.scripted_door_item);
    }
 
@@ -60,8 +60,8 @@ public class BlockScriptedDoor extends BlockNpcDoorInterface {
    public @Nonnull RenderShape getRenderShape(@Nonnull BlockState state) { return RenderShape.INVISIBLE; }
 
    @Override
-   public @Nonnull InteractionResult use(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Player playerIn,
-                                         @Nonnull InteractionHand hand, @Nonnull BlockHitResult ray) {
+   protected @Nonnull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player playerIn, BlockHitResult ray) {
+      InteractionHand hand = InteractionHand.MAIN_HAND;
       if (level.isClientSide()) {
          BlockEvent.DoorToggleEvent event = new BlockEvent.DoorToggleEvent(Objects.requireNonNull(NpcAPI.Instance()).getIBlock(level, pos));
          EventHooks.onEvent(ScriptController.Instance.clientScripts, EnumScriptType.DOOR_TOGGLE, event);
@@ -71,7 +71,7 @@ public class BlockScriptedDoor extends BlockNpcDoorInterface {
          BlockPos blockpos1 = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
          BlockState iblockstate1 = pos.equals(blockpos1) ? state : level.getBlockState(blockpos1);
          if (iblockstate1.getBlock() != this) { return InteractionResult.FAIL; }
-         ItemStack heldItem = player.getInventory().getSelected();
+         ItemStack heldItem = player.getInventory().getSelectedItem();
          if (heldItem.getItem() == CustomItems.wand ||
                  heldItem.getItem() == CustomItems.scripter ||
                  heldItem.getItem() == CustomBlocks.scripted_door_item) {
@@ -99,8 +99,8 @@ public class BlockScriptedDoor extends BlockNpcDoorInterface {
    }
 
    @Override
-   public void neighborChanged(BlockState state, @Nonnull Level worldIn, @Nonnull BlockPos pos, @Nonnull Block neighborBlock,
-                               @Nonnull BlockPos pos2, boolean isMoving) {
+   protected void neighborChanged(BlockState state, Level worldIn, BlockPos pos, Block neighborBlock, @javax.annotation.Nullable net.minecraft.world.level.redstone.Orientation orientation, boolean isMoving) {
+      BlockPos pos2 = pos;
       BlockPos blockpos2;
       BlockState iblockstate2;
       if (state.getValue(HALF) == DoubleBlockHalf.UPPER) {
@@ -109,7 +109,7 @@ public class BlockScriptedDoor extends BlockNpcDoorInterface {
          if (iblockstate2.getBlock() != this) {
             worldIn.removeBlock(pos, false);
          } else if (neighborBlock != this) {
-            neighborChanged(iblockstate2, worldIn, blockpos2, neighborBlock, blockpos2, isMoving);
+            neighborChanged(iblockstate2, worldIn, blockpos2, neighborBlock, orientation, isMoving);
          }
       } else {
          blockpos2 = pos.above();
@@ -118,7 +118,7 @@ public class BlockScriptedDoor extends BlockNpcDoorInterface {
             worldIn.removeBlock(pos, false);
          } else {
             TileScriptedDoor tile = (TileScriptedDoor)worldIn.getBlockEntity(pos);
-            if (!worldIn.isClientSide && tile != null) {
+            if (!worldIn.isClientSide() && tile != null) {
                EventHooks.onScriptBlockNeighborChanged(tile, pos2);
             }
 
@@ -154,7 +154,7 @@ public class BlockScriptedDoor extends BlockNpcDoorInterface {
    @Override
    @SuppressWarnings("deprecation")
    public void attack(@Nonnull BlockState state, Level level, @Nonnull  BlockPos pos, @Nonnull Player playerIn) {
-      if (!level.isClientSide) {
+      if (!level.isClientSide()) {
          BlockPos blockpos1 = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
          BlockState iblockstate1 = pos.equals(blockpos1) ? state : level.getBlockState(blockpos1);
          if (iblockstate1.getBlock() == this) {
@@ -165,46 +165,47 @@ public class BlockScriptedDoor extends BlockNpcDoorInterface {
    }
 
    @Override
-   public void onRemove(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState newState, boolean isMoving) {
+   protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean isMoving) {
+      BlockState newState = level.getBlockState(pos);
       if (state.getBlock() != newState.getBlock()) {
          BlockPos blockpos1 = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
          BlockState iblockstate1 = pos.equals(blockpos1) ? state : level.getBlockState(blockpos1);
-         if (!level.isClientSide && iblockstate1.getBlock() == this) {
+         if (!level.isClientSide() && iblockstate1.getBlock() == this) {
             TileScriptedDoor tile = (TileScriptedDoor)level.getBlockEntity(pos);
             if (tile != null) { EventHooks.onScriptBlockBreak(tile); }
          }
-         super.onRemove(state, level, pos, newState, isMoving);
+         super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
       }
    }
 
    @Override
-   public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
-      if (!level.isClientSide) {
+   public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack toolStack, boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
+      if (!level.isClientSide()) {
          TileScriptedDoor tile = (TileScriptedDoor)level.getBlockEntity(pos);
          if (tile != null && EventHooks.onScriptBlockHarvest(tile, player)) {
             return false;
          }
       }
-      return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+      return super.onDestroyedByPlayer(state, level, pos, player, toolStack, willHarvest, fluid);
    }
 
    @Override
    @SuppressWarnings("deprecation")
-   public void entityInside(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Entity entityIn) {
-      if (!level.isClientSide) {
+   protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entityIn, net.minecraft.world.entity.InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+      if (!level.isClientSide()) {
          TileScriptedDoor tile = (TileScriptedDoor)level.getBlockEntity(pos);
          if (tile != null) { EventHooks.onScriptBlockCollide(tile, entityIn); }
       }
    }
 
    @Override
-   public void playerWillDestroy(@Nonnull Level level, BlockPos pos, BlockState state, Player player) {
+   public @Nonnull BlockState playerWillDestroy(@Nonnull Level level, BlockPos pos, BlockState state, Player player) {
       BlockPos blockpos1 = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
       BlockState iblockstate1 = pos.equals(blockpos1) ? state : level.getBlockState(blockpos1);
       if (player.getAbilities().instabuild && iblockstate1.getValue(HALF) == DoubleBlockHalf.LOWER && iblockstate1.getBlock() == this) {
          level.removeBlock(blockpos1, false);
       }
-
+      return state;
    }
 
    @Override
@@ -217,8 +218,8 @@ public class BlockScriptedDoor extends BlockNpcDoorInterface {
       if (f == -1.0F) {
          return 0.0F;
       } else {
-         int i = ForgeHooks.isCorrectToolForDrops(state, player) ? 30 : 100;
-         return player.getDigSpeed(state, pos) / f / (float)i;
+         int i = player.hasCorrectToolForDrops(state) ? 30 : 100;
+         return player.getDestroySpeed(state, pos) / f / (float)i;
       }
    }
 

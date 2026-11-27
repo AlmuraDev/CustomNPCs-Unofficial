@@ -2,13 +2,12 @@ package noppes.npcs.shared.client.gui.components.custom;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.api.constants.GuiComponentType;
 import noppes.npcs.api.gui.ICustomGuiComponent;
 import noppes.npcs.api.wrapper.gui.CustomGuiTexturedRectWrapper;
@@ -24,7 +23,7 @@ public class CustomGuiTexturedRect extends GuiLabel implements IComponentCustomG
    protected CustomGuiTexturedRectWrapper component;
    protected List<Component> hoverText;
    protected GuiCustom parent;
-   protected ResourceLocation texture;
+   protected Identifier texture;
    public int textureX;
    public int textureY;
    public int textureMaxX;
@@ -44,7 +43,7 @@ public class CustomGuiTexturedRect extends GuiLabel implements IComponentCustomG
    @Override
    public void init() {
       id = component.getId();
-      texture = ResourceLocation.tryParse(component.getTexture());
+      texture = Identifier.tryParse(component.getTexture());
       setX(component.getPosX());
       setY(component.getPosY());
       setWidth(component.getWidth());
@@ -72,16 +71,16 @@ public class CustomGuiTexturedRect extends GuiLabel implements IComponentCustomG
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!visible) { return; }
-      super.render(graphics, mouseX, mouseY, partialTicks);
+      super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
       if (isHovered && component.hasHoverText() && !hoverText.isEmpty() && listener != null) {
          listener.setHoverText(component.getHoverTextList());
       }
    }
 
    @Override
-   protected void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   protected void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       isHovered = false;
       if (!visible || component.getTexture().isEmpty()) { return; }
       int x = getX();
@@ -89,13 +88,14 @@ public class CustomGuiTexturedRect extends GuiLabel implements IComponentCustomG
       int r = x + (int) (width / component.getScale());
       int b = y + (int) (height  / component.getScale());
       isHovered = mouseX >= x && mouseY >= y && mouseX < r && mouseY < b;
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       matrixStack.pushPose();
-      RenderSystem.setShader(GameRenderer::getPositionTexShader);
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-      RenderSystem.setShaderTexture(0, texture);
-      Matrix4f m = matrixStack.last().pose();
-      if (textureMaxX > 0 && textureMaxY > 0) { graphics.blit(texture, x, y, (float)textureX, (float)textureY, width, height, textureMaxX, textureMaxY); }
+      // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+      noppes.npcs.client.util.GuiDraw.bindTexture( texture);
+      Matrix4f m = new org.joml.Matrix4f();
+      drawGraphics = graphics;
+      if (textureMaxX > 0 && textureMaxY > 0) { noppes.npcs.client.util.GuiDraw.blit(graphics, texture, x, y, (float)textureX, (float)textureY, width, height, textureMaxX, textureMaxY); }
       else if (!hasRepeatingTexture) { draw(m, (float) x, (float) y, (float) textureX, (float) textureY, (float) width, (float) height); }
       else {
          if (texRepBorderSize > 0) {
@@ -126,19 +126,15 @@ public class CustomGuiTexturedRect extends GuiLabel implements IComponentCustomG
       matrixStack.popPose();
    }
 
+   private GuiGraphicsExtractor drawGraphics;
+
    private void draw(Matrix4f m, float x, float y, float texX, float texY, float width, float height) {
-      BufferBuilder bufferbuilder = Tesselator.getInstance().getBuilder();
-      bufferbuilder.begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-      float z = id * 0.01F;
       float f0 = 1.0f / 256.0f;
-      bufferbuilder.vertex(m, x, y + height * component.getScale(), z).uv(texX * f0, (texY + height) * f0).endVertex();
-      bufferbuilder.vertex(m, x + width * component.getScale(), y + height * component.getScale(), z).uv((texX + width) * f0, (texY + height) * f0).endVertex();
-      bufferbuilder.vertex(m, x + width * component.getScale(), y, z).uv((texX + width) * f0, texY * f0).endVertex();
-      bufferbuilder.vertex(m, x, y, z).uv(texX * f0, texY * f0).endVertex();
-      BufferUploader.drawWithShader(bufferbuilder.end());
+      noppes.npcs.client.util.GuiDraw.texturedQuad(drawGraphics, texture, x, y, x + width * component.getScale(), y + height * component.getScale(),
+              texX * f0, texY * f0, (texX + width) * f0, (texY + height) * f0);
    }
 
-   public void setTexture(ResourceLocation textureIn) { texture = textureIn; }
+   public void setTexture(Identifier textureIn) { texture = textureIn; }
 
    @Override
    public ICustomGuiComponent component() { return component; }

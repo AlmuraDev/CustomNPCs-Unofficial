@@ -3,9 +3,9 @@ package noppes.npcs.client.gui.player;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import noppes.npcs.CustomNpcs;
@@ -17,11 +17,11 @@ import javax.annotation.Nonnull;
 
 public class GuiCustomContainer extends GuiBasicContainer<ContainerChestCustom> {
 
-    private static final ResourceLocation BACK_TEXTURE = new ResourceLocation(CustomNpcs.MODID, "textures/gui/smallbg.png");
-    private static final ResourceLocation TABS_TEXTURE = new ResourceLocation("textures/gui/container/creative_inventory/tabs.png");
-    private static final ResourceLocation ROW_TEXTURE = new ResourceLocation("textures/gui/container/creative_inventory/tab_items.png");
-    private static final ResourceLocation LOCK_TEXTURE = new ResourceLocation("textures/gui/widgets.png");
-    private static final ResourceLocation SLOT_TEXTURE = new ResourceLocation(CustomNpcs.MODID, "textures/gui/slot.png");
+    private static final Identifier BACK_TEXTURE = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/smallbg.png");
+    private static final Identifier TABS_TEXTURE = Identifier.parse("textures/gui/container/creative_inventory/tabs.png");
+    private static final Identifier ROW_TEXTURE = Identifier.parse("textures/gui/container/creative_inventory/tab_items.png");
+    private static final Identifier LOCK_TEXTURE = Identifier.parse("textures/gui/widgets.png");
+    private static final Identifier SLOT_TEXTURE = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/slot.png");
 
     private final int guiColor;
     private final int[] guiColorArr;
@@ -57,19 +57,19 @@ public class GuiCustomContainer extends GuiBasicContainer<ContainerChestCustom> 
     }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTicks);
         renderTooltip(graphics, mouseX, mouseY);
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
         int left = (width - imageWidth) / 2;
         int top = (height - imageHeight) / 2;
         int h = menu.height + 107;
 
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 
         if (guiColorArr != null && guiColorArr.length > 1) {
             // Gradient background
@@ -86,11 +86,11 @@ public class GuiCustomContainer extends GuiBasicContainer<ContainerChestCustom> 
                 float r = r0 * (1.0f - sd) + r1 * sd;
                 float g = g0 * (1.0f - sd) + g1 * sd;
                 float b = b0 * (1.0f - sd) + b1 * sd;
-                RenderSystem.setShaderColor(r, g, b, 1.0f);
+                noppes.npcs.client.util.GuiDraw.setColor(r, g, b, 1.0f);
                 // Draw thin strips for gradient
                 int w = i <= h - 4 ? i : 222 + i - h;
-                graphics.blit(BACK_TEXTURE, left, top + i, 0, w, 176, 1);
-                if (isMany) { graphics.blit(BACK_TEXTURE, left + 172, top + i, 156, w, 20, 1); }
+                noppes.npcs.client.util.GuiDraw.blit(graphics, BACK_TEXTURE, left, top + i, 0, w, 176, 1);
+                if (isMany) { noppes.npcs.client.util.GuiDraw.blit(graphics, BACK_TEXTURE, left + 172, top + i, 156, w, 20, 1); }
             }
         } else {
             // Solid color or default
@@ -98,45 +98,45 @@ public class GuiCustomContainer extends GuiBasicContainer<ContainerChestCustom> 
                 float r = (float) (guiColor >> 16 & 255) / 255.0F;
                 float g = (float) (guiColor >> 8 & 255) / 255.0F;
                 float b = (float) (guiColor & 255) / 255.0F;
-                RenderSystem.setShaderColor(r, g, b, 1.0F);
+                noppes.npcs.client.util.GuiDraw.setColor(r, g, b, 1.0F);
             }
-            graphics.blit(BACK_TEXTURE, left, top, 0, 0, 176, h - 4);
-            graphics.blit(BACK_TEXTURE, left, top + h - 4, 0, 218, 176, 4);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, BACK_TEXTURE, left, top, 0, 0, 176, h - 4);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, BACK_TEXTURE, left, top + h - 4, 0, 218, 176, 4);
         }
 
         // Reset color
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 
         // Draw slots
-        graphics.blit(SLOT_TEXTURE, left, top, 0, 0, 0, 0); // Bind texture
+        noppes.npcs.client.util.GuiDraw.blit(graphics, SLOT_TEXTURE, left, top, 0, 0, 0, 0); // Bind texture
         for (int s = 0; s < menu.slots.size(); s++) {
             Slot slot = menu.getSlot(s);
             if (slot.x >= 0 && slot.y >= 0) {
-                graphics.blit(SLOT_TEXTURE, left + slot.x - 1, top + slot.y - 1, 0, 0, 18, 18);
+                noppes.npcs.client.util.GuiDraw.blit(graphics, SLOT_TEXTURE, left + slot.x - 1, top + slot.y - 1, 0, 0, 18, 18);
             }
         }
 
         // Scrollbar
         if (isMany) {
-            graphics.blit(ROW_TEXTURE, left + 172, top + 14, 174, 17, 14, 86);
-            graphics.blit(ROW_TEXTURE, left + 172, top + 100, 174, 125, 14, 4);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, ROW_TEXTURE, left + 172, top + 14, 174, 17, 14, 86);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, ROW_TEXTURE, left + 172, top + 100, 174, 125, 14, 4);
 
             float currentScroll = (float) row / (float) maxRows;
             int scrollH = (int) (currentScroll * 73.0f);
             int u = left + 173;
             int v = top + 15 + scrollH;
             hoverScroll = mouseX >= u && mouseX <= u + 12 && mouseY >= v && mouseY <= v + 15;
-            graphics.blit(TABS_TEXTURE, u, v, hoverScroll ? 244 : 232, 0, 12, 15);
+            graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(hoverScroll ? "container/creative_inventory/scroller_disabled" : "container/creative_inventory/scroller"), u, v, 12, 15); // 26.3 sprites
         }
 
         // Lock icon
         if (!lock.isEmpty()) {
-            graphics.blit(LOCK_TEXTURE, left + 164 + (isMany ? 16 : 0), top - 8, 0, 146, 20, 20);
+            graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("widget/locked_button"), left + 164 + (isMany ? 16 : 0), top - 8, 20, 20); // 26.3 sprite
         }
     }
 
     @Override
-    protected void renderLabels(@Nonnull GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void renderLabels(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int color = 0xFFFFFFFF;
         if (guiColor != -1) {
             int r = guiColor >> 16 & 255;
@@ -150,8 +150,8 @@ public class GuiCustomContainer extends GuiBasicContainer<ContainerChestCustom> 
             int b = guiColorArr[0] & 255;
             if (r + g + b > 384) { color = 0xFF000000; }
         }
-        graphics.drawString(font, menu.customChest.getDisplayName(), 8, 5, color, false);
-        graphics.drawString(font, playerInventoryTitle, 8, imageHeight - 100, color, false);
+        graphics.text(font, menu.customChest.getDisplayName(), 8, 5, noppes.npcs.client.util.GuiDraw.argb(color), false);
+        graphics.text(font, playerInventoryTitle, 8, imageHeight - 100, noppes.npcs.client.util.GuiDraw.argb(color), false);
     }
 
     @Override

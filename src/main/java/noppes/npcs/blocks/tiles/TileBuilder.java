@@ -15,8 +15,7 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomBlocks;
 import noppes.npcs.NBTTags;
 import noppes.npcs.client.ClientEventHandler;
@@ -48,35 +47,40 @@ public class TileBuilder extends BlockEntity {
    }
 
    @Override
-   public void load(@Nonnull CompoundTag compound) {
-      super.load(compound);
+   protected void loadAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput input) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(input);
+      super.loadAdditional(input);
       positions.clear();
-      positions.addAll(NBTTags.getIntegerList(compound.getList("Positions", 10)));
+      positions.addAll(NBTTags.getIntegerList(compound.getListOrEmpty("Positions")));
       positionsSecond.clear();
-      positionsSecond.addAll(NBTTags.getIntegerList(compound.getList("PositionsSecond", 10)));
+      positionsSecond.addAll(NBTTags.getIntegerList(compound.getListOrEmpty("PositionsSecond")));
       loadPartNBT(compound);
    }
 
    public void loadPartNBT(CompoundTag compound) {
       if (compound.contains("SchematicName")) {
-         schematic = SchematicController.Instance.load(compound.getString("SchematicName"));
+         schematic = SchematicController.Instance.load(compound.getStringOr("SchematicName", ""));
       }
-      rotation = compound.getInt("Rotation");
-      yOffset = compound.getInt("YOffset");
-      enabled = compound.getBoolean("Enabled");
-      started = compound.getBoolean("Started");
-      finished = compound.getBoolean("Finished");
-      show = compound.getBoolean("IsShow");
-      availability.load(compound.getCompound("Availability"));
+      rotation = compound.getIntOr("Rotation", 0);
+      yOffset = compound.getIntOr("YOffset", 0);
+      enabled = compound.getBooleanOr("Enabled", false);
+      started = compound.getBooleanOr("Started", false);
+      finished = compound.getBooleanOr("Finished", false);
+      show = compound.getBooleanOr("IsShow", false);
+      availability.load(compound.getCompoundOrEmpty("Availability"));
       if (show && schematic != null) { ClientEventHandler.addShowThis(this); }
    }
 
    @Override
-   public void saveAdditional(@Nonnull CompoundTag compound) {
-      super.saveAdditional(compound);
+   protected void saveAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueOutput output) {
+      CompoundTag compound = new CompoundTag();
+      try {
+      super.saveAdditional(output);
       compound.put("Positions", NBTTags.nbtIntegerCollection(new ArrayList<>(positions)));
       compound.put("PositionsSecond", NBTTags.nbtIntegerCollection(new ArrayList<>(positionsSecond)));
       savePartNBT(compound);
+   }
+      finally { noppes.npcs.util.Compat.writeAll(output, compound); }
    }
 
    public CompoundTag savePartNBT(CompoundTag compound) {
@@ -92,17 +96,17 @@ public class TileBuilder extends BlockEntity {
    }
 
    @Override
-   public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) { handleUpdateTag(Objects.requireNonNull(pkt.getTag())); }
+   public void onDataPacket(Connection net, net.minecraft.world.level.storage.ValueInput pktInput) { handleUpdateTag(pktInput); }
 
    @Override
-   public void handleUpdateTag(CompoundTag compound) { loadPartNBT(compound); }
+   public void handleUpdateTag(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput updateInput) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(updateInput); loadPartNBT(compound); }
 
    @Override
    public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
-   public @Nonnull CompoundTag getUpdateTag() { return savePartNBT(new CompoundTag()); }
+   public @Nonnull CompoundTag getUpdateTag(@javax.annotation.Nonnull net.minecraft.core.HolderLookup.Provider registries) { return savePartNBT(new CompoundTag()); }
 
-   @OnlyIn(Dist.CLIENT)
    public void setDrawSchematic(SchematicWrapper schematics, boolean showIn) {
       schematic = schematics;
       show = showIn;
@@ -146,7 +150,7 @@ public class TileBuilder extends BlockEntity {
    public boolean hasSchematic() { return schematic != null; }
 
    public static void tick(Level level, BlockPos pos, BlockState ignoredState, TileBuilder tile) {
-      if (!level.isClientSide && tile.hasSchematic() && !tile.finished) {
+      if (!level.isClientSide() && tile.hasSchematic() && !tile.finished) {
          --tile.ticks;
          if (tile.ticks <= 0) {
             tile.ticks = 200;
@@ -161,7 +165,7 @@ public class TileBuilder extends BlockEntity {
                   }
                   if (!tile.started) { return; }
                }
-               List<EntityNPCInterface> list = level.getEntitiesOfClass(EntityNPCInterface.class, (new AABB(pos, pos)).inflate(32.0D, 32.0D, 32.0D));
+               List<EntityNPCInterface> list = level.getEntitiesOfClass(EntityNPCInterface.class, (AABB.encapsulatingFullBlocks(pos, pos)).inflate(32.0D, 32.0D, 32.0D));
                for (EntityNPCInterface npc : list) {
                   if (npc.job.getType() == 10) {
                      JobBuilder job = (JobBuilder) npc.job;
@@ -214,9 +218,9 @@ public class TileBuilder extends BlockEntity {
       return null;
    }
 
-   @Override
+   /** The area its renderer draws (26.3 asks the renderer, not the block entity). */
    public @Nonnull AABB getRenderBoundingBox() {
-      return schematic == null ? super.getRenderBoundingBox() : new AABB(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), worldPosition.getX() + schematic.schema.getWidth() + 1, worldPosition.getY() + schematic.schema.getHeight() + 1, worldPosition.getZ() + schematic.schema.getLength() + 1);
+      return schematic == null ? new AABB(worldPosition) : new AABB(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), worldPosition.getX() + schematic.schema.getWidth() + 1, worldPosition.getY() + schematic.schema.getHeight() + 1, worldPosition.getZ() + schematic.schema.getLength() + 1);
    }
 
    public boolean getShow() { return show; }

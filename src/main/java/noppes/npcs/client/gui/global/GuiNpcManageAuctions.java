@@ -5,11 +5,11 @@ import java.util.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import noppes.npcs.CustomNpcs;
@@ -96,7 +96,7 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
             List<ItemStack> stacks = new ArrayList<>();
             LinkedHashMap<Integer, List<Component>> hts = new LinkedHashMap<>();
             for (IForbiddenItem fi : select.getForbiddenItems()) {
-                List<Component> hover = fi.getItem().getMCItemStack().getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                List<Component> hover = fi.getItem().getMCItemStack().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                 hts.put(list.size(), hover);
                 MutableComponent sfx = Component.empty();
                 if (fi.isIgnoreDamage() || fi.isIgnoreNBT()) {
@@ -118,11 +118,11 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
         add(scrollForbiddenItems.setPos(x3, y));
         // Buttons
         addButton(0, x0, y + scrollAuctions.getHeight() + 2, "gui.add")
-                .setSize(wB, 16)
+                .setSizes(wB, 16)
                 .setIsEnabled(aData.auctionHouses.size() < 16)
                 .setHoverTexts("auction.manage.hover.add.home");
         addButton(1, x0 + wB + 2, y + scrollAuctions.getHeight() + 2, "gui.remove")
-                .setSize(wB, 16)
+                .setSizes(wB, 16)
                 .setIsEnabled(select != null && aData.auctionHouses.size() > 1)
                 .setHoverTexts("auction.manage.hover.del.home");
         // Forbidden items
@@ -130,11 +130,11 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
                 .setSize(scrollForbiddenItems.getWidth() - 2, 10);
         wB = (scrollForbiddenItems.getWidth() - 2) / 2;
         addButton(2, x3, y + scrollForbiddenItems.getHeight() + 2, "gui.add")
-                .setSize(wB, 16)
+                .setSizes(wB, 16)
                 .setIsEnabled(select != null)
                 .setHoverTexts("auction.manage.hover.add.item");
         addButton(3, x3 + wB + 2, y + scrollForbiddenItems.getHeight() + 2, "gui.remove")
-                .setSize(wB, 16)
+                .setSizes(wB, 16)
                 .setIsEnabled(select != null && scrollForbiddenItems.hasSelected())
                 .setHoverTexts("auction.manage.hover.del.item");
 
@@ -170,12 +170,12 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
                         "auction.manage.hover.commission.max",
                         "auction.manage.hover.commission.info");
         GuiSliderNop s_1 = addSlider(1, x2 + 43, y, 0.068966f * min - 0.034483f)
-                .setSize(58, 14)
+                .setSizes(58, 14)
                 .setHoverTexts("auction.manage.hover.commission",
                         "auction.manage.hover.commission.min",
                         "auction.manage.hover.commission.info");
         GuiSliderNop s_2 = addSlider(2, x2 + 43, y += 16, 0.068966f * max - 0.034483f)
-                .setSize(58, 14)
+                .setSizes(58, 14)
                 .setHoverTexts("auction.manage.hover.commission",
                         "auction.manage.hover.commission.max",
                         "auction.manage.hover.commission.info");
@@ -206,12 +206,12 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
                         "auction.manage.hover.duration.max",
                         "auction.manage.hover.duration.info");
         s_1 = addSlider(3, x2 + 43, y, 0.000232f * (float) minL - 0.002320f)
-                .setSize(58, 14)
+                .setSizes(58, 14)
                 .setHoverTexts("auction.manage.hover.duration",
                         "auction.manage.hover.duration.min",
                         "auction.manage.hover.duration.info");
         s_2 = addSlider(4, x2 + 43, y += 16, 0.000232f * (float) maxL - 0.002320f)
-                .setSize(58, 14)
+                .setSizes(58, 14)
                 .setHoverTexts("auction.manage.hover.duration",
                         "auction.manage.hover.duration.max",
                         "auction.manage.hover.duration.info");
@@ -233,7 +233,7 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
                 .setIsEnabled(select != null)
                 .setHoverTexts("auction.manage.hover.bid.raise");
         addSlider(5, x2 + 43, y, 0.125f * min - 0.25f)
-                .setSize(58, 14)
+                .setSizes(58, 14)
                 .setHoverTexts("auction.manage.hover.bid.raise");
         // Initial Bid
         label = Component.translatable("auction.manage.init.bid").append(":");
@@ -247,7 +247,7 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
                 .setIsEnabled(select != null)
                 .setHoverTexts("auction.manage.hover.initial.bid");
         addSlider(6, x2 + 43, y, 0.022222f * min - 0.111111f)
-                .setSize(58, 14)
+                .setSizes(58, 14)
                 .setHoverTexts("auction.manage.hover.initial.bid");
         // Max Lots
         label = Component.translatable("auction.manage.max.lots").append(":");
@@ -261,7 +261,7 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
                 .setIsEnabled(select != null)
                 .setHoverTexts("auction.manage.hover.max.lots");
         addSlider(7, x2 + 43, y, 0.01f * (float) minL)
-                .setSize(58, 14)
+                .setSizes(58, 14)
                 .setHoverTexts("auction.manage.hover.max.lots");
         // is money
         label = Component.translatable("gui.type").append(" (")
@@ -271,7 +271,7 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
         addLabel(lId++, x, (y += 18) + 2, label)
                 .setSize(Math.min(wLabel, lW), 10);
         addButton(4, x2 - 1, y - 1, false, select != null ? select.getCurrencyType() : 0, "auction.manage.all", "auction.manage.only.money", "auction.manage.only.donate")
-                .setSize(102, 16)
+                .setSizes(102, 16)
                 .setIsEnabled(select != null)
                 .setHoverTexts("auction.manage.hover.money.type");
         // game GUI
@@ -282,7 +282,7 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
         addLabel(lId, x, (y += 18) + 2, label)
                 .setSize(Math.min(wLabel, lW), 10);
         addButton(5, x2 - 1, y - 1, false, select != null ? select.getTextureType() : 0, "0", "1", "2")
-                .setSize(42, 16)
+                .setSizes(42, 16)
                 .setHoverTexts("auction.manage.hover.texture.type");
     }
 
@@ -340,37 +340,37 @@ public class GuiNpcManageAuctions extends GuiNPCInterface2
     }
 
     @Override
-    public void renderBackground(@Nonnull GuiGraphics graphics) {
+    public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
         super.renderBackground(graphics);
         if (select != null) {
             int type = select.getTextureType();
-            ResourceLocation bg = new ResourceLocation(CustomNpcs.MODID, "textures/gui/auctions/background_" + type + ".png");
-            ResourceLocation bt = new ResourceLocation(CustomNpcs.MODID, "textures/gui/auctions/buttons_" + type + ".png");
-            ResourceLocation st = new ResourceLocation(CustomNpcs.MODID, "textures/gui/auctions/inventory_" + type + ".png");
+            Identifier bg = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/auctions/background_" + type + ".png");
+            Identifier bt = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/auctions/buttons_" + type + ".png");
+            Identifier st = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/auctions/inventory_" + type + ".png");
             // background
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             matrixStack.pushPose();
             matrixStack.translate(scrollForbiddenItems.x, guiTop + imageHeight - 58, 0);
             matrixStack.scale(0.5f, 0.5f, 0.5f);
-            graphics.blit(bg, 0, 0, 0, 0, 143, 70);
-            graphics.blit(bg, 0, 70, 0, 186, 143, 70);
-            graphics.blit(bg, 143, 0, 113, 0, 143, 70);
-            graphics.blit(bg, 143, 70, 113, 186, 143, 70);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, bg, 0, 0, 0, 0, 143, 70);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, bg, 0, 70, 0, 186, 143, 70);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, bg, 143, 0, 113, 0, 143, 70);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, bg, 143, 70, 113, 186, 143, 70);
             // inventory
                 matrixStack.pushPose();
                 matrixStack.translate(5.0f, 5.0f, 0);
                 matrixStack.scale(1.25f, 1.25f, 1.25f);
-                graphics.blit(st, 0, 0, 0, 0, 164, 78);
+                noppes.npcs.client.util.GuiDraw.blit(graphics, st, 0, 0, 0, 0, 164, 78);
                 matrixStack.popPose();
 
             // buttons
                 matrixStack.pushPose();
                 matrixStack.translate(110, 106, 0);
-                graphics.blit(bt, 0, 0, 0, 112, 40, 28);
-                graphics.blit(bt, 40, 0, 88, 112, 40, 28);
+                noppes.npcs.client.util.GuiDraw.blit(graphics, bt, 0, 0, 0, 112, 40, 28);
+                noppes.npcs.client.util.GuiDraw.blit(graphics, bt, 40, 0, 88, 112, 40, 28);
                 matrixStack.translate(90, 0, 0);
-                graphics.blit(bt, 0, 0, 128, 112, 40, 28);
-                graphics.blit(bt, 40, 0, 216, 112, 40, 28);
+                noppes.npcs.client.util.GuiDraw.blit(graphics, bt, 0, 0, 128, 112, 40, 28);
+                noppes.npcs.client.util.GuiDraw.blit(graphics, bt, 40, 0, 216, 112, 40, 28);
                 matrixStack.popPose();
             matrixStack.popPose();
 

@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NBTTags;
 import noppes.npcs.api.NpcAPI;
@@ -90,22 +90,22 @@ public class ScriptContainer {
    public ScriptContainer(IScriptHandler handlerIn) { handler = handlerIn; }
 
    public void load(CompoundTag compound) {
-      console = NBTTags.getLongStringMap(compound.getList("Console", 10));
-      scripts = NBTTags.getStringList(compound.getList("ScriptList", 10));
+      console = NBTTags.getLongStringMap(compound.getListOrEmpty("Console"));
+      scripts = NBTTags.getStringList(compound.getListOrEmpty("ScriptList"));
       lastCreated = 0L;
 
       // New from Unofficial (BetaZavr)
-      if (compound.contains("Script", 9)) {
-         ListTag list = compound.getList("Script", 8);
+      if (NBTTags.has(compound, "Script", 9)) {
+         ListTag list = compound.getListOrEmpty("Script");
          StringBuilder sb = new StringBuilder();
-         for (int i = 0; i < list.size(); i++) { sb.append(list.getString(i)); }
+         for (int i = 0; i < list.size(); i++) { sb.append(list.getStringOr(i, "")); }
          script = sb.toString();
       }
-      else { script = compound.getString("Script"); }
+      else { script = compound.getStringOr("Script", ""); }
       if (console.isEmpty()) { ScriptController.Instance.tryRemoveErrored(this); }
       else { ScriptController.Instance.tryAddErrored(this); }
       fullscript = null;
-      canEncryptCode = compound.getBoolean("HasNoEncryptScriptCode");
+      canEncryptCode = compound.getBooleanOr("HasNoEncryptScriptCode", false);
       if (handler.isClient() && executor != null) { executor.setErrored(false); }
    }
 
@@ -241,9 +241,9 @@ public class ScriptContainer {
          // Custom Functions
          //LogWriter.debug("Fill custom functions to data");
          language = language.toLowerCase();
-         ListTag functions = constants.getCompound("Functions").getList(language, 8);
+         ListTag functions = constants.getCompoundOrEmpty("Functions").getListOrEmpty(language);
          for (int i = 0; i < functions.size(); i++) {
-            String body = functions.getString(i);
+            String body = functions.getStringOr(i, "");
             try {
                if (!body.contains(" ") || !body.contains("(")) { continue; }
                String key = body.substring(body.indexOf(" ") + 1, body.indexOf("("));
@@ -255,30 +255,30 @@ public class ScriptContainer {
                catch (Throwable e) {
                   LogWriter.error("Not add function key: \"" + body + "\"; body: \"" + body + "\" to data");
                   // save error
-                  if (!constants.getCompound("Functions").contains("EvalIsError", 10)) {
-                     constants.getCompound("Functions").put("EvalIsError", new CompoundTag());
+                  if (!NBTTags.has(constants.getCompoundOrEmpty("Functions"), "EvalIsError", 10)) {
+                     constants.getCompoundOrEmpty("Functions").put("EvalIsError", new CompoundTag());
                   }
-                  if (!constants.getCompound("Functions").getCompound("EvalIsError").contains(side, 10)) {
-                     constants.getCompound("Functions").getCompound("EvalIsError").put(side, new CompoundTag());
+                  if (!NBTTags.has(constants.getCompoundOrEmpty("Functions").getCompoundOrEmpty("EvalIsError"), side, 10)) {
+                     constants.getCompoundOrEmpty("Functions").getCompoundOrEmpty("EvalIsError").put(side, new CompoundTag());
                   }
-                  ListTag errors = constants.getCompound("Functions").getCompound("EvalIsError").getCompound(side).getList(language, 8);
+                  ListTag errors = constants.getCompoundOrEmpty("Functions").getCompoundOrEmpty("EvalIsError").getCompoundOrEmpty(side).getListOrEmpty(language);
                   boolean has = false;
                   for (int j = 0; j < errors.size(); j++) {
-                     if (errors.getString(i).equals(body)) { has = true; break; }
+                     if (errors.getStringOr(i, "").equals(body)) { has = true; break; }
                   }
                   if (!has) {
                      errors.add(StringTag.valueOf(e.getCause().getClass().getSimpleName() + ": " + body));
-                     constants.getCompound("Functions").getCompound("EvalIsError").getCompound(side).put(language, errors);
+                     constants.getCompoundOrEmpty("Functions").getCompoundOrEmpty("EvalIsError").getCompoundOrEmpty(side).put(language, errors);
                      needResave = true;
                   }
                }
             }
-            catch (Throwable e) { constants.getList("Functions", 10).getCompound(i).putBoolean("EvalIsError", true); }
+            catch (Throwable e) { constants.getListOrEmpty("Functions").getCompoundOrEmpty(i).putBoolean("EvalIsError", true); }
          }
          // Custom Constants
-         CompoundTag cons = constants.getCompound("Constants").getCompound(language);
+         CompoundTag cons = constants.getCompoundOrEmpty("Constants").getCompoundOrEmpty(language);
          LogWriter.debug("Fill custom constants to data");
-         for (String key : cons.getAllKeys()) {
+         for (String key : cons.keySet()) {
             Object value = getNBTValue(Objects.requireNonNull(cons.get(key)));
             String err = "";
             if (value == null) { err = "NullPointerException"; }
@@ -296,15 +296,15 @@ public class ScriptContainer {
             if (!err.isEmpty()) {
                LogWriter.error("Not add constant key: \"" + key + "\"; value: \"" + value + "\" to data");
                // save error
-               if (!constants.getCompound("Constants").contains("EvalIsError", 10)) {
-                  constants.getCompound("Constants").put("EvalIsError", new CompoundTag());
+               if (!NBTTags.has(constants.getCompoundOrEmpty("Constants"), "EvalIsError", 10)) {
+                  constants.getCompoundOrEmpty("Constants").put("EvalIsError", new CompoundTag());
                }
-               if (!constants.getCompound("Constants").getCompound("EvalIsError").contains(side, 10)) {
-                  constants.getCompound("Constants").getCompound("EvalIsError").put(side, new CompoundTag());
+               if (!NBTTags.has(constants.getCompoundOrEmpty("Constants").getCompoundOrEmpty("EvalIsError"), side, 10)) {
+                  constants.getCompoundOrEmpty("Constants").getCompoundOrEmpty("EvalIsError").put(side, new CompoundTag());
                }
-               CompoundTag errors = constants.getCompound("Constants").getCompound("EvalIsError").getCompound(side).getCompound(language);
+               CompoundTag errors = constants.getCompoundOrEmpty("Constants").getCompoundOrEmpty("EvalIsError").getCompoundOrEmpty(side).getCompoundOrEmpty(language);
                errors.putString(key, err);
-               constants.getCompound("Constants").getCompound("EvalIsError").getCompound(side).put(language, errors);
+               constants.getCompoundOrEmpty("Constants").getCompoundOrEmpty("EvalIsError").getCompoundOrEmpty(side).put(language, errors);
                needResave = true;
             }
          }
@@ -366,28 +366,28 @@ public class ScriptContainer {
       Object value = null;
       switch (tag.getId()) {
          case 1:
-            value = ((ByteTag) tag).getAsByte();
+            value = ((ByteTag) tag).byteValue();
             break;
          case 2:
-            value = ((ShortTag) tag).getAsShort();
+            value = ((ShortTag) tag).shortValue();
             break;
          case 3:
-            value = ((IntTag) tag).getAsInt();
+            value = ((IntTag) tag).intValue();
             break;
          case 4:
-            value = ((LongTag) tag).getAsLong();
+            value = ((LongTag) tag).longValue();
             break;
          case 5:
-            value = ((FloatTag) tag).getAsFloat();
+            value = ((FloatTag) tag).floatValue();
             break;
          case 6:
-            value = ((DoubleTag) tag).getAsDouble();
+            value = ((DoubleTag) tag).doubleValue();
             break;
          case 7:
             value = ((ByteArrayTag) tag).getAsByteArray();
             break;
          case 8:
-            value = tag.getAsString();
+            value = ((net.minecraft.nbt.StringTag) tag).value();
             break;
          case 9: // List
             List<Object> list = new ArrayList<>();
@@ -401,7 +401,7 @@ public class ScriptContainer {
             break;
          case 10: // Compound
             Map<String, Object> comp = new TreeMap<>();
-            for (String key : ((CompoundTag) tag).getAllKeys()) {
+            for (String key : ((CompoundTag) tag).keySet()) {
                Object v = getNBTValue(Objects.requireNonNull(((CompoundTag) tag).get(key)));
                if (v != null) {
                   comp.put(key, v);

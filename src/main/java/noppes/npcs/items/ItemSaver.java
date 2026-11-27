@@ -1,5 +1,7 @@
 package noppes.npcs.items;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -8,8 +10,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.api.item.INPCToolItem;
 import noppes.npcs.api.item.ISpecBuilder;
 import noppes.npcs.constants.EnumGuiType;
@@ -25,11 +26,13 @@ import java.util.List;
 
 public class ItemSaver extends Item implements INPCToolItem, ISpecBuilder {
 
-    public ItemSaver() { super((new Item.Properties()).stacksTo(1)); }
+    public ItemSaver() { super((noppes.npcs.util.Reg.itemProps()).stacksTo(1)); }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
-    public void appendHoverText(@Nonnull ItemStack stack, @Nullable Level worldIn, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, net.minecraft.world.item.component.TooltipDisplay tooltipDisplay, java.util.function.Consumer<Component> tooltipAdder, net.minecraft.world.item.TooltipFlag flagIn) {
+      Level worldIn = tooltipContext.level();
+      List<Component> list = new java.util.ArrayList<>();
+      try {
         BuilderData builder = ItemBuilder.getBuilder(stack, null);
         list.add(Component.translatable("info.item.builder.main.0"));
         list.add(Component.translatable("info.item.builder.main.1"));
@@ -41,19 +44,21 @@ public class ItemSaver extends Item implements INPCToolItem, ISpecBuilder {
             list.add(Component.translatable("info.item.builder.range.1", "" + builder.region[0], "" + builder.region[1], "" + builder.region[2]));
         } else {
             list.add(Component.translatable("info.item.builder.main.2"));
-            CompoundTag tags = stack.getTag();
-            if (tags != null && tags.contains("ID", 3) && tags.contains("BuilderType", 3)) {
-                Packets.sendServerDelayed(new SPacketGetBuildData(stack.getTag().getInt("ID"), stack.getTag().getInt("BuilderType")), stack, 2000);
+            CompoundTag tags = noppes.npcs.util.Compat.getTag(stack);
+            if (tags != null && NBTTags.has(tags, "ID", 3) && NBTTags.has(tags, "BuilderType", 3)) {
+                Packets.sendServerDelayed(new SPacketGetBuildData(noppes.npcs.util.Compat.getTag(stack).getIntOr("ID", 0), noppes.npcs.util.Compat.getTag(stack).getIntOr("BuilderType", 0)), stack, 2000);
             }
         }
     }
+      finally { list.forEach(tooltipAdder); }
+   }
 
     @Override
     public void leftClick(ItemStack stack, ServerPlayer player, BlockPos pos) {
         if (pos == null) { return; }
         PlayerData data = PlayerData.get(player);
         BuilderData builder = ItemBuilder.getBuilder(stack, player);
-        if (data == null || !stack.hasTag() || builder == null || builder.getID() == -1) {
+        if (data == null || !noppes.npcs.util.Compat.hasTag(stack) || builder == null || builder.getID() == -1) {
             Packets.send(player, new PacketGuiOpen(getGUIType(), new BlockPos(-1, getType(), 0)));
             return;
         }
@@ -69,7 +74,7 @@ public class ItemSaver extends Item implements INPCToolItem, ISpecBuilder {
         if (pos == null) { return; }
         PlayerData data = PlayerData.get(player);
         BuilderData builder = ItemBuilder.getBuilder(stack, player);
-        if (data == null || !stack.hasTag() || builder == null || builder.getID() == -1) {
+        if (data == null || !noppes.npcs.util.Compat.hasTag(stack) || builder == null || builder.getID() == -1) {
             Packets.send(player, new PacketGuiOpen(getGUIType(), new BlockPos(-1, getType(), 0)));
             return;
         }

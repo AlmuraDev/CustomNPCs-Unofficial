@@ -17,13 +17,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlot.Type;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import noppes.npcs.CustomNpcs;
@@ -41,7 +38,6 @@ import noppes.npcs.constants.EnumParts;
 import noppes.npcs.controllers.data.PlayerData;
 import noppes.npcs.entity.EntityCustomNpc;
 import noppes.npcs.entity.EntityNPCInterface;
-import noppes.npcs.mixin.world.item.IArmorMaterialsMixin;
 import noppes.npcs.roles.companion.CompanionFarmer;
 import noppes.npcs.roles.companion.CompanionFoodStats;
 import noppes.npcs.roles.companion.CompanionGuard;
@@ -151,7 +147,7 @@ public class RoleCompanion extends RoleInterface {
       if (npc != null && eating != null && !eating.isEmpty()) {
          ItemStack eatingStack = eating.getMCItemStack();
          RandomSource rand = npc.getRandom();
-         if (npc.level().isClientSide) {
+         if (npc.level().isClientSide()) {
             for(int j = 0; j < 2; ++j) {
                Vec3 vec3 = new Vec3(((double)rand.nextFloat() - 0.5D) * 0.1D, Math.random() * 0.1D + 0.1D, 0.0D);
                vec3.xRot(-npc.getXRot() * 3.1415927F / 180.0F);
@@ -161,13 +157,13 @@ public class RoleCompanion extends RoleInterface {
                vec31.yRot(-npc.yBodyRot * 3.1415927F / 180.0F);
                vec31 = vec31.add(npc.getX(), npc.getY() + (double)npc.getBbHeight() + 0.1D, npc.getZ());
                //String s = "iconcrack_" + Item.getId(eatingStack.getItem());
-               npc.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, eatingStack), vec31.x, vec31.y, vec31.z, vec3.x, vec3.y + 0.05D, vec3.z);
+               npc.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(eatingStack)), vec31.x, vec31.y, vec31.z, vec3.x, vec3.y + 0.05D, vec3.z);
             }
          }
          else {
             --eatingTicks;
             if (eatingTicks <= 0) {
-               FoodProperties food = eatingStack.getItem().getFoodProperties(eatingStack, npc);
+               FoodProperties food = eatingStack.get(net.minecraft.core.component.DataComponents.FOOD);
                if (inventory.removeItem(eatingStack, 1) && food != null) {
                   foodstats.onFoodEaten(food, eatingStack);
                   npc.playSound(SoundEvents.PLAYER_BURP, 0.5F, rand.nextFloat() * 0.1F + 0.9F);
@@ -177,7 +173,7 @@ public class RoleCompanion extends RoleInterface {
                eating = null;
             }
             else if (eatingTicks > 3 && eatingTicks % 2 == 0) {
-               npc.playSound(SoundEvents.GENERIC_EAT, 0.5F + 0.5F * (float) rand.nextInt(2), rand.nextFloat() * 0.2F + 1.0F);
+               npc.playSound(SoundEvents.GENERIC_EAT.value(), 0.5F + 0.5F * (float) rand.nextInt(2), rand.nextFloat() * 0.2F + 1.0F);
             }
          }
       }
@@ -256,26 +252,26 @@ public class RoleCompanion extends RoleInterface {
    public void load(CompoundTag compound) {
       super.load(compound);
       type = RoleType.COMPANION;
-      inventory.load(compound.getCompound("CompanionInventory"));
-      uuid = compound.getString("CompanionOwner");
-      ownerName = compound.getString("CompanionOwnerName");
-      companionID = compound.getInt("CompanionID");
-      stage = EnumCompanionStage.values()[compound.getInt("CompanionStage")];
-      currentExp = compound.getInt("CompanionExp");
-      canAge = compound.getBoolean("CompanionCanAge");
-      ticksActive = compound.getLong("CompanionAge");
-      hasInv = compound.getBoolean("CompanionHasInv");
-      defendOwner = compound.getBoolean("CompanionDefendOwner");
+      inventory.load(compound.getCompoundOrEmpty("CompanionInventory"));
+      uuid = compound.getStringOr("CompanionOwner", "");
+      ownerName = compound.getStringOr("CompanionOwnerName", "");
+      companionID = compound.getIntOr("CompanionID", 0);
+      stage = EnumCompanionStage.values()[compound.getIntOr("CompanionStage", 0)];
+      currentExp = compound.getIntOr("CompanionExp", 0);
+      canAge = compound.getBooleanOr("CompanionCanAge", false);
+      ticksActive = compound.getLongOr("CompanionAge", 0L);
+      hasInv = compound.getBooleanOr("CompanionHasInv", false);
+      defendOwner = compound.getBooleanOr("CompanionDefendOwner", false);
       foodstats.load(compound);
-      ListTag list = compound.getList("CompanionTalents", 10);
+      ListTag list = compound.getListOrEmpty("CompanionTalents");
       talents.clear();
       for(int i = 0; i < list.size(); ++i) {
-         CompoundTag c = list.getCompound(i);
-         EnumCompanionTalent talent = EnumCompanionTalent.values()[c.getInt("Talent")];
-         talents.put(talent, c.getInt("Exp"));
+         CompoundTag c = list.getCompoundOrEmpty(i);
+         EnumCompanionTalent talent = EnumCompanionTalent.values()[c.getIntOr("Talent", 0)];
+         talents.put(talent, c.getIntOr("Exp", 0));
       }
-      setJob(compound.getInt("CompanionJob"));
-      job.setNBT(compound.getCompound("CompanionJobData"));
+      setJob(compound.getIntOr("CompanionJob", 0));
+      job.setNBT(compound.getCompoundOrEmpty("CompanionJobData"));
       setStats();
    }
 
@@ -326,7 +322,7 @@ public class RoleCompanion extends RoleInterface {
       if (uuid != null && !uuid.isEmpty()) {
          try {
             UUID id = UUID.fromString(uuid);
-            MinecraftServer server = npc != null ? npc.getServer() : null;
+            MinecraftServer server = npc != null ? noppes.npcs.util.Compat.getServer(npc) : null;
             return NoppesUtilServer.getPlayer(server != null ? server : CustomNpcs.Server, id);
          } catch (Exception ignored) { }
       }
@@ -362,13 +358,13 @@ public class RoleCompanion extends RoleInterface {
 
    public boolean isWeapon(ItemStack item) {
       if (item == null) { return false; }
-      return item.getItem() instanceof SwordItem || item.getItem() instanceof BowItem || item.getItem() == Item.byBlock(Blocks.COBBLESTONE);
+      return item.is(net.minecraft.tags.ItemTags.SWORDS) || item.getItem() instanceof BowItem || item.getItem() == Item.byBlock(Blocks.COBBLESTONE);
    }
 
    public boolean canWearWeapon(IItemStack stack) {
       if (stack != null) {
          Item item = stack.getMCItemStack().getItem();
-         if (item instanceof SwordItem) { return canWearSword(stack); }
+         if (stack.getMCItemStack().is(net.minecraft.tags.ItemTags.SWORDS)) { return canWearSword(stack); }
          else if (item instanceof BowItem) { return getTalentLevel(EnumCompanionTalent.RANGED) > 2; }
          else if (item == Item.byBlock(Blocks.COBBLESTONE)) { return getTalentLevel(EnumCompanionTalent.RANGED) > 1; }
       }
@@ -377,12 +373,10 @@ public class RoleCompanion extends RoleInterface {
 
    public boolean canWearArmor(ItemStack item) {
       int level = getTalentLevel(EnumCompanionTalent.ARMOR);
-      if (item != null && item.getItem() instanceof ArmorItem armor && level > 0) {
+      if (item != null && noppes.npcs.util.Compat.isArmor(item) && level > 0) {
          if (level >= 5) { return true; }
-         int reduction = 1;
-         if (armor.getMaterial() instanceof ArmorMaterials) {
-            reduction = ((IArmorMaterialsMixin) armor.getMaterial()).getDurabilityMultiplier();
-         }
+         // 1.20 read the material's durability multiplier; 26.3 armor only has its max damage per slot unit
+         int reduction = noppes.npcs.util.Compat.armorDurabilityMultiplier(item);
          return reduction <= 5 || reduction <= 7 && level >= 2 || reduction <= 15 && level >= 3 || reduction <= 33 && level == 4;
       }
       return false;
@@ -390,7 +384,7 @@ public class RoleCompanion extends RoleInterface {
 
    public boolean canWearSword(IItemStack item) {
       int level = getTalentLevel(EnumCompanionTalent.SWORD);
-      if (item != null && item.getMCItemStack().getItem() instanceof SwordItem && level > 0) {
+      if (item != null && item.getMCItemStack().is(net.minecraft.tags.ItemTags.SWORDS) && level > 0) {
          if (level >= 5) { return true; }
          return getSwordDamage(item) - (double)level < 4.0D;
       }
@@ -466,9 +460,9 @@ public class RoleCompanion extends RoleInterface {
          while(ita.hasNext()) {
             Entry<Integer, IItemStack> entry = ita.next();
             IItemStack item = entry.getValue();
-            if (item != null && item.getMCItemStack().getItem() instanceof ArmorItem) {
+            if (item != null && noppes.npcs.util.Compat.isArmor(item.getMCItemStack())) {
                hasArmor = true;
-               item.getMCItemStack().hurtAndBreak((int)damage, npc, (entity) -> entity.broadcastBreakEvent(EquipmentSlot.byTypeAndIndex(Type.ARMOR, entry.getKey())));
+               item.getMCItemStack().hurtAndBreak((int)damage, npc, java.util.Arrays.stream(EquipmentSlot.values()).filter(s -> s.getType() == EquipmentSlot.Type.HUMANOID_ARMOR && s.getIndex() == entry.getKey()).findFirst().orElse(EquipmentSlot.CHEST));
                if (item.getStackSize() <= 0) { ita.remove(); }
             }
          }
@@ -480,8 +474,8 @@ public class RoleCompanion extends RoleInterface {
       int armorValue = 0;
       if (npc != null) {
          for (IItemStack armor : npc.inventory.armor.values()) {
-            if (armor != null && armor.getMCItemStack().getItem() instanceof ArmorItem) {
-               armorValue += ((ArmorItem) armor.getMCItemStack().getItem()).getDefense();
+            if (armor != null && noppes.npcs.util.Compat.isArmor(armor.getMCItemStack())) {
+               armorValue += noppes.npcs.util.Compat.armorDefense(armor.getMCItemStack());
             }
          }
       }
@@ -505,7 +499,7 @@ public class RoleCompanion extends RoleInterface {
    private IItemStack getFood() {
       for (int i = 0; i < inventory.getContainerSize(); i++) {
          ItemStack stack = inventory.getItem(i);
-         if (!NoppesUtilServer.isItemStackNull(stack) && stack.getItem().getFoodProperties() != null) {
+         if (!NoppesUtilServer.isItemStackNull(stack) && stack.has(net.minecraft.core.component.DataComponents.FOOD)) {
             return Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(stack);
          }
       }
@@ -523,7 +517,7 @@ public class RoleCompanion extends RoleInterface {
          IItemStack weapon = npc.inventory.getRightHand();
          gainExp(weapon == null ? 8 : 4);
          if (weapon != null) {
-            weapon.getMCItemStack().hurtAndBreak(1, npc, (e) -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
+            weapon.getMCItemStack().hurtAndBreak(1, npc, EquipmentSlot.MAINHAND);
             if (weapon.getMCItemStack().getCount() <= 0) { npc.inventory.setRightHand(null); }
          }
       }

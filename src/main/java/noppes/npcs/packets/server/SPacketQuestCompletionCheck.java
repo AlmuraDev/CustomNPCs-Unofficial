@@ -11,8 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.NoppesUtilServer;
@@ -57,11 +57,11 @@ public class SPacketQuestCompletionCheck extends PacketServerBasic {
 
    public static void encode(SPacketQuestCompletionCheck msg, FriendlyByteBuf buf) {
       buf.writeInt(msg.questId);
-      buf.writeItemStack(msg.selectStack, false);
+      noppes.npcs.util.Compat.writeItem(buf, msg.selectStack);
    }
 
    public static SPacketQuestCompletionCheck decode(FriendlyByteBuf buf) {
-      return new SPacketQuestCompletionCheck(buf.readInt(), buf.readItem());
+      return new SPacketQuestCompletionCheck(buf.readInt(), noppes.npcs.util.Compat.readItem(buf));
    }
 
    @Override
@@ -119,12 +119,12 @@ public class SPacketQuestCompletionCheck extends PacketServerBasic {
             quest.questInterface.handleComplete(player); // take away items according to the tasks of the quest
             // Give out rewards:
             if (event.expReward > 0) {
-               NoppesUtilServer.playSound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.1f, 0.5f * ((player.level().random.nextFloat() - player.level().random.nextFloat()) * 0.7f + 1.8f));
+               NoppesUtilServer.playSound(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.1f, 0.5f * ((player.level().getRandom().nextFloat() - player.level().getRandom().nextFloat()) * 0.7f + 1.8f));
                player.giveExperiencePoints(event.expReward);
             }
             if (event.moneyReward > 0) { data.game.addMoney(event.moneyReward); }
             event.factionOptions.addPoints(player);
-            if (event.mail.isValid()) { PlayerDataController.instance.addPlayerMessage(player.getServer(), player.getName().getString(), quest.mail); }
+            if (event.mail.isValid()) { PlayerDataController.instance.addPlayerMessage(noppes.npcs.util.Compat.getServer(player), player.getName().getString(), quest.mail); }
             for (IItemStack item : event.itemRewards) {
                if (item != null) {
                   NoppesUtilServer.givePlayerItem(player, player, item.getMCItemStack());

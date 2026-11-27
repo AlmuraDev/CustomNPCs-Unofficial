@@ -12,8 +12,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.bus.api.Event;
 import noppes.npcs.api.IPos;
 import noppes.npcs.api.IWorld;
 import noppes.npcs.api.NpcAPI;
@@ -225,12 +225,12 @@ public class EventHooks {
 
    public static void onGlobalRecipesLoaded(IRecipeHandler handler) {
       HandlerEvent.RecipesLoadedEvent event = new HandlerEvent.RecipesLoadedEvent(handler);
-      WrapperNpcAPI.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
    public static void onGlobalFactionsLoaded(IFactionHandler handler) {
       HandlerEvent.FactionsLoadedEvent event = new HandlerEvent.FactionsLoadedEvent(handler);
-      WrapperNpcAPI.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
    public static BaseScriptData getPlayerHandler() {
@@ -343,7 +343,7 @@ public class EventHooks {
          LogWriter.info("Found new Forge Event \"" + eventName + "\" to event: "+event.getClass().getName());
       }
       handler.runScript(eventName, event);
-      if (event.isCanceled() && event.isCancelable()) { event.setCanceled(true); }
+
    }
 
    public static boolean onQuestCanceled(QuestEvent.QuestCanceledEvent event) { return onEvent(getPlayerHandler(), EnumScriptType.QUEST_CANCELED, event); }
@@ -399,7 +399,7 @@ public class EventHooks {
             script.run(EnumScriptType.PROJECTILE_TICK.function, event);
          }
       }
-      WrapperNpcAPI.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
    public static void onProjectileImpact(EntityProjectile projectile, ProjectileEvent.ImpactEvent event) {
@@ -408,7 +408,7 @@ public class EventHooks {
             script.run(EnumScriptType.PROJECTILE_IMPACT.function, event);
          }
       }
-      WrapperNpcAPI.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
    public static void onScriptTriggerEvent(int id, IWorld level, IPos pos, IEntity<?> entity, Object[] arguments) {
@@ -487,14 +487,14 @@ public class EventHooks {
          ScriptController.Instance.npcsScripts.runScript(enumFunction, event);
       }
       handler.runScript(enumFunction, event);
-      return WrapperNpcAPI.EVENT_BUS.post(event) && event.isCanceled();
+      return noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
    @SuppressWarnings("unused")
    private static void onEvent(ScriptContainer script, EnumScriptType enumFunction, Event event) {
       if (script != null && event != null && enumFunction != null) {
          script.run(enumFunction.function, event);
-         WrapperNpcAPI.EVENT_BUS.post(event);
+         noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
       }
    }
 

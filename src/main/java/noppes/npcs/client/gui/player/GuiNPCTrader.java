@@ -6,22 +6,19 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.api.handler.data.IDeal;
@@ -51,15 +48,14 @@ import javax.annotation.Nonnull;
 import java.util.*;
 
 // Changed from Unofficial (BetaZavr)
-@OnlyIn(Dist.CLIENT)
 public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
         implements IGuiData, ITextfieldListener, ITextChangeListener {
 
-   public static final ResourceLocation BUTTONS = new ResourceLocation(CustomNpcs.MODID, "textures/gui/trade/buttons.png");
-   public static final ResourceLocation HOVERS = new ResourceLocation(CustomNpcs.MODID, "textures/gui/trade/hovers.png");
-   public static final ResourceLocation INV = new ResourceLocation(CustomNpcs.MODID, "textures/gui/trade/player_inventory.png");
-   public static final ResourceLocation SCROLL = new ResourceLocation(CustomNpcs.MODID, "textures/gui/trade/scroll.png");
-   public static final ResourceLocation ICONS = new ResourceLocation(CustomNpcs.MODID, "textures/gui/trade/sections.png");
+   public static final Identifier BUTTONS = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/trade/buttons.png");
+   public static final Identifier HOVERS = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/trade/hovers.png");
+   public static final Identifier INV = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/trade/player_inventory.png");
+   public static final Identifier SCROLL = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/trade/scroll.png");
+   public static final Identifier ICONS = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/trade/sections.png");
    public static Marcet marcet;
    protected static Component search = Component.empty();
    protected static boolean isIdSort = true;
@@ -105,7 +101,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
    protected int hoverY;
    protected int hoverMaxY;
    // model rotate
-   protected Map<String, ResourceLocation> materialTextures = new HashMap<>();
+   protected Map<String, Identifier> materialTextures = new HashMap<>();
    protected ParameterizedModel CHEST_FULL;
    protected float rotateX = 0.0f;
    protected float rotateZ = 0.0f;
@@ -185,86 +181,86 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
    }
 
    @Override
-   public void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+   public void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
       super.renderBg(graphics, partialTicks, mouseX, mouseY);
-      RenderSystem.enableBlend();
-      PoseStack matrixStack = graphics.pose();
+      // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       int w;
       int h = (250 - scrollHeight) / 2;
       String text;
       // update / money pos
-      graphics.blit(INV, invPosX, 0, 0, 142, 178, 24);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, INV, invPosX, 0, 0, 142, 178, 24);
       // player inventory:
-      graphics.blit(INV, invPosX, invPosY, 0, 0, 178, 118);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, INV, invPosX, invPosY, 0, 0, 178, 118);
       // Scroll
       int s = 0;
       int v;
       for (int i = 0; i < scrollHMax; i++) {
          if (i == 0) { v = 0; } else { v = 3 + h; }
-         graphics.blit(SCROLL, 0, i * scrollHeight, 0, v, scrollWidth, scrollHeight); // left
-         graphics.blit(SCROLL, scrollWidth, i * scrollHeight, 214 - scrollWidth, v, scrollWidth, scrollHeight); // right
+         noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, i * scrollHeight, 0, v, scrollWidth, scrollHeight); // left
+         noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, scrollWidth, i * scrollHeight, 214 - scrollWidth, v, scrollWidth, scrollHeight); // right
          s += scrollHeight;
       }
       // end
       h = imageHeight - s;
-      graphics.blit(SCROLL, 0, imageHeight - h, 0, 256 - h, scrollWidth, h); // left
-      graphics.blit(SCROLL, scrollWidth, imageHeight - h, 214 - scrollWidth, 256 - h, scrollWidth, h); // right
+      noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, imageHeight - h, 0, 256 - h, scrollWidth, h); // left
+      noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, scrollWidth, imageHeight - h, 214 - scrollWidth, 256 - h, scrollWidth, h); // right
       // bar
       if (scrollMaxY > 0) {
          matrixStack.pushPose();
          matrixStack.translate(scrollWidth * 2 - 14, 4.0f, 0.0f);
          matrixStack.scale(0.5f, 0.5f, 1.0f);
-         graphics.blit(SCROLL, 0, 0, 236, 0, 20, 20);
-         graphics.blit(SCROLL, 0, (imageHeight - 61) * 2, 236, 236, 20, 20);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, 0, 236, 0, 20, 20);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, (imageHeight - 61) * 2, 236, 236, 20, 20);
          matrixStack.scale(1.0f, 2.0f, 1.0f);
          s = 10;
          h = (216 - scrollBHeight) / 2;
          for (int i = 0; i < scrollBMax; i++) {
             if (i == 0) { v = 20; } else { v = h; }
-            graphics.blit(SCROLL, 0, 10 + i * scrollBHeight, 236, v, 20, scrollBHeight); // bar
+            noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, 10 + i * scrollBHeight, 236, v, 20, scrollBHeight); // bar
             s += scrollBHeight;
          }
          h = 28;
-         graphics.blit(SCROLL, 0, s, 236, 236 - scrollHeight, 20, scrollHeight - h); // bar
+         noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, s, 236, 236 - scrollHeight, 20, scrollHeight - h); // bar
          matrixStack.popPose();
       }
       // place of sale
-      graphics.blit(BUTTONS, 4, imageHeight - 46, 0, 214, scrollWidth - 4, 42);
-      graphics.blit(BUTTONS, scrollWidth, imageHeight - 46, 260 - scrollWidth, 214, scrollWidth - 4, 42);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, BUTTONS, 4, imageHeight - 46, 0, 214, scrollWidth - 4, 42);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, BUTTONS, scrollWidth, imageHeight - 46, 260 - scrollWidth, 214, scrollWidth - 4, 42);
       // hover deal
       if (selectDealData != null && selectDealData.deal != null) {
          int x = imageWidth - 155;
          int y = 24;
-         graphics.blit(HOVERS, x, y, 0, 0, 132, 50);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, HOVERS, x, y, 0, 0, 132, 50);
          if (hoverHeightMax >= 24) {
             y += 50;
             s = 0;
             for (int i = 0; i < hoverHMax; i++) {
                if (i == 0) { v = 50; } else { v = 53; }
-               graphics.blit(HOVERS, x, y + i * hoverHeight, 0, v, 132, hoverHeight);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, HOVERS, x, y + i * hoverHeight, 0, v, 132, hoverHeight);
                s += hoverHeight;
             }
             // end
             h = hoverHeightMax - s;
-            graphics.blit(HOVERS, x, invPosY - 24 - h, 0, 256 - h, 132, h);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, HOVERS, x, invPosY - 24 - h, 0, 256 - h, 132, h);
             // bar
             if (hoverMaxY > 0) {
                matrixStack.pushPose();
                matrixStack.translate(x + 120.0f, y + 2, 0.0f);
                matrixStack.scale(0.5f, 0.5f, 1.0f);
-               graphics.blit(SCROLL, 0, 0, 236, 0, 20, 20);
-               graphics.blit(SCROLL, 0, (hoverHeightMax - 14) * 2, 236, 236, 20, 20);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, 0, 236, 0, 20, 20);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, (hoverHeightMax - 14) * 2, 236, 236, 20, 20);
                if (hoverHeightMax > 24) {
                   matrixStack.scale(1.0f, 2.0f, 1.0f);
                   s = 10;
                   h = (216 - hoverBHeight) / 2;
                   for (int i = 0; i < hoverBMax; i++) {
                      if (i == 0) { v = 20; } else { v = h; }
-                     graphics.blit(SCROLL, 0, 10 + i * hoverBHeight, 236, v, 20, hoverBHeight); // bar
+                     noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, 10 + i * hoverBHeight, 236, v, 20, hoverBHeight); // bar
                      s += hoverBHeight;
                   }
                   h = hoverHeightMax % 2 != 0 ? 9 : 10;
-                  graphics.blit(SCROLL, 0, s, 236, 236 - hoverHeight, 20, hoverHeight - h); // bar
+                  noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, s, 236, 236 - hoverHeight, 20, hoverHeight - h); // bar
                }
                matrixStack.popPose();
             }
@@ -273,7 +269,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       // Market level
       PlayerData data = PlayerData.get(player);
       if (marcet.showXP) {
-         graphics.blit(INV, imageWidth - 100, invPosY - 24, 0, 118, 100, 24);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, INV, imageWidth - 100, invPosY - 24, 0, 118, 100, 24);
          MarkupData md = data.game.getMarkupData(marcet.getId());
          MarkupData mm = marcet.markup.get(md.level);
          if (md.xp > 0) {
@@ -284,14 +280,14 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
                s = (int) (96.0d * f1);
                f0 = 1.0f - f1;
             }
-            RenderSystem.setShaderColor(f0, 1.0f, 0.0f, 1.0f);
-            graphics.blit(INV, imageWidth - 2 - s, imageHeight - 142, 198 - s, 118, s, 24);
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+            noppes.npcs.client.util.GuiDraw.setColor(f0, 1.0f, 0.0f, 1.0f);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, INV, imageWidth - 2 - s, imageHeight - 142, 198 - s, 118, s, 24);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
          }
          String lv = "enchantment.level." + (md.level + 1);
          if (!Component.translatable(lv).getString().equals(lv)) { lv = Component.translatable(lv).getString(); }
          else { lv = "" + (md.level + 1); }
-         graphics.drawString(font, lv, imageWidth - 6 - (float) font.width(lv), imageHeight - 131, CustomNpcs.MainColor.getRGB(), true);
+         graphics.text(font, lv, imageWidth - 6 - font.width(lv), imageHeight - 131, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.MainColor.getRGB()), true);
          if (isMouseHover(mouseX, mouseY, imageWidth - 100, imageHeight - 142, 100, 24)) {
             setHoverText(Component.translatable("market.hover.you.level", "" + (md.level + 1),
                     "" + Math.min(md.xp, mm.xp), "" + mm.xp,
@@ -328,7 +324,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       matrixStack.pushPose();
       matrixStack.translate(imageWidth - 15, 0, 1.0f);
       matrixStack.scale(0.0625f, 0.0625f, 0.0625f);
-      graphics.blit(GuiBasic.MONEY, 0, 0, 0, 0, 256, 256);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.MONEY, 0, 0, 0, 0, 256, 256);
       matrixStack.popPose();
       // money
       int x = invPosX + 4;
@@ -339,7 +335,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       matrixStack.pushPose();
       matrixStack.translate(x + w, y - 2.0f, 1.0f);
       matrixStack.scale(0.0625f, 0.0625f, 0.0625f);
-      graphics.blit(GuiBasic.MONEY, 0, 0, 0, 0, 256, 256);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.MONEY, 0, 0, 0, 0, 256, 256);
       matrixStack.popPose();
       if (isMouseHover(mouseX, mouseY, x, y, w + 16, 16)) {
          setHoverText(Component.translatable("inventory.hover.currency").append(" " + data.game.getMoney()));
@@ -352,7 +348,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       matrixStack.pushPose();
       matrixStack.translate(x + w, y - 2.0f, 1.0f);
       matrixStack.scale(0.0625f, 0.0625f, 0.0625f);
-      graphics.blit(GuiBasic.DONAT, 0, 0, 0, 0, 256, 256);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.DONAT, 0, 0, 0, 0, 256, 256);
       matrixStack.popPose();
       if (isMouseHover(mouseX, mouseY, x, y, w + 16, 16)) {
          setHoverText(Component.translatable("inventory.hover.donat").append(" " + data.game.getDonat()));
@@ -361,38 +357,38 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       matrixStack.pushPose();
       matrixStack.translate(5.0f, imageHeight - 25.0f, 0.0f);
       matrixStack.scale(0.833333f, 0.833333f, 0.833333f);
-      graphics.blit(ICONS, 0, 0, 0, 216, 24, 24);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, ICONS, 0, 0, 0, 216, 24, 24);
       matrixStack.popPose();
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (marcet == null) { onClose(); return; }
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       super.render(graphics, mouseX, mouseY, partialTicks);
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       if (!hovers.isEmpty()) {
          int i = 0;
          int x = imageWidth - 152;
          int y;
          matrixStack.pushPose();
-         graphics.enableScissor(x, 77, x + 128, 72 + hoverHeightMax);
+         noppes.npcs.client.util.GuiDraw.scissor(graphics, x, 77, x + 128, 72 + hoverHeightMax);
          for (Component hover : hovers) {
             y = 77 + hoverY + i * (minecraft.font.lineHeight + 1);
-            if (y >= 77 - minecraft.font.lineHeight && y < 71 + hoverHeightMax) { graphics.drawString(minecraft.font, hover, x, y, CustomNpcs.MainColor.getRGB()); }
+            if (y >= 77 - minecraft.font.lineHeight && y < 71 + hoverHeightMax) { graphics.text(minecraft.font, hover, x, y, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.MainColor.getRGB())); }
             if (y >= 71 + hoverHeightMax) { break; }
             i++;
          }
          graphics.disableScissor();
          matrixStack.popPose();
       }
-      RenderSystem.enableBlend();
+      // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
       if (scrollMaxY != 0) {
          float f0 = (float) -scrollY / (float) scrollMaxY * (float) (imageHeight - 81);
          matrixStack.pushPose();
          matrixStack.translate(scrollWidth * 2.0f - 14.5f, 4.0f + f0, 0.0f);
          matrixStack.scale(0.5f, 0.5f, 0.5f);
-         graphics.blit(SCROLL, 0, 0, 214, 0, 22, 60);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, 0, 214, 0, 22, 60);
          matrixStack.popPose();
       }
       if (hoverMaxY != 0) {
@@ -401,33 +397,32 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
          matrixStack.pushPose();
          matrixStack.translate(imageWidth - 35.0f, 76.0f + f0, 0.0f);
          matrixStack.scale(0.5f, 0.5f, 0.5f);
-         graphics.blit(SCROLL, 0, 0, 214, 0, 22, 16);
-         graphics.blit(SCROLL, 0, 16, 214, 44, 22, 16);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, 0, 214, 0, 22, 16);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, SCROLL, 0, 16, 214, 44, 22, 16);
          matrixStack.popPose();
       }
       if (selectDealData != null && selectDealData.deal != null) {
          matrixStack.pushPose();
          matrixStack.translate(imageWidth - 89.0f, 49.0f, 50.0f);
          if (rotateX == 0 && rotateZ == 0 && minecraft.level != null) {
-            matrixStack.mulPose(Axis.XP.rotationDegrees(-30.0f));
-            matrixStack.mulPose(Axis.YP.rotationDegrees((float) (System.currentTimeMillis() % 36000) / -20.0f));
+            matrixStack.rotate(Axis.XP.rotationDegrees(-30.0f));
+            matrixStack.rotate(Axis.YP.rotationDegrees((float) (System.currentTimeMillis() % 36000) / -20.0f));
          }
          else {
-            matrixStack.mulPose(Axis.XP.rotationDegrees(-30.0f + rotateX));
-            matrixStack.mulPose(Axis.ZP.rotationDegrees(rotateZ));
+            matrixStack.rotate(Axis.XP.rotationDegrees(-30.0f + rotateX));
+            matrixStack.rotate(Axis.ZP.rotationDegrees(rotateZ));
          }
          if (selectDealData.deal.isCase()) {
             matrixStack.translate(-16.0f, -8.0f, 0.0f);
             matrixStack.scale(32.0f, -32.0f, 32.0f);
-            ModelBuffer.render(CHEST_FULL, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_FULL, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
          }
          else {
             if (!selectDealData.deal.getProduct().isEmpty()) {
                ItemStack stack = selectDealData.deal.getProduct().getMCItemStack();
-               matrixStack.mulPoseMatrix((new Matrix4f()).scaling(1.0F, -1.0F, 1.0F));
+               matrixStack.mulPose((new Matrix4f()).scaling(1.0F, -1.0F, 1.0F));
                matrixStack.scale(32.0f, 32.0f, 32.0f);
-               BakedModel bakedmodel = minecraft.getItemRenderer().getModel(stack, minecraft.level, player, 0);
-               minecraft.getItemRenderer().render(stack, ItemDisplayContext.NONE, false, matrixStack, graphics.bufferSource(), 15728880, OverlayTexture.NO_OVERLAY, bakedmodel);
+               noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> noppes.npcs.client.util.WorldDraw.item(stack, ItemDisplayContext.NONE, 15728880, OverlayTexture.NO_OVERLAY, pipPose, minecraft.level, 0));
             }
          }
          matrixStack.popPose();
@@ -482,7 +477,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       ceilHeight = (int) Math.floor(((float) imageHeight - 36.0f) / 24.0f);
       // gm buttons
       addButton(2, invPosX, invPosY - 22, "remote.reset")
-              .setSize(76, 20)
+              .setSizes(76, 20)
               .setIsVisible(player.isCreative())
               .setHoverTexts("market.hover.reset");
       // section tabs
@@ -560,7 +555,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
                break;
             }
          }
-         if (found) { selectDealData.check(player.getInventory().items); }
+         if (found) { selectDealData.check(player.getInventory().getNonEquipmentItems()); }
          else {
             selectDealData = null;
             scrollY = 0;
@@ -577,7 +572,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
             CHEST_FULL = ModelBuffer.getParameterizedModel(selectDealData.deal.getCaseObjModel(), null, materialTextures, true, 0);
          }
          else if (!selectDealData.deal.getProduct().isEmpty()) {
-            temp.addAll(selectDealData.deal.getProduct().getMCItemStack().getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL));
+            temp.addAll(selectDealData.deal.getProduct().getMCItemStack().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL));
          }
          if (!temp.isEmpty()) {
             String lastColor;
@@ -613,7 +608,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       int y = imageHeight - 45;
       boolean enableBuy = selectDealData != null && selectDealData.deal != null && selectDealData.deal.getType() != 1;
       GuiButtonNop buyButton = addButton(0, x, y, Component.literal("   ").append(Component.translatable("gui.buy")))
-              .setSize(scrollWidth - 5, 20)
+              .setSizes(scrollWidth - 5, 20)
               .setTexture(BUTTONS)
               .setUV(0, 144, 128, 20)
               .setIsEnabled(enableBuy);
@@ -627,8 +622,8 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
          PlayerData pd = PlayerData.get(player);
          if (selectDealData.buyMoney > 0 && pd.game.getMoney() < selectDealData.buyMoney) { canBuy.add(3); }
          if (selectDealData.buyDonat > 0 && pd.game.getDonat() < selectDealData.buyDonat) { canBuy.add(7); }
-         if (!Util.instance.canRemoveItems(player.getInventory().items, selectDealData.buyItems, selectDealData.ignoreDamage, selectDealData.ignoreNBT)) { canBuy.add(4); }
-         if (!selectDealData.deal.isCase() && !Util.instance.canAddItemAfterRemoveItems(player.getInventory().items, selectDealData.main, selectDealData.buyItems, selectDealData.ignoreDamage, selectDealData.ignoreNBT)) { canBuy.add(5); }
+         if (!Util.instance.canRemoveItems(player.getInventory().getNonEquipmentItems(), selectDealData.buyItems, selectDealData.ignoreDamage, selectDealData.ignoreNBT)) { canBuy.add(4); }
+         if (!selectDealData.deal.isCase() && !Util.instance.canAddItemAfterRemoveItems(player.getInventory().getNonEquipmentItems(), selectDealData.main, selectDealData.buyItems, selectDealData.ignoreDamage, selectDealData.ignoreNBT)) { canBuy.add(5); }
          Map<ItemStack, Integer> mainItem = new LinkedHashMap<>();
          mainItem.put(selectDealData.main, selectDealData.count);
          if (marcet.isLimited && !selectDealData.deal.isCase() && !Util.instance.canRemoveItems(marcet.inventory, mainItem, selectDealData.ignoreDamage, selectDealData.ignoreNBT)) { canBuy.add(8); }
@@ -640,7 +635,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       // sell
       boolean enableSell = selectDealData != null && selectDealData.deal != null  && selectDealData.deal.getType() != 0;
       GuiButtonNop sellButton = addButton(1, x, y + 20, Component.translatable("gui.sell").append("   "))
-              .setSize(scrollWidth - 5, 20)
+              .setSizes(scrollWidth - 5, 20)
               .setTexture(BUTTONS)
               .setUV(128, 144, 128, 20)
               .setIsEnabled(enableSell);
@@ -652,7 +647,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
          if (!selectDealData.deal.availability.isAvailable(player)) { canSell.add(2); }
          Map<ItemStack, Integer> mainItem = new HashMap<>();
          mainItem.put(selectDealData.main, selectDealData.count);
-         if (!selectDealData.main.isEmpty()  && !Util.instance.canRemoveItems(player.getInventory().items, mainItem,  selectDealData.ignoreDamage, selectDealData.ignoreNBT)) { canSell.add(3); }
+         if (!selectDealData.main.isEmpty()  && !Util.instance.canRemoveItems(player.getInventory().getNonEquipmentItems(), mainItem,  selectDealData.ignoreDamage, selectDealData.ignoreNBT)) { canSell.add(3); }
          if (marcet.isLimited) {
             if (selectDealData.sellMoney > marcet.money) { canSell.add(4); }
             if (!selectDealData.sellItems.isEmpty() && !Util.instance.canRemoveItems(marcet.inventory,  selectDealData.sellItems, selectDealData.ignoreDamage, selectDealData.ignoreNBT)) { canSell.add(5); }
@@ -703,7 +698,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       }
       add(new TradeButtonBiDirectional(this, 6, y, scrollWidth - 5));
       addCheckBox(11, 3, 3, "type.id", "N", isIdSort)
-              .setSize(26, 12)
+              .setSizes(26, 12)
               .setHoverTexts(Component.translatable("hover.sort", Component.translatable("market.deals").getString(), Component.translatable(isIdSort ? "type.id" : "gui.name")));
       add(new MarcetTextField(this, 28, imageHeight - 19, scrollWidth - 31)
                  .setHoverTexts("market.hover.is.search"));
@@ -764,7 +759,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
 
    @Override
    public boolean mouseDragged(double x, double y, int mouseButton, double dx, double dy) {
-      if (((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0) {
+      if (noppes.npcs.client.util.InputCompat.activeButton() == 0) {
          if (isScrolled) {
             double yPos = ValueUtil.correctDouble(y, 20.0d, imageHeight - 71.0d) - 20.0d;
             scrollY = ValueUtil.correctInt((int) (yPos / (imageHeight - 91.0d) * -scrollMaxY), -scrollMaxY, 0);
@@ -798,7 +793,6 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       init();
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static class TradeButton extends GuiButtonNop {
 
       protected static final Random rnd = new Random();
@@ -807,8 +801,8 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       protected final DealMarkup dm;
       protected final boolean inTrade;
       // case
-      protected ResourceLocation objCase;
-      protected Map<String, ResourceLocation> materialTextures = new HashMap<>();
+      protected Identifier objCase;
+      protected Map<String, Identifier> materialTextures = new HashMap<>();
       protected boolean type;
       protected boolean start;
       protected int rncd;
@@ -889,9 +883,9 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       }
 
       @Override
-      public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
          if (!visible) { return; }
-         RenderSystem.enableBlend();
+         // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
          GuiNPCTrader parent = (GuiNPCTrader) listener;
          int y = getY() + parent.scrollY;
          isHovered = mouseY > 14 && mouseY < parent.imageHeight - 47 && mouseX >= getX() && mouseY >= y && mouseX < getX() + width && mouseY < y + height;
@@ -903,9 +897,9 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
          if (y + height < 15 || y > parent.imageHeight - 48) { return; }
          y = getY();
 
-         graphics.enableScissor(4, 15, parent.scrollWidth * 2, parent.imageHeight - 47);
+         noppes.npcs.client.util.GuiDraw.scissor(graphics, 4, 15, parent.scrollWidth * 2, parent.imageHeight - 47);
 
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
          matrixStack.translate(0, parent.scrollY, 0);
 
@@ -915,7 +909,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
          float scaleW = isPrefabricated ? scaleH : width / (float) txrW;
          matrixStack.scale(scaleW, scaleH, 1.0f);
          matrixStack.translate(x / scaleW, y / scaleH, 0.0f);
-         graphics.blit(texture, 0, 0, txrX, txrY + getState(inTrade) * txrH, txrW, txrH);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, texture, 0, 0, txrX, txrY + getState(inTrade) * txrH, txrW, txrH);
          matrixStack.popPose();
 
          // rarity color
@@ -927,10 +921,10 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
             if ((System.currentTimeMillis() + rncd) % 10000 < 2000 || isHovered && isMouseHover(mouseX, mouseY, x + 1, y + parent.scrollY + 2, 32, 22)) {
                float i = (float) ((System.currentTimeMillis() + rncd) % 2000);
                if (!start) {
-                  matrixStack.mulPose(Axis.XP.rotationDegrees(-15.0f));
-                  matrixStack.mulPose(Axis.YP.rotationDegrees(-75.0f));
+                  matrixStack.rotate(Axis.XP.rotationDegrees(-15.0f));
+                  matrixStack.rotate(Axis.YP.rotationDegrees(-75.0f));
                   matrixStack.scale(16.0f, -16.0f, 16.0f);
-                  ModelBuffer.render(CHEST_FULL, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                  noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_FULL, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                   if (i >= 1980) { start = true; }
                }
                else {
@@ -940,42 +934,42 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
                      if (i < 600) { rot = 0.033333f * i; }
                      else if (i < 1700) { rot = - 0.027273f * i + 36.363636f; }
                      else { rot = 0.033333f * i - 66.666666f; }
-                     matrixStack.mulPose(Axis.XP.rotationDegrees(-15.0f));
-                     matrixStack.mulPose(Axis.YP.rotationDegrees(-75.0f + rot));
+                     matrixStack.rotate(Axis.XP.rotationDegrees(-15.0f));
+                     matrixStack.rotate(Axis.YP.rotationDegrees(-75.0f + rot));
                      matrixStack.scale(16.0f, -16.0f, 16.0f);
-                     ModelBuffer.render(CHEST_FULL, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                     noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_FULL, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                   }
                   else {
-                     matrixStack.mulPose(Axis.XP.rotationDegrees(-15.0f));
-                     matrixStack.mulPose(Axis.YP.rotationDegrees(-75.0f));
+                     matrixStack.rotate(Axis.XP.rotationDegrees(-15.0f));
+                     matrixStack.rotate(Axis.YP.rotationDegrees(-75.0f));
                      matrixStack.scale(16.0f, -16.0f, 16.0f);
-                     ModelBuffer.render(CHEST_BODY, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                     noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_BODY, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                      if (i < 1500) { rot = 0.016667f * i; }
                      else if (i < 1900) { rot = 25.0f; }
                      else { rot = -0.25f * i + 500.0f; }
                      matrixStack.pushPose();
-                     matrixStack.mulPose(Axis.ZP.rotationDegrees(rot));
-                     ModelBuffer.render(CHEST_TOP, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                     matrixStack.rotate(Axis.ZP.rotationDegrees(rot));
+                     noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_TOP, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                      matrixStack.popPose();
                   }
                }
             }
             else {
-               matrixStack.mulPose(Axis.XP.rotationDegrees(-15.0f));
-               matrixStack.mulPose(Axis.YP.rotationDegrees(-75.0f));
+               matrixStack.rotate(Axis.XP.rotationDegrees(-15.0f));
+               matrixStack.rotate(Axis.YP.rotationDegrees(-75.0f));
                matrixStack.scale(16.0f, -16.0f, 16.0f);
-               ModelBuffer.render(CHEST_FULL, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+               noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(CHEST_FULL, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
             }
             matrixStack.popPose();
          }
          if (renderStack != null && !renderStack.isEmpty()) {
-            graphics.blit(ICONS, x + 6, y + 2, 0, getState(true) * 24, 24, 24);
-            if (!inTrade) { RenderSystem.setShaderColor(0.4F, 0.4F, 0.4F, 1.0F); }
+            noppes.npcs.client.util.GuiDraw.blit(graphics, ICONS, x + 6, y + 2, 0, getState(true) * 24, 24, 24);
+            if (!inTrade) { noppes.npcs.client.util.GuiDraw.setColor(0.4F, 0.4F, 0.4F, 1.0F); }
             GuiBasic.renderStackInGUI(graphics, renderStack, x + 10, y + 6, 0.0f, 1.0f, null);
-            if (!inTrade) { RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F); }
+            if (!inTrade) { noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F); }
             if (isHovered && isMouseHover(mouseX, mouseY, x + 6, y + parent.scrollY + 3, 22, 22)) {
                hoverText.clear();
-               hoverText.addAll(renderStack.getTooltipLines(mc.player, mc.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL));
+               hoverText.addAll(renderStack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), mc.player, mc.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL));
             }
          }
          // money and barter
@@ -1017,11 +1011,11 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
             // draw prise info
             if (mt != 0) {
                x -= mw;
-               graphics.drawString(mc.font, mt == 1 ? money : donat, x, y, CustomNpcs.MainColor.getRGB() | 0xFF000000);
+               graphics.text(mc.font, mt == 1 ? money : donat, x, y, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.MainColor.getRGB() | 0xFF000000));
                matrixStack.pushPose();
                matrixStack.translate(x + mw - 2, y - 4, 0.0f);
                matrixStack.scale(0.0625f, 0.0625f, 0.0625f);
-               graphics.blit(mt == 1 ? GuiBasic.MONEY : GuiBasic.DONAT, 0, 0, 0, 0, 256, 256);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mt == 1 ? GuiBasic.MONEY : GuiBasic.DONAT, 0, 0, 0, 0, 256, 256);
                matrixStack.popPose();
                if (isHovered && isMouseHover(mouseX, mouseY, x, y + parent.scrollY, mw + 14, 10)) {
                   hoverText.clear();
@@ -1040,7 +1034,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
                matrixStack.translate(getX() + width - 2 - mw * sc, getY() + height - 2.0f - 16.0f * sc, 0.0f);
                matrixStack.scale(s, s, s);
                for (int i = 0; i < size; i++) {
-                  graphics.blit(ICONS, i * 24, 0, 0, 0, 24, 24);
+                  noppes.npcs.client.util.GuiDraw.blit(graphics, ICONS, i * 24, 0, 0, 0, 24, 24);
                }
                matrixStack.popPose();
                s = 0.875f * sc;
@@ -1058,7 +1052,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
 
                   if (isHovered && isMouseHover(mouseX, mouseY, x + (i * 18) * s, y + parent.scrollY, 16.0f * s, 16.0f * s)) {
                      hoverText.clear();
-                     hovers = stack.getTooltipLines(mc.player, mc.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                     hovers = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), mc.player, mc.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                      if (hovers.get(0) instanceof Component) {
                         hovers.set(0, Component.literal(hovers.get(0).getString()).append(ChatFormatting.RESET + " x" + sCount));
                      }
@@ -1090,7 +1084,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
             }
             catch (Exception ignored) { }
             if (isHovered && !listener.hasSubGui()) {
-               return ((IMouseHandlerMixin) mc.mouseHandler).getActiveButton() == 0 ? 2 : 1;
+               return noppes.npcs.client.util.InputCompat.activeButton() == 0 ? 2 : 1;
             }
          }
          return 0;
@@ -1112,7 +1106,6 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
 
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static class SectionButton extends GuiMenuSideButton {
 
       public SectionButton(GuiNPCTrader gui, int id, MarcetSection sectionIn, int x, int y) {
@@ -1131,14 +1124,14 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       }
 
       @Override
-      public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
          if (!visible) { return; }
          isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
          int state = 0;
-         boolean lbm = ((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0;
+         boolean lbm = noppes.npcs.client.util.InputCompat.activeButton() == 0;
          if (isHoveredOrFocused() && !listener.hasSubGui()) { state = (lbm ? 2 : 1) * height; }
          else if (active) { state = height; }
-         graphics.blit(texture, getX(), getY(), txrX, txrY + state, width, height);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, texture, getX(), getY(), txrX, txrY + state, width, height);
 
          if (isHovered && !hoverText.isEmpty()) {
             if (listener != null) { listener.setHoverText(hoverText); }
@@ -1154,7 +1147,6 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
 
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static class TradeButtonBiDirectional extends GuiButtonBiDirectional {
 
       public TradeButtonBiDirectional(GuiNPCTrader gui, int x, int y, int w) {
@@ -1173,14 +1165,14 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       }
 
       @Override
-      public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
          if (!visible) { return; }
          isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
          hoverL = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + 20 && mouseY < getY() + height;
          hoverR = !hoverL && mouseX >= getX() + width - 19 && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
 
-         boolean lmb = ((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0;
+         boolean lmb = noppes.npcs.client.util.InputCompat.activeButton() == 0;
          int stateL = !active ? 40 : hoverL ? (display.length > 1 ? lmb ? 40 : 20 : 0) : 0;
          int stateR = !active ? 40 : hoverR ? (display.length > 1 ? lmb ? 40 : 20 : 0) : 0;
          int state = !active ? 40 : isHovered && display.length > 1 ? 20 : 0;
@@ -1188,12 +1180,12 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
          int wr = width - 39 - wl;
 
          matrixStack.pushPose();
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
          matrixStack.translate(getX(), getY(), 0.0f);
-         graphics.blit(BUTTONS, 0, 0, 0, txrY + stateL, 19, 20);
-         graphics.blit(BUTTONS, width - 20, 0, 256 - 19, txrY + stateR, 19, 20);
-         graphics.blit(BUTTONS, 19, 0, 19, txrY + state, wl, 20);
-         graphics.blit(BUTTONS, 19 + wl, 0, 236 - wr, txrY + state,  wr, 20);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, BUTTONS, 0, 0, 0, txrY + stateL, 19, 20);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, BUTTONS, width - 20, 0, 256 - 19, txrY + stateR, 19, 20);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, BUTTONS, 19, 0, 19, txrY + state, wl, 20);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, BUTTONS, 19 + wl, 0, 236 - wr, txrY + state,  wr, 20);
          matrixStack.popPose();
 
          Component mes = getMessage();
@@ -1208,7 +1200,6 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
 
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static class MarcetTextField extends GuiTextFieldNop {
 
       public MarcetTextField(GuiNPCTrader gui, int x, int y, int widthIn) {
@@ -1217,7 +1208,7 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
       }
 
       @Override
-      public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
          if (!enabled || !visible) { return; }
          setTextColor(getTextColor());
          int x = getX() - 3;
@@ -1228,10 +1219,10 @@ public class GuiNPCTrader extends GuiContainerNPCInterface<ContainerNPCTrader>
          int w0 = w / 2;
          int w1 = w - w0;
          int state = isFocused() || !isHovered ? 56 : 0;
-         graphics.blit(BUTTONS, x, y, 0, state, w0, 10); // left
-         graphics.blit(BUTTONS, x, y + 10, 0, state + 18, w0, 10); // left down
-         graphics.blit(BUTTONS, x + w0, y, 256 - w1, state, w1, 10); // right up
-         graphics.blit(BUTTONS, x + w0, y + 10, 256 - w1, state + 18, w1, 10); // right down
+         noppes.npcs.client.util.GuiDraw.blit(graphics, BUTTONS, x, y, 0, state, w0, 10); // left
+         noppes.npcs.client.util.GuiDraw.blit(graphics, BUTTONS, x, y + 10, 0, state + 18, w0, 10); // left down
+         noppes.npcs.client.util.GuiDraw.blit(graphics, BUTTONS, x + w0, y, 256 - w1, state, w1, 10); // right up
+         noppes.npcs.client.util.GuiDraw.blit(graphics, BUTTONS, x + w0, y + 10, 256 - w1, state + 18, w1, 10); // right down
          super.renderWidget(graphics, mouseX, mouseY, partialTicks);
          if (isHovered && !hoverText.isEmpty() && listener != null) { listener.setHoverText(hoverText); }
       }

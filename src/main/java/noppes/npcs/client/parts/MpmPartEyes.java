@@ -2,11 +2,11 @@ package noppes.npcs.client.parts;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import noppes.npcs.constants.BodyPart;
 import noppes.npcs.shared.client.model.ModelPlaneRenderer;
@@ -16,10 +16,10 @@ import noppes.npcs.shared.common.util.NopVector3f;
 
 public class MpmPartEyes extends MpmPartAbstractClient {
 
-   private static final ResourceLocation glint = new ResourceLocation("moreplayermodels", "textures/parts/eyes/glint.png");
-   private static final ResourceLocation brows = new ResourceLocation("moreplayermodels", "textures/parts/eyes/brows.png");
-   private static final ResourceLocation pupils = new ResourceLocation("moreplayermodels", "textures/parts/eyes/pupils.png");
-   private static final ResourceLocation sclera = new ResourceLocation("moreplayermodels", "textures/parts/eyes/sclera.png");
+   private static final Identifier glint = Identifier.fromNamespaceAndPath("moreplayermodels", "textures/parts/eyes/glint.png");
+   private static final Identifier brows = Identifier.fromNamespaceAndPath("moreplayermodels", "textures/parts/eyes/brows.png");
+   private static final Identifier pupils = Identifier.fromNamespaceAndPath("moreplayermodels", "textures/parts/eyes/pupils.png");
+   private static final Identifier sclera = Identifier.fromNamespaceAndPath("moreplayermodels", "textures/parts/eyes/sclera.png");
    private static final NopModelPart sclera1;
    private static final NopModelPart sclera2;
    private static final NopModelPart sclera1M;
@@ -40,7 +40,7 @@ public class MpmPartEyes extends MpmPartAbstractClient {
    private static final NopModelPart brows2;
    public int type;
 
-   public MpmPartEyes(int type, ResourceLocation id) {
+   public MpmPartEyes(int type, Identifier id) {
       this.type = type;
       this.id = id;
       this.menu = "part.buildin";
@@ -53,7 +53,7 @@ public class MpmPartEyes extends MpmPartAbstractClient {
       previewRotation = -45;
    }
 
-   public void render(MpmPartData data, PoseStack mStack, MultiBufferSource typeBuffer, int lightMapUV, LivingEntity player) {
+   public void render(MpmPartData data, PoseStack mStack, noppes.npcs.client.util.NopBufferSource typeBuffer, int lightMapUV, LivingEntity player) {
       ModelEyeData eyeData = (ModelEyeData)data;
       mStack.pushPose();
       mStack.translate((float)((ModelEyeData)data).eyePos.x * -0.0625F, (float)((ModelEyeData)data).eyePos.y * -0.0625F, 0.0F);
@@ -74,13 +74,13 @@ public class MpmPartEyes extends MpmPartAbstractClient {
 
       if (type == 0 || type == 1) {
          if (eyeData.skinType == 1) {
-            (eyeData.eyeSize == 0 ? sclera1 : scleraBig1).render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(sclera)), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
+            (eyeData.eyeSize == 0 ? sclera1 : scleraBig1).render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(sclera)), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
          }
          else if (eyeData.skinType == 2) {
             if (eyeData.mirror) {
-               (eyeData.eyeSize == 0 ? sclera1M : scleraBig1M).render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(eyeData.getUrlTexture())), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
+               (eyeData.eyeSize == 0 ? sclera1M : scleraBig1M).render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(eyeData.getUrlTexture())), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
             } else {
-               (eyeData.eyeSize == 0 ? sclera1 : scleraBig1).render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(eyeData.getUrlTexture())), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
+               (eyeData.eyeSize == 0 ? sclera1 : scleraBig1).render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(eyeData.getUrlTexture())), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
             }
          }
 
@@ -89,11 +89,11 @@ public class MpmPartEyes extends MpmPartAbstractClient {
          }
 
          if (eyeData.skinType == 1) {
-            (eyeData.eyeSize == 0 ? pupils1 : pupilsBig1).render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(pupils)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.color.x, eyeData.color.y, eyeData.color.z, 1.0F);
+            (eyeData.eyeSize == 0 ? pupils1 : pupilsBig1).render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(pupils)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.color.x, eyeData.color.y, eyeData.color.z, 1.0F);
          }
 
          if (eyeData.glint) {
-            glint1.render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(glint)), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
+            glint1.render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(glint)), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
          }
 
          if (eyeData.mirror) {
@@ -102,19 +102,19 @@ public class MpmPartEyes extends MpmPartAbstractClient {
 
          if (offset > 0.0F) {
             lid1.scale = new NopVector3f(1.0F, offset, 1.0F);
-            lid1.render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(brows)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.lidColor.x, eyeData.lidColor.y, eyeData.lidColor.z, 1.0F);
+            lid1.render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(brows)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.lidColor.x, eyeData.lidColor.y, eyeData.lidColor.z, 1.0F);
          }
       }
 
       mStack.translate((float)((ModelEyeData)data).eyePos.x * 0.0625F * 2.0F, 0.0F, 0.0F);
       if (this.type == 0 || this.type == 2) {
          if (eyeData.skinType == 1) {
-            (eyeData.eyeSize == 0 ? sclera2 : scleraBig2).render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(sclera)), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
+            (eyeData.eyeSize == 0 ? sclera2 : scleraBig2).render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(sclera)), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
          } else if (eyeData.skinType == 2) {
             if (eyeData.mirror) {
-               (eyeData.eyeSize == 0 ? sclera2M : scleraBig2M).render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(eyeData.getUrlTexture())), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
+               (eyeData.eyeSize == 0 ? sclera2M : scleraBig2M).render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(eyeData.getUrlTexture())), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
             } else {
-               (eyeData.eyeSize == 0 ? sclera2 : scleraBig2).render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(eyeData.getUrlTexture())), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
+               (eyeData.eyeSize == 0 ? sclera2 : scleraBig2).render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(eyeData.getUrlTexture())), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
             }
          }
 
@@ -123,11 +123,11 @@ public class MpmPartEyes extends MpmPartAbstractClient {
          }
 
          if (eyeData.skinType == 1) {
-            (eyeData.eyeSize == 0 ? pupils2 : pupilsBig2).render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(pupils)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.color.x, eyeData.color.y, eyeData.color.z, 1.0F);
+            (eyeData.eyeSize == 0 ? pupils2 : pupilsBig2).render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(pupils)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.color.x, eyeData.color.y, eyeData.color.z, 1.0F);
          }
 
          if (eyeData.glint) {
-            glint2.render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(glint)), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
+            glint2.render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(glint)), lightMapUV, OverlayTexture.NO_OVERLAY, 1.0f);
          }
 
          if (eyeData.mirror) {
@@ -136,7 +136,7 @@ public class MpmPartEyes extends MpmPartAbstractClient {
 
          if (offset > 0.0F) {
             lid2.scale = new NopVector3f(1.0F, offset, 1.0F);
-            lid2.render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(brows)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.lidColor.x, eyeData.lidColor.y, eyeData.lidColor.z, 1.0F);
+            lid2.render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(brows)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.lidColor.x, eyeData.lidColor.y, eyeData.lidColor.z, 1.0F);
          }
       }
 
@@ -144,13 +144,13 @@ public class MpmPartEyes extends MpmPartAbstractClient {
       mStack.translate(0.0F, offset * 0.0625F, 0.0F);
       if (this.type == 0 || this.type == 2) {
          brows2.scale = eyeData.browThickness;
-         brows2.render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(brows)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.browColor.x, eyeData.browColor.y, eyeData.browColor.z, 1.0F);
+         brows2.render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(brows)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.browColor.x, eyeData.browColor.y, eyeData.browColor.z, 1.0F);
       }
 
       mStack.translate((float)((ModelEyeData)data).eyePos.x * -0.0625F * 2.0F, 0.0F, 0.0F);
       if (this.type == 0 || this.type == 1) {
          brows1.scale = eyeData.browThickness;
-         brows1.render(mStack, typeBuffer.getBuffer(RenderType.entityTranslucent(brows)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.browColor.x, eyeData.browColor.y, eyeData.browColor.z, 1.0F);
+         brows1.render(mStack, typeBuffer.getBuffer(RenderTypes.entityTranslucent(brows)), lightMapUV, OverlayTexture.NO_OVERLAY, eyeData.browColor.x, eyeData.browColor.y, eyeData.browColor.z, 1.0F);
       }
 
       mStack.popPose();

@@ -1,16 +1,14 @@
 package noppes.npcs.mixin.client.renderer.entity.layers;
 
-import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
+/** 26.3 armor layers have a model per armor slot (1.20 had an inner and an outer model). */
 @Mixin(value = HumanoidArmorLayer.class, priority = 499)
-public interface IHumanoidArmorLayerMixin<T extends LivingEntity, A extends HumanoidModel<T>> {
+public interface IHumanoidArmorLayerMixin {
 
-   @Accessor A getInnerModel();
-
-   @Accessor A getOuterModel();
+   @Accessor ArmorModelSet<?> getModelSet();
 
 }

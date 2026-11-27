@@ -3,7 +3,7 @@ package noppes.npcs.client.gui.custom;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import noppes.npcs.api.gui.ICustomGuiComponent;
@@ -47,19 +47,18 @@ public class GuiCustomScrollingPanel extends GuiCustomComponents {
       else { setScrollAmount(scrollPercentage * (maxSize - compsIn.height) / 100); }
    }
 
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-      PoseStack matrixStack = graphics.pose();
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       mouseX -= comps.x;
       mouseY -= comps.y;
       matrixStack.pushPose();
-      PoseStack posestack = RenderSystem.getModelViewStack();
-      posestack.pushPose();
-      posestack.translate((float)comps.x, (float)comps.y, 10.0F);
-      RenderSystem.applyModelViewMatrix();
+      matrixStack.pushPose();
+      matrixStack.translate((float)comps.x, (float)comps.y, 0.0F);
+      // 26.3: GUI pipelines set this state: RenderSystem.applyModelViewMatrix();
       if (canScroll()) {
          scrollbar.render(graphics, mouseX, mouseY, partialTicks);
          if (isScrolling) {
-            if (((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0) {
+            if (noppes.npcs.client.util.InputCompat.activeButton() == 0) {
                scrollPercentage = ValueUtil.correctInt((mouseY - 7) * 100 / scrollMaxHeight, 0, 100);
             }
             else { isScrolling = false; }
@@ -76,7 +75,8 @@ public class GuiCustomScrollingPanel extends GuiCustomComponents {
          matrixStack.translate(0.0F, (float)(-comps.scrollAmount), 0.0F);
          for (ICustomGuiComponent component : comps.getComponents()) {
             if (comps.isVisible(component)) {
-               if (components.get(component.getId()) instanceof Renderable renderable) { renderable.render(graphics, mouseX, mouseY + comps.scrollAmount, partialTicks); }
+               if (components.get(component.getId()) instanceof noppes.npcs.shared.client.gui.listeners.custom.IComponentCustomGui custom) { custom.render(graphics, mouseX, mouseY + comps.scrollAmount, partialTicks); }
+               else if (components.get(component.getId()) instanceof Renderable renderable) { renderable.extractRenderState(graphics, mouseX, mouseY + comps.scrollAmount, partialTicks); }
             }
          }
          for (IItemSlot slot : slots) {
@@ -93,8 +93,8 @@ public class GuiCustomScrollingPanel extends GuiCustomComponents {
          super.render(graphics, mouseX, mouseY, partialTicks);
       }
       matrixStack.popPose();
-      posestack.popPose();
-      RenderSystem.applyModelViewMatrix();
+      matrixStack.popPose();
+      // 26.3: GUI pipelines set this state: RenderSystem.applyModelViewMatrix();
    }
 
    private void setScrollAmount(int amount) {
@@ -116,7 +116,7 @@ public class GuiCustomScrollingPanel extends GuiCustomComponents {
       boolean clicked = false;
       for (ICustomGuiComponent component : comps.getComponents()) {
          if (comps.isVisible(component) && components.get(component.getId()) instanceof GuiEventListener guiEvent
-                 && guiEvent.mouseClicked(mouseX, mouseY + (double) comps.scrollAmount, mouseButton)) {
+                 && guiEvent.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY + (double) comps.scrollAmount, mouseButton), false)) {
             if (mouseButton == 0) { draggingId = component.getId(); }
             clicked = true;
          }
@@ -131,7 +131,7 @@ public class GuiCustomScrollingPanel extends GuiCustomComponents {
          if (!canScroll()) { return super.mouseDragged(mouseX, mouseY, mouseButton, dx, dy); }
          for (ICustomGuiComponent component : comps.getComponents()) {
             if (comps.isVisible(component) && components.get(component.getId()) instanceof GuiEventListener guiEvent
-                    && component.getId() == draggingId && guiEvent.mouseDragged(mouseX, mouseY + (double) comps.scrollAmount, mouseButton, dx, dy)) {
+                    && component.getId() == draggingId && guiEvent.mouseDragged(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY + (double) comps.scrollAmount, mouseButton), dx, dy)) {
                return true;
             }
          }
@@ -145,7 +145,7 @@ public class GuiCustomScrollingPanel extends GuiCustomComponents {
       if (!canScroll()) { return super.mouseReleased(mouseX, mouseY, mouseButton); }
       for (ICustomGuiComponent component : comps.getComponents()) {
          if (comps.isVisible(component) && components.get(component.getId()) instanceof GuiEventListener guiEvent
-                 && component.getId() == draggingId && guiEvent.mouseReleased(mouseX, mouseY + (double) comps.scrollAmount, mouseButton)) {
+                 && component.getId() == draggingId && guiEvent.mouseReleased(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY + (double) comps.scrollAmount, mouseButton))) {
             draggingId = -1;
             return true;
          }

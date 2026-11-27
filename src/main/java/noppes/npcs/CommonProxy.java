@@ -1,10 +1,22 @@
 package noppes.npcs;
 
+import java.util.ArrayList;
+
+import java.util.List;
+
+import net.minecraft.core.registries.Registries;
+
+import net.minecraft.resources.ResourceKey;
+
+import net.minecraft.world.item.crafting.RecipeMap;
+
+import net.minecraft.world.item.crafting.RecipeHolder;
+
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.RecipeBook;
@@ -23,8 +35,6 @@ import noppes.npcs.constants.EnumGuiType;
 import noppes.npcs.controllers.RecipeController;
 import noppes.npcs.controllers.data.RecipeCarpentry;
 import noppes.npcs.entity.EntityNPCInterface;
-import noppes.npcs.mixin.stats.IRecipeBookMixin;
-import noppes.npcs.mixin.world.item.crafting.IRecipeManagerMixin;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -82,58 +92,26 @@ public class CommonProxy {
       return null;
    }
 
+   /**
+    * Puts Custom NPCs' recipes into the server's recipe map (vanilla crafting tables then craft the global ones),
+    * replacing the ones it put there before. 26.3 recipe books show only datapack recipes' displays, so these
+    * aren't listed in the recipe book.
+    */
    public void syncRecipeManager() {
       RecipeManager manager = CustomNpcs.proxy.getRecipeManager();
       if (manager == null) { return; }
-      Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> recipes = ((IRecipeManagerMixin) manager).getRecipes();
-      Map<ResourceLocation, Recipe<?>> byName = ((IRecipeManagerMixin) manager).getByName();
-      // new
-      Map<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> newRecipes = Maps.newHashMap();
-      Map<ResourceLocation, Recipe<?>> newByName = Maps.newHashMap(byName);
-      // collect
-      for (Map.Entry<RecipeType<?>, Map<ResourceLocation, Recipe<?>>> entry : new ArrayList<>(recipes.entrySet())) {
-         if (entry.getKey() != RecipeType.CRAFTING) {
-            newRecipes.put(entry.getKey(), entry.getValue());
-         }
-         else {
-            Map<ResourceLocation, Recipe<?>> map = new HashMap<>();
-            if (recipes.get(entry.getKey()) != null) {
-               for (Map.Entry<ResourceLocation, Recipe<?>> entryCr : new ArrayList<>(recipes.get(RecipeType.CRAFTING).entrySet())) {
-                  if (!(entryCr.getValue() instanceof RecipeCarpentry)) { map.put(entryCr.getKey(), entryCr.getValue()); }
-               }
-            }
-            RecipeController rData = RecipeController.getInstance();
-            for (int i = 0; i < 2; i++) {
-               for (INpcRecipe npcRecipe : (i == 0 ? rData.getAllGlobalRecipes() : rData.getAllAnvilRecipes())) {
-                  RecipeCarpentry recipe = (RecipeCarpentry) npcRecipe;
-                  map.put(recipe.getId(), recipe);
-                  newByName.put(recipe.getId(), recipe);
-               }
-            }
-            newRecipes.put(entry.getKey(), map);
-         }
+      List<RecipeHolder<?>> list = new ArrayList<>();
+      for (RecipeHolder<?> holder : manager.recipeMap().values()) {
+         if (!(holder.value() instanceof RecipeCarpentry)) { list.add(holder); }
       }
-      // changed
-      ((IRecipeManagerMixin) manager).setRecipes(ImmutableMap.copyOf(newRecipes));
-      ((IRecipeManagerMixin) manager).setByName(ImmutableMap.copyOf(newByName));
-      if (CustomNpcs.Server != null) {
-         for (ServerPlayer player : CustomNpcs.Server.getPlayerList().getPlayers()) { syncRecipe(player.getRecipeBook()); }
-      }
-   }
-
-   protected void syncRecipe(RecipeBook book) {
-      RecipeManager manager = CustomNpcs.proxy.getRecipeManager();
-      Map<ResourceLocation, Recipe<?>> byName = ((IRecipeManagerMixin) manager).getByName();
-      Set<ResourceLocation> known = ((IRecipeBookMixin) book).getKnown();
-      known.removeIf(id -> !byName.containsKey(id));
-      ((IRecipeBookMixin) book).getHighlight().removeIf(id -> !byName.containsKey(id));
       RecipeController rData = RecipeController.getInstance();
       for (int i = 0; i < 2; i++) {
          for (INpcRecipe npcRecipe : (i == 0 ? rData.getAllGlobalRecipes() : rData.getAllAnvilRecipes())) {
-            if (npcRecipe.isKnown()) { book.add((Recipe<?>) npcRecipe); }
+            RecipeCarpentry recipe = (RecipeCarpentry) npcRecipe;
+            list.add(new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, recipe.getId()), recipe));
          }
       }
-
+      manager.recipes = RecipeMap.createClient(list);
    }
 
    public @Nullable Level getOverWorld() {

@@ -1,5 +1,7 @@
 package noppes.npcs;
 
+import net.minecraft.core.registries.Registries;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -10,19 +12,18 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
-import net.minecraftforge.network.IContainerFactory;
-import net.minecraftforge.registries.RegisterEvent;
-import net.minecraftforge.registries.ForgeRegistries.Keys;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.IContainerFactory;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import net.neoforged.neoforge.registries.NeoForgeRegistries.Keys;
 import noppes.npcs.blocks.custom.tiles.CustomTileEntityChest;
 import noppes.npcs.containers.*;
 import noppes.npcs.controllers.data.PlayerData;
 import noppes.npcs.entity.EntityNPCInterface;
 import noppes.npcs.entity.data.DataInventory;
 
-@EventBusSubscriber(bus = Bus.MOD, modid = CustomNpcs.MODID)
+@EventBusSubscriber(modid = CustomNpcs.MODID)
 public class CustomContainer {
 
    public static MenuType<ContainerCarpentryBench> container_carpentrybench;
@@ -53,53 +54,53 @@ public class CustomContainer {
 
    @SubscribeEvent
    public static void registerContainer(RegisterEvent event) {
-      if (event.getRegistryKey() == Keys.MENU_TYPES && event.getForgeRegistry() != null) {
+      if (event.getRegistryKey().equals(Registries.MENU)) {
          CustomNpcs.debugData.start("Mod");
          // MenuType.create(int windowId, Inventory playerInv, FriendlyByteBuf extraData)
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_carpentrybench", container_carpentrybench = createContainer((containerId, inv, buffer) -> new ContainerCarpentryBench(containerId, inv, buffer.readBlockPos())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_customgui", container_customgui = createContainer((containerId, inv, buffer) -> new ContainerCustomGui(containerId, buffer.readNbt())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_mail", container_mail = createContainer((containerId, inv, buffer) -> new ContainerMail(containerId, inv, buffer.readBoolean(), buffer.readBoolean())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_managebanks", container_managebanks = createContainer((containerId, inv, buffer) -> new ContainerManageBanks(containerId, inv)));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_merchantadd", container_merchantadd = createContainer((containerId, inv, buffer) -> new ContainerMerchantAdd(containerId, inv, buffer.readInt())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_companion", container_companion = createContainer((containerId, inv, buffer) -> new ContainerNPCCompanion(containerId, inv, buffer.readInt())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_follower", container_follower = createContainer((containerId, inv, buffer) -> new ContainerNPCFollowerHire(containerId, inv, buffer.readInt(), buffer.readBlockPos())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_followerhire", container_followerhire = createContainer((containerId, inv, buffer) -> new ContainerNPCFollowerHire(containerId, inv, buffer.readInt(), buffer.readBlockPos())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_followersetup", container_followersetup = createContainer((containerId, inv, buffer) -> new ContainerNPCFollowerSetup(containerId, inv, buffer.readInt())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_inv", container_inv = createContainer((containerId, inv, buffer) -> new ContainerNPCInv(containerId, inv, buffer.readInt())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_itemgiver", container_itemgiver = createContainer((containerId, inv, buffer) -> new ContainerNpcItemGiver(containerId, inv, buffer.readInt())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_carpentrybench", () -> container_carpentrybench = createContainer((containerId, inv, buffer) -> new ContainerCarpentryBench(containerId, inv, buffer.readBlockPos())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_customgui", () -> container_customgui = createContainer((containerId, inv, buffer) -> new ContainerCustomGui(containerId, buffer.readNbt())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_mail", () -> container_mail = createContainer((containerId, inv, buffer) -> new ContainerMail(containerId, inv, buffer.readBoolean(), buffer.readBoolean())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_managebanks", () -> container_managebanks = createContainer((containerId, inv, buffer) -> new ContainerManageBanks(containerId, inv)));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_merchantadd", () -> container_merchantadd = createContainer((containerId, inv, buffer) -> new ContainerMerchantAdd(containerId, inv, buffer.readInt())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_companion", () -> container_companion = createContainer((containerId, inv, buffer) -> new ContainerNPCCompanion(containerId, inv, buffer.readInt())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_follower", () -> container_follower = createContainer((containerId, inv, buffer) -> new ContainerNPCFollowerHire(containerId, inv, buffer.readInt(), buffer.readBlockPos())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_followerhire", () -> container_followerhire = createContainer((containerId, inv, buffer) -> new ContainerNPCFollowerHire(containerId, inv, buffer.readInt(), buffer.readBlockPos())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_followersetup", () -> container_followersetup = createContainer((containerId, inv, buffer) -> new ContainerNPCFollowerSetup(containerId, inv, buffer.readInt())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_inv", () -> container_inv = createContainer((containerId, inv, buffer) -> new ContainerNPCInv(containerId, inv, buffer.readInt())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_itemgiver", () -> container_itemgiver = createContainer((containerId, inv, buffer) -> new ContainerNpcItemGiver(containerId, inv, buffer.readInt())));
 
          // New Unofficial (Goodbird)
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_managerecipes", container_managerecipes = createContainer((containerId, inv, buffer) -> new ContainerManageRecipes(containerId, inv)));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_managerecipes", () -> container_managerecipes = createContainer((containerId, inv, buffer) -> new ContainerManageRecipes(containerId, inv)));
 
          // New from Unofficial (BetaZavr)
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_questtypeitem", container_questtypeitem = createContainer((containerId, inv, buffer) -> new ContainerNpcQuestTypeItem(containerId, inv, buffer.readInt())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_managetransport", container_managetransport = createContainer((containerId, inv, buffer) -> {
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_questtypeitem", () -> container_questtypeitem = createContainer((containerId, inv, buffer) -> new ContainerNpcQuestTypeItem(containerId, inv, buffer.readInt())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_managetransport", () -> container_managetransport = createContainer((containerId, inv, buffer) -> {
             buffer.readInt(); // npc id
             return new ContainerNPCTransports(containerId, inv, buffer.readBlockPos());
          }));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_availability_item", container_availability_item = createContainer((containerId, inv, buffer) -> new ContainerNpcAvailabilityItem(containerId, inv, buffer.readNbt())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_trader", container_trader = createContainer((containerId, inv, buffer) -> new ContainerNPCTrader(containerId, inv, NoppesUtilServer.getEditingNpc(inv.player), buffer.readInt())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_tradersetup", container_tradersetup = createContainer((containerId, inv, buffer) -> new ContainerNPCTraderSetup(containerId, inv, buffer.readInt(), buffer.readBlockPos())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_bank", container_bank = createContainer((containerId, inv, buffer) -> {
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_availability_item", () -> container_availability_item = createContainer((containerId, inv, buffer) -> new ContainerNpcAvailabilityItem(containerId, inv, buffer.readNbt())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_trader", () -> container_trader = createContainer((containerId, inv, buffer) -> new ContainerNPCTrader(containerId, inv, NoppesUtilServer.getEditingNpc(inv.player), buffer.readInt())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_tradersetup", () -> container_tradersetup = createContainer((containerId, inv, buffer) -> new ContainerNPCTraderSetup(containerId, inv, buffer.readInt(), buffer.readBlockPos())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_bank", () -> container_bank = createContainer((containerId, inv, buffer) -> {
             CompoundTag compound = buffer.readNbt();
             return new ContainerNPCBank(containerId, inv, compound != null ? compound : new CompoundTag());
          }));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_dropsetup", container_dropsetup = createContainer((containerId, inv, buffer) -> {
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_dropsetup", () -> container_dropsetup = createContainer((containerId, inv, buffer) -> {
             CompoundTag compound = buffer.readNbt();
             return new ContainerNPCDropSetup(containerId, inv, compound != null ? compound : new CompoundTag());
          }));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_builder", container_builder = createContainer((containerId, inv, buffer) -> {
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_builder", () -> container_builder = createContainer((containerId, inv, buffer) -> {
             buffer.readInt(); // npc id
             return new ContainerBuilderSettings(containerId, inv, buffer.readBlockPos());
          }));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_custom_chest", container_custom_chest = createContainer((containerId, inv, buffer) -> {
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_custom_chest", () -> container_custom_chest = createContainer((containerId, inv, buffer) -> {
             BlockPos pos = buffer.readBlockPos();
             if (inv.player.level().getBlockEntity(pos) instanceof CustomTileEntityChest chest) {
                return new ContainerChestCustom(containerId, inv, chest);
             }
             return null;
          }));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_npc_dead", container_npc_dead = createContainer((containerId, inv, buffer) -> {
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_npc_dead", () -> container_npc_dead = createContainer((containerId, inv, buffer) -> {
             int sizeInventory = buffer.readInt();
             int pos = buffer.readInt();
             EntityNPCInterface npc = PlayerData.get(inv.player).editingNpc;
@@ -136,8 +137,8 @@ public class CustomContainer {
             if (deadInventory == null) { deadInventory = new SimpleContainer(sizeInventory); }
             return new ContainerDead(containerId, inv, deadInventory, name, pos);
          }));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_auction_create_lot", container_auction_create_lot = createContainer((containerId, inv, buffer) -> new ContainerAuctionCreateLot(containerId, inv, buffer.readBlockPos())));
-         event.getForgeRegistry().register(CustomNpcs.MODID + ":container_auction_forbidden_item", container_auction_forbidden_item = createContainer((containerId, inv, buffer) -> new ContainerAuctionForbiddenItem(containerId, inv, buffer.readBlockPos())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_auction_create_lot", () -> container_auction_create_lot = createContainer((containerId, inv, buffer) -> new ContainerAuctionCreateLot(containerId, inv, buffer.readBlockPos())));
+         noppes.npcs.util.Reg.register(event, CustomNpcs.MODID + ":container_auction_forbidden_item", () -> container_auction_forbidden_item = createContainer((containerId, inv, buffer) -> new ContainerAuctionForbiddenItem(containerId, inv, buffer.readBlockPos())));
          CustomNpcs.debugData.end("Mod");
       }
    }

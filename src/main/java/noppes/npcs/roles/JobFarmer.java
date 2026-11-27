@@ -1,5 +1,7 @@
 package noppes.npcs.roles;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
@@ -15,7 +17,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.StemBlock;
-import net.minecraft.world.level.block.StemGrownBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -60,18 +61,18 @@ public class JobFarmer extends JobInterface implements MassBlockController.IMass
    public void load(CompoundTag compound) {
       super.load(compound);
       type = JobType.FARMER;
-      chestMode = compound.getInt("JobChestMode");
-      holding = ItemStack.of(compound.getCompound("JobHolding"));
+      chestMode = compound.getIntOr("JobChestMode", 0);
+      holding = noppes.npcs.util.Compat.loadStack(compound.getCompoundOrEmpty("JobHolding"));
       blockTicks = 1100;
       // New from Unofficial (BetaZavr)
-      if (compound.contains("Range", 3)) { setRange(compound.getInt("Range")); }
+      if (NBTTags.has(compound, "Range", 3)) { setRange(compound.getIntOr("Range", 0)); }
    }
 
    @Override
    public CompoundTag save(CompoundTag compound) {
       super.save(compound);
       compound.putInt("JobChestMode", chestMode);
-      if (!holding.isEmpty()) { compound.put("JobHolding", holding.save(new CompoundTag())); }
+      if (!holding.isEmpty()) { compound.put("JobHolding", noppes.npcs.util.Compat.saveStack(holding)); }
       // New from Unofficial (BetaZavr)
       compound.putInt("Range", range);
       return compound;
@@ -129,8 +130,8 @@ public class JobFarmer extends JobInterface implements MassBlockController.IMass
             BlockPos pos = ite.next();
             BlockState state = npc.level().getBlockState(pos);
             Block b = state.getBlock();
-            if ((b instanceof CropBlock && ((CropBlock)b).isMaxAge(state) || b instanceof StemGrownBlock) &&
-                    b.getLootTable() != BuiltInLootTables.EMPTY) { ripe = pos; }
+            if ((b instanceof CropBlock && ((CropBlock)b).isMaxAge(state) || isStemGrown(state)) &&
+                    b.getLootTable().isPresent()) { ripe = pos; }
             else { ite.remove(); }
          }
          npc.ais.returnToStart = ripe == null;
@@ -157,7 +158,7 @@ public class JobFarmer extends JobInterface implements MassBlockController.IMass
          if (!(tile instanceof RandomizableContainerBlockEntity)) {
             if ((b instanceof CropBlock || b instanceof StemBlock) && !trackedBlocks.contains(data.pos)) { trackedBlocks.add(data.pos); }
             if (b instanceof ChestBlock) {
-               if (chest != null && npc != null && npc.distanceToSqr(chest.getCenter()) > npc.distanceToSqr(data.pos.getCenter())) { chest = data.pos; }
+               if (chest != null && npc != null && npc.distanceToSqr(Vec3.atCenterOf(chest)) > npc.distanceToSqr(Vec3.atCenterOf(data.pos))) { chest = data.pos; }
             }
          }
       }
@@ -186,7 +187,7 @@ public class JobFarmer extends JobInterface implements MassBlockController.IMass
          npc.getNavigation().moveTo(pos.getX(), pos.getY(), pos.getZ(), 1.0D);
          npc.getLookControl().setLookAt(pos.getX(), pos.getY(), pos.getZ(), 10.0F, (float)npc.getMaxHeadXRot());
          if (npc.nearPosition(pos) || walkTicks++ > 400) {
-            if (walkTicks < 400) { npc.swing(InteractionHand.MAIN_HAND); }
+            if (walkTicks < 400) { npc.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
             npc.getNavigation().stop();
             ticks = 100;
             walkTicks = 0;
@@ -244,13 +245,13 @@ public class JobFarmer extends JobInterface implements MassBlockController.IMass
             npc.getNavigation().stop();
             ticks = 90;
             walkTicks = 0;
-            npc.swing(InteractionHand.MAIN_HAND);
+            npc.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
             BlockState state = npc.level().getBlockState(pos);
             Block b = state.getBlock();
             if (b instanceof CropBlock crop && crop.isMaxAge(state)) {
-               Item item = crop.getCloneItemStack(npc.level(), pos, state).getItem();
+               Item item = state.getCloneItemStack(npc.level(), pos, false).getItem();
                Builder builder = (new Builder((ServerLevel)npc.level())).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).withParameter(LootContextParams.TOOL, npc.getMainHandItem()).withParameter(LootContextParams.BLOCK_STATE, state).withOptionalParameter(LootContextParams.BLOCK_ENTITY, npc.level().getBlockEntity(pos));
-               LootTable loottable = Objects.requireNonNull(npc.getServer()).getLootData().getLootTable(b.getLootTable());
+               LootTable loottable = Objects.requireNonNull(noppes.npcs.util.Compat.getServer(npc)).reloadableRegistries().getLootTable(b.getLootTable().orElseThrow());
                List<ItemStack> l = loottable.getRandomItems(builder.create(LootContextParamSets.BLOCK));
                npc.level().setBlock(pos, crop.getStateForAge(0), 2);
                if (l.isEmpty()) { holding = ItemStack.EMPTY; }
@@ -262,7 +263,7 @@ public class JobFarmer extends JobInterface implements MassBlockController.IMass
                }
                holding.setCount(1);
             }
-            if (b instanceof StemGrownBlock) {
+            if (isStemGrown(state)) {
                b = npc.level().getBlockState(pos).getBlock();
                npc.level().removeBlock(pos, false);
                holding = new ItemStack(b);
@@ -281,5 +282,10 @@ public class JobFarmer extends JobInterface implements MassBlockController.IMass
 
    @Override
    public boolean isWorking() { return !trackedBlocks.isEmpty(); }
+
+   /** 1.20's StemGrownBlock: 26.3 pumpkins and melons are plain blocks. */
+   private static boolean isStemGrown(BlockState state) {
+      return state.is(net.minecraft.world.level.block.Blocks.PUMPKIN) || state.is(net.minecraft.world.level.block.Blocks.MELON);
+   }
 
 }

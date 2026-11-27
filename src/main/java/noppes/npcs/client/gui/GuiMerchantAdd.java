@@ -4,18 +4,17 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.util.GuiTooltipUtils;
 import noppes.npcs.containers.ContainerMerchantAdd;
@@ -32,17 +31,16 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 
-@OnlyIn(Dist.CLIENT)
 public class GuiMerchantAdd extends GuiBasicContainer<ContainerMerchantAdd> {
 
    // New fields from Unofficial (BetaZavr)
-   private static final ResourceLocation VILLAGER_LOCATION = new ResourceLocation("textures/gui/container/villager2.png");
+   private static final Identifier VILLAGER_LOCATION = Identifier.parse("textures/gui/container/villager.png") /* 1.20 villager2.png */;
    private static final Component TRADES_LABEL = Component.translatable("merchant.trades");
    private int shopItem;
    private final TradeOfferButton[] tradeOfferButtons = new TradeOfferButton[7];
    int scrollOff;
 
-   private GuiGraphics graphics;
+   private GuiGraphicsExtractor graphics;
    private int mouseX;
    private int mouseY;
 
@@ -87,28 +85,28 @@ public class GuiMerchantAdd extends GuiBasicContainer<ContainerMerchantAdd> {
 
    // New fields from Unofficial (BetaZavr)
    @Override
-   public void drawWait(GuiGraphics graphics) {
+   public void drawWait(GuiGraphicsExtractor graphics) {
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       if (minecraft.level == null) { return; }
       int x = minecraft.getWindow().getGuiScaledWidth() / 2;
       int y = minecraft.getWindow().getGuiScaledHeight() / 2 - 30;
-      PoseStack matrixStack = graphics.pose();
-      graphics.drawCenteredString(minecraft.font, Component.translatable("gui.wait"), width / 2, height / 2, CustomNpcs.MainColor.getRGB());
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
+      graphics.centeredText(minecraft.font, Component.translatable("gui.wait"), width / 2, height / 2, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.MainColor.getRGB()));
       int pos_0 = (int) Math.floor((double) (minecraft.level.getGameTime() % 16) / 2.0d);
       matrixStack.pushPose();
-      RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-      graphics.blit(GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_0) - 1, y + GuiBasic.getPosY.apply(pos_0) - 1, 0, 12, 6, 6);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_0) - 1, y + GuiBasic.getPosY.apply(pos_0) - 1, 0, 12, 6, 6);
       int pos_1 = pos_0 - 1;
       if (pos_1 < 0) { pos_1 += 8; }
-      graphics.blit(GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_1), y + GuiBasic.getPosY.apply(pos_1), 6, 12, 5, 5);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_1), y + GuiBasic.getPosY.apply(pos_1), 6, 12, 5, 5);
       int pos_2 = pos_0 - 2;
       if (pos_2 < 0) { pos_2 += 8; }
-      graphics.blit(GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_2) + 1, y + GuiBasic.getPosY.apply(pos_2) + 1, 11, 12, 4, 4);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, x + GuiBasic.getPosX.apply(pos_2) + 1, y + GuiBasic.getPosY.apply(pos_2) + 1, 11, 12, 4, 4);
       matrixStack.popPose();
    }
 
    @Override
-   protected void renderLabels(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
+   protected void renderLabels(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
       /*int i = menu.getTraderLevel();
       if (i > 0 && i <= 5 && menu.showProgressBar()) {
          Component component = this.title.copy().append(LEVEL_SEPARATOR).append(Component.translatable("merchant.level." + i));
@@ -116,19 +114,19 @@ public class GuiMerchantAdd extends GuiBasicContainer<ContainerMerchantAdd> {
          int k = 49 + this.imageWidth / 2 - j / 2;
          graphics.drawString(this.font, component, k, 6, 4210752, false);
       } else {*/
-      graphics.drawString(this.font, this.title, 49 + this.imageWidth / 2 - this.font.width(this.title) / 2, 6, 4210752, false);
+      graphics.text(this.font, this.title, 49 + this.imageWidth / 2 - this.font.width(this.title) / 2, 6, noppes.npcs.client.util.GuiDraw.argb(4210752), false);
       //}
 
-      graphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 4210752, false);
+      graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, noppes.npcs.client.util.GuiDraw.argb(4210752), false);
       int l = this.font.width(TRADES_LABEL);
-      graphics.drawString(this.font, TRADES_LABEL, 5 - l / 2 + 48, 6, 4210752, false);
+      graphics.text(this.font, TRADES_LABEL, 5 - l / 2 + 48, 6, noppes.npcs.client.util.GuiDraw.argb(4210752), false);
    }
 
    @Override
-   protected void renderBg(@NotNull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+   protected void renderBg(@NotNull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
       int i = (this.width - this.imageWidth) / 2;
       int j = (this.height - this.imageHeight) / 2;
-      graphics.blit(VILLAGER_LOCATION, i, j, 0, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 512, 256);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, VILLAGER_LOCATION, i, j, 0, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 512, 256);
       /*MerchantOffers merchantoffers = menu.getOffers();
       if (!merchantoffers.isEmpty()) {
          int k = this.shopItem;
@@ -142,7 +140,7 @@ public class GuiMerchantAdd extends GuiBasicContainer<ContainerMerchantAdd> {
       }*/
    }
 
-   private void renderProgressBar(@NotNull GuiGraphics graphics, int x, int y, MerchantOffer merchantOffer) {
+   private void renderProgressBar(@NotNull GuiGraphicsExtractor graphics, int x, int y, MerchantOffer merchantOffer) {
       /*int i = menu.getTraderLevel();
       int j = menu.getTraderXp();
       if (i < 5) {
@@ -161,16 +159,16 @@ public class GuiMerchantAdd extends GuiBasicContainer<ContainerMerchantAdd> {
       }*/
    }
 
-   private void renderScroller(@NotNull GuiGraphics graphics, int p_283154_, int p_281664_, MerchantOffers p_282877_) {
+   private void renderScroller(@NotNull GuiGraphicsExtractor graphics, int p_283154_, int p_281664_, MerchantOffers p_282877_) {
       int i = p_282877_.size() + 1 - 7;
       if (i > 1) {
          int j = 139 - (27 + (i - 1) * 139 / i);
          int k = 1 + j / i + 139 / i;
          int i1 = Math.min(113, this.scrollOff * k);
          if (this.scrollOff == i - 1) { i1 = 113; }
-         graphics.blit(VILLAGER_LOCATION, p_283154_ + 94, p_281664_ + 18 + i1, 0, 0.0F, 199.0F, 6, 27, 512, 256);
+         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace("container/villager/scroller"), p_283154_ + 94, p_281664_ + 18 + i1, 6, 27); // 26.3 sprite
       } else {
-         graphics.blit(VILLAGER_LOCATION, p_283154_ + 94, p_281664_ + 18, 0, 6.0F, 199.0F, 6, 27, 512, 256);
+         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace("container/villager/scroller_disabled"), p_283154_ + 94, p_281664_ + 18, 6, 27); // 26.3 sprite
       }
    }
 
@@ -179,37 +177,37 @@ public class GuiMerchantAdd extends GuiBasicContainer<ContainerMerchantAdd> {
       Packets.sendServer(new SPacketMerchantSetSlot(shopItem));
    }
 
-   private void renderButtonArrows(@NotNull GuiGraphics graphics, MerchantOffer merchantOffer, int x, int y) {
-      RenderSystem.enableBlend();
+   private void renderButtonArrows(@NotNull GuiGraphicsExtractor graphics, MerchantOffer merchantOffer, int x, int y) {
+      // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
       if (merchantOffer.isOutOfStock()) {
-         graphics.blit(VILLAGER_LOCATION, x + 5 + 35 + 20, y + 3, 0, 25.0F, 171.0F, 10, 9, 512, 256);
+         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace("container/villager/trade_arrow_out_of_stock"), x + 5 + 35 + 20, y + 3, 10, 9); // 26.3 sprite
       } else {
-         graphics.blit(VILLAGER_LOCATION, x + 5 + 35 + 20, y + 3, 0, 15.0F, 171.0F, 10, 9, 512, 256);
+         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace("container/villager/trade_arrow"), x + 5 + 35 + 20, y + 3, 10, 9); // 26.3 sprite
       }
    }
 
-   private void renderAndDecorateCostA(@NotNull GuiGraphics graphics, ItemStack stack_0, ItemStack stack_1, int x, int y) {
-      graphics.renderFakeItem(stack_0, x, y);
+   private void renderAndDecorateCostA(@NotNull GuiGraphicsExtractor graphics, ItemStack stack_0, ItemStack stack_1, int x, int y) {
+      graphics.fakeItem(stack_0, x, y);
       if (stack_1.getCount() == stack_0.getCount()) {
-         graphics.renderItemDecorations(this.font, stack_0, x, y);
+         graphics.itemDecorations(this.font, stack_0, x, y);
       } else {
-         graphics.renderItemDecorations(this.font, stack_1, x, y, stack_1.getCount() == 1 ? "1" : null);
-         graphics.pose().pushPose();
-         graphics.pose().translate(0.0F, 0.0F, 200.0F);
+         graphics.itemDecorations(this.font, stack_1, x, y, stack_1.getCount() == 1 ? "1" : null);
+         noppes.npcs.client.util.GuiPose.of(graphics).pushPose();
+         noppes.npcs.client.util.GuiPose.of(graphics).translate(0.0F, 0.0F, 200.0F);
          String count = stack_0.getCount() == 1 ? "1" : String.valueOf(stack_0.getCount());
-         this.font.drawInBatch(count, (float)(x + 14) + 19.0F - 2.0F - (float)this.font.width(count), (float)y + 6.0F + 3.0F, 16777215, true, graphics.pose().last().pose(), graphics.bufferSource(), Font.DisplayMode.NORMAL, 0, 15728880, false);
-         graphics.pose().popPose();
-         graphics.pose().pushPose();
-         graphics.pose().translate(0.0F, 0.0F, 300.0F);
-         graphics.blit(VILLAGER_LOCATION, x + 7, y + 12, 0, 0.0F, 176.0F, 9, 2, 512, 256);
-         graphics.pose().popPose();
+         graphics.text(this.font, count, (int) ((float)(x + 14) + 19.0F - 2.0F - (float)this.font.width(count)), (int) ((float)y + 6.0F + 3.0F), 0xFFFFFFFF, true);
+         noppes.npcs.client.util.GuiPose.of(graphics).popPose();
+         noppes.npcs.client.util.GuiPose.of(graphics).pushPose();
+         noppes.npcs.client.util.GuiPose.of(graphics).translate(0.0F, 0.0F, 300.0F);
+         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace("container/villager/discount_strikethrough"), x + 7, y + 12, 9, 2); // 26.3 sprite
+         noppes.npcs.client.util.GuiPose.of(graphics).popPose();
       }
    }
 
    private boolean canScroll(int p_99141_) { return p_99141_ > 7; }
 
    @Override
-   public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (menu.trader == null) {
          onClose();
          return;
@@ -239,18 +237,18 @@ public class GuiMerchantAdd extends GuiBasicContainer<ContainerMerchantAdd> {
                   ItemStack itemstack1 = merchantoffer.getCostA();
                   ItemStack itemstack2 = merchantoffer.getCostB();
                   ItemStack itemstack3 = merchantoffer.getResult();
-                  graphics.pose().pushPose();
-                  graphics.pose().translate(0.0F, 0.0F, 100.0F);
+                  noppes.npcs.client.util.GuiPose.of(graphics).pushPose();
+                  noppes.npcs.client.util.GuiPose.of(graphics).translate(0.0F, 0.0F, 100.0F);
                   int j1 = k + 2;
                   renderAndDecorateCostA(graphics, itemstack1, itemstack, l, j1);
                   if (!itemstack2.isEmpty()) {
-                     graphics.renderFakeItem(itemstack2, i + 5 + 35, j1);
-                     graphics.renderItemDecorations(font, itemstack2, i + 5 + 35, j1);
+                     graphics.fakeItem(itemstack2, i + 5 + 35, j1);
+                     graphics.itemDecorations(font, itemstack2, i + 5 + 35, j1);
                   }
                   renderButtonArrows(graphics, merchantoffer, i, j1);
-                  graphics.renderFakeItem(itemstack3, i + 5 + 68, j1);
-                  graphics.renderItemDecorations(font, itemstack3, i + 5 + 68, j1);
-                  graphics.pose().popPose();
+                  graphics.fakeItem(itemstack3, i + 5 + 68, j1);
+                  graphics.itemDecorations(font, itemstack3, i + 5 + 68, j1);
+                  noppes.npcs.client.util.GuiPose.of(graphics).popPose();
                   k += 20;
                   ++i1;
                }
@@ -274,7 +272,7 @@ public class GuiMerchantAdd extends GuiBasicContainer<ContainerMerchantAdd> {
                merchantscreen$tradeofferbutton.visible = merchantscreen$tradeofferbutton.index < menu.getOffers().size();
             }
 
-            RenderSystem.enableDepthTest();
+            // 26.3: GUI pipelines set this state: RenderSystem.enableDepthTest();
             break;
          }
       }
@@ -344,8 +342,7 @@ public class GuiMerchantAdd extends GuiBasicContainer<ContainerMerchantAdd> {
       }
    }
 
-   @OnlyIn(Dist.CLIENT)
-   public class TradeOfferButton extends Button {
+   public class TradeOfferButton extends Button.Plain {
       final int index;
 
       public TradeOfferButton(int x, int y, int slot, Button.OnPress p_99208_) {
@@ -356,20 +353,20 @@ public class GuiMerchantAdd extends GuiBasicContainer<ContainerMerchantAdd> {
 
       public int getIndex() { return index; }
 
-      public void renderToolTip(@NotNull GuiGraphics graphics, int mouseX, int mouseY) {
+      public void renderToolTip(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
          if (isHovered && menu.getOffers().size() > index + scrollOff) {
             ItemStack itemstack1;
             if (mouseX < getX() + 20) {
                itemstack1 = menu.getOffers().get(index + scrollOff).getCostA();
-               graphics.renderTooltip(font, itemstack1, mouseX, mouseY);
+               graphics.setTooltipForNextFrame(font, itemstack1, mouseX, mouseY);
             } else if (mouseX < getX() + 50 && mouseX > getX() + 30) {
                itemstack1 = menu.getOffers().get(index + scrollOff).getCostB();
                if (!itemstack1.isEmpty()) {
-                  graphics.renderTooltip(font, itemstack1, mouseX, mouseY);
+                  graphics.setTooltipForNextFrame(font, itemstack1, mouseX, mouseY);
                }
             } else if (mouseX > getX() + 65) {
                itemstack1 = menu.getOffers().get(index + scrollOff).getResult();
-               graphics.renderTooltip(font, itemstack1, mouseX, mouseY);
+               graphics.setTooltipForNextFrame(font, itemstack1, mouseX, mouseY);
             }
          }
       }

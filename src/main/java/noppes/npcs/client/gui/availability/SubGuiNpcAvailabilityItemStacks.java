@@ -2,7 +2,7 @@ package noppes.npcs.client.gui.availability;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -84,18 +84,18 @@ public class SubGuiNpcAvailabilityItemStacks
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
         super.renderBg(graphics, partialTicks, mouseX, mouseY);
         if (background != null) {
             // add up
-            graphics.blit(background, guiLeft, guiTop - 12, 0, 0, imageWidth, 16);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, background, guiLeft, guiTop - 12, 0, 0, imageWidth, 16);
             // add down
-            graphics.blit(background, guiLeft, guiTop + imageHeight - 4, 0, 188, imageWidth, 14);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, background, guiLeft, guiTop + imageHeight - 4, 0, 188, imageWidth, 14);
         }
     }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
         if (reset > 0) {
             reset--;
@@ -111,11 +111,11 @@ public class SubGuiNpcAvailabilityItemStacks
         int lId = 0;
         // title
         addLabel(lId++, x - 1, y - 12, "availability.available.8")
-                .setSize(imageWidth - 12, 12)
+                .setSizes(imageWidth - 12, 12)
                 .setCenter(imageWidth - 12);
         // exit
         addButton(66, guiLeft + imageWidth / 2 - 35, guiTop + 189, "gui.done")
-                .setSize(70, 18)
+                .setSizes(70, 18)
                 .setHoverTexts("hover.back");
         // data
         List<Component> list = new ArrayList<>();
@@ -157,19 +157,19 @@ public class SubGuiNpcAvailabilityItemStacks
         addLabel(lId++, x + 1, y, "gui.ignoreDamage")
                 .setSize(60, 12);
         addYesNo(0, x, y += 10, aData != null && aData.ignoreDamage)
-                .setSize(50, 14)
+                .setSizes(50, 14)
                 .setHoverTexts("gui.ignoreDamage." + (aData != null && aData.ignoreDamage ? 1 : 0));
         // ignore nbt
         addLabel(lId++, x + 1, y += 15, "gui.ignoreNBT")
                 .setSize(60, 12);
         addYesNo(1, x, y += 10, aData != null && aData.ignoreNBT)
-                .setSize(50, 14)
+                .setSizes(50, 14)
                 .setHoverTexts("gui.ignoreNBT." + (aData != null && aData.ignoreNBT ? 1 : 0));
         // type
         addLabel(lId++, x + 1, y += 15, "gui.type")
                 .setSize(60, 12);
         addButton(2, x, y + 10, "availability." + (aData == null ? "always" : aData.type.name().toLowerCase()))
-                .setSize(50, 14)
+                .setSizes(50, 14)
                 .setHoverTexts("availability.hover.stack.type." + (aData == null ? "always" : aData.type.name().toLowerCase()));
         // id slot
         addLabel(lId, x + 20, y + 31, "ID: " + cont.slot.getSlotIndex())

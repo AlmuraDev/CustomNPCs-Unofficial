@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,7 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.EventHooks;
@@ -215,7 +215,7 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
 
    @Override
    public int inventoryItemCount(String id) {
-      Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(id));
+      Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(id));
       if (item == null) { throw new CustomNPCsException("Unknown item id: " + id); }
       return inventoryItemCount(new ItemStack(item, 1));
    }
@@ -255,7 +255,7 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
 
    @Override
    public boolean removeItem(String id, int amount) {
-      Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(id));
+      Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(id));
       if (item == null) { throw new CustomNPCsException("Unknown item id: " + id); }
       return removeItem(Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(new ItemStack(item, 1)), amount);
    }
@@ -274,7 +274,7 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
 
    @Override
    public boolean giveItem(String id, int amount) {
-      Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(id));
+      Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(id));
       if (item == null) { return false; }
       ItemStack mcStack = new ItemStack(item);
       IItemStack itemStack = Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(mcStack);
@@ -302,7 +302,9 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
    @Override
    public IBlock getSpawnPoint() {
       if (entity instanceof ServerPlayer player) {
-         return Objects.requireNonNull(NpcAPI.Instance()).getIBlock(player.level(), player.getRespawnPosition());
+         ServerPlayer.RespawnConfig config = player.getRespawnConfig();
+         if (config == null) { return null; }
+         return Objects.requireNonNull(NpcAPI.Instance()).getIBlock(player.level(), config.respawnData().globalPos().pos());
       }
       return null;
    }
@@ -310,7 +312,8 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
    @Override
    public void setSpawnPoint(IBlock block) {
       if (entity instanceof ServerPlayer player) {
-         player.setRespawnPosition(getWorld().getMCLevel().dimension(), block.getPos().getMCBlockPos(), 0.0F, true, false);
+         player.setRespawnPosition(new ServerPlayer.RespawnConfig(new net.minecraft.world.level.storage.LevelData.RespawnData(
+                 net.minecraft.core.GlobalPos.of(getWorld().getMCLevel().dimension(), block.getPos().getMCBlockPos()), 0.0F, 0.0F), true), false);
       }
    }
 
@@ -320,18 +323,18 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
          x = ValueUtil.correctInt(x, -30000000, 30000000);
          z = ValueUtil.correctInt(z, -30000000, 30000000);
          y = ValueUtil.correctInt(y, 0, 256);
-         player.setRespawnPosition(getWorld().getMCLevel().dimension(),
-                 new BlockPos(ValueUtil.correctInt(x, -30000000, 30000000),
-                         ValueUtil.correctInt(y, player.level().getMinBuildHeight(), player.level().getMaxBuildHeight()),
-                         ValueUtil.correctInt(z, -30000000, 30000000)),
-                 0.0F, true, false);
+         BlockPos pos = new BlockPos(ValueUtil.correctInt(x, -30000000, 30000000),
+                 ValueUtil.correctInt(y, player.level().getMinY(), player.level().getMaxY()),
+                 ValueUtil.correctInt(z, -30000000, 30000000));
+         player.setRespawnPosition(new ServerPlayer.RespawnConfig(new net.minecraft.world.level.storage.LevelData.RespawnData(
+                 net.minecraft.core.GlobalPos.of(getWorld().getMCLevel().dimension(), pos), 0.0F, 0.0F), true), false);
       }
    }
 
    @Override
    public void resetSpawnpoint() {
       if (entity instanceof ServerPlayer player) {
-         player.setRespawnPosition(getWorld().getMCLevel().dimension(), null, 0.0F, true, false);
+         player.setRespawnPosition(null, false);
       }
    }
 
@@ -346,9 +349,9 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
    @Override
    public boolean hasAdvancement(String achievement) {
       if (entity instanceof ServerPlayer player) {
-         Advancement advancement = Objects.requireNonNull(player.getServer()).getAdvancements().getAdvancement(Objects.requireNonNull(ResourceLocation.tryParse(achievement)));
+         net.minecraft.advancements.AdvancementHolder advancement = Objects.requireNonNull(noppes.npcs.util.Compat.getServer(player)).getAdvancements().get(Objects.requireNonNull(Identifier.tryParse(achievement)));
          if (advancement == null) { throw new CustomNPCsException("Advancement doesnt exist"); }
-         AdvancementProgress progress = player.getServer().getPlayerList().getPlayerAdvancements(player).getOrStartProgress(advancement);
+         AdvancementProgress progress = noppes.npcs.util.Compat.getServer(player).getPlayerList().getPlayerAdvancements(player).getOrStartProgress(advancement);
          return progress.isDone();
       }
       return false;
@@ -486,7 +489,7 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
    public void playMusic(String sound, boolean background, boolean loops) {
       if (sound != null && !sound.isEmpty()) {
          if (entity instanceof ServerPlayer player) {
-            Packets.send(player, new PacketPlayMusic(new ResourceLocation(NoppesUtilServer.validLocation(sound)), !background, loops));
+            Packets.send(player, new PacketPlayMusic(Identifier.parse(NoppesUtilServer.validLocation(sound)), !background, loops));
          }
          else {
             CustomNpcs.proxy.playSound(SoundSource.MUSIC, sound, entity.getX(), entity.getY(), entity.getZ(), 1.0f, 1.0f, background, loops);
@@ -496,7 +499,7 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
 
    @Override
    public void sendMail(IPlayerMail mail) {
-      PlayerDataController.instance.addPlayerMessage(entity.getServer(), entity.getName().getString(), (PlayerMail) mail);
+      PlayerDataController.instance.addPlayerMessage(entity.level().getServer(), entity.getName().getString(), (PlayerMail) mail);
    }
 
    @Override
@@ -662,7 +665,7 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
 
    @Override
    public int inventoryItemCount(String id, int amount) {
-      Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(id));
+      Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(id));
       if (item == null) { throw new CustomNPCsException("Unknown item id: " + id); }
       return inventoryItemCount(new ItemStack(item, 1));
    }
@@ -717,7 +720,7 @@ public class PlayerWrapper<T extends Player> extends EntityLivingBaseWrapper<T> 
    @Override
    public void stopSound(int category, String sound) {
       if (entity instanceof ServerPlayer player) {
-         Packets.send(player, new PacketStopSound(new ResourceLocation(sound == null ? "" : sound), category < 0 ? -1 : category));
+         Packets.send(player, new PacketStopSound(Identifier.parse(sound == null ? "" : sound), category < 0 ? -1 : category));
       }
       else { CustomNpcs.proxy.stopSound(category, sound); }
    }

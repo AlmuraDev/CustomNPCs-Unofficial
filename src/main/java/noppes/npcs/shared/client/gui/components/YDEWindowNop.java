@@ -3,9 +3,10 @@ package noppes.npcs.shared.client.gui.components;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import noppes.npcs.client.ClientProxy;
 import noppes.npcs.client.controllers.YDEController;
@@ -80,7 +81,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
             // link buttons
             // -> options
             b0 = addButton(0, imageWidth - 4, imageHeight / 2 - 4, "")
-                    .setSize(7, 7)
+                    .setSizes(7, 7)
                     .setTexture(INFO)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -88,7 +89,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
                     .setHoverTexts("yde.hover.node.dialog.next.option");
             // <- back to options
             b1 = addButton(1, -4, imageHeight / 2 - 4, "")
-                    .setSize(7, 7)
+                    .setSizes(7, 7)
                     .setTexture(INFO)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -96,7 +97,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
                     .setHoverTexts("yde.hover.node.dialog.back.option");
             // -> npc
             b2 = addButton(2, -4, (int) (imageHeight * 0.8f - 4.0f), "")
-                    .setSize(7, 7)
+                    .setSizes(7, 7)
                     .setTexture(INFO)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -104,7 +105,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
                     .setHoverTexts("yde.hover.node.dialog.npc");
             // -> quest
             b3 = addButton(3, imageWidth / 2 - 4, imageHeight - 4, "")
-                    .setSize(7, 7)
+                    .setSizes(7, 7)
                     .setTexture(INFO)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -122,7 +123,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
             while (color.length() < 6) { color.insert(0, 0); }
             int wB = (imageWidth - 8) / 3;
             addButton(4, 2, y += h0 * 2, color)
-                    .setSize(wB, 12)
+                    .setSizes(wB, 12)
                     .setTexture(YDE_BUTTONS)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -132,7 +133,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
                     .setHoverTexts("color.hover");
             // type
             addButton(5, 4 + wB, y, false, yde_option.option.optionType.get(), SubGuiNpcDialogOption.options)
-                    .setSize(wB, 12)
+                    .setSizes(wB, 12)
                     .setTexture(YDE_BUTTONS)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -156,7 +157,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
                             ids.append(subOption.dialogId);
                         }
                         addLabel(1, 5 + wB, y + h0 * 2, ids.toString())
-                                .setSize(w, 10)
+                                .setSizes(w, 10)
                                 .setCustomFont(UtilYDE.FONT)
                                 .setHoverTexts("dialog.option.hover.dialogs");
                     }
@@ -172,7 +173,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
             }
             // -> next dialog
             b0 = addButton(0, imageWidth - 4, imageHeight / 2 - 4, "")
-                    .setSize(7, 7)
+                    .setSizes(7, 7)
                     .setTexture(INFO)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -180,7 +181,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
                     .setHoverTexts("yde.hover.node.option.next.dialog");
             // <- back to dialog
             b1 = addButton(1, -4, imageHeight / 2 - 4, "")
-                    .setSize(7, 7)
+                    .setSizes(7, 7)
                     .setTexture(INFO)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -190,7 +191,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
         else if (node.type == EnumYDEType.QUEST) {
             // <- back to dialog
             b0 = addButton(0, imageWidth / 2 - 4, -4, "")
-                    .setSize(7, 7)
+                    .setSizes(7, 7)
                     .setTexture(INFO)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -200,7 +201,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
         else if (node.type == EnumYDEType.NPC) {
             // <- back to dialog
             b0 = addButton(0, imageWidth - 4,  imageHeight / 2 - 4, "")
-                    .setSize(7, 7)
+                    .setSizes(7, 7)
                     .setTexture(INFO)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -221,9 +222,9 @@ public class YDEWindowNop extends GuiCustomWindowNop {
     }
 
     @Override
-    public void renderBackground(@Nonnull GuiGraphics graphics) {
+    public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(guiLeft, guiTop, -1.0f);
         matrixStack.pushPose();
@@ -234,10 +235,10 @@ public class YDEWindowNop extends GuiCustomWindowNop {
         int color = isEnabled() && (isHovered || focused) ? YDEController.backHoverColor : YDEController.backColor;
         graphics.fill(0, 0, w, h, color);
         color = isEnabled() && (isHovered || isFocused()) ? YDEController.backColor : YDEController.windowLineColor;
-        graphics.hLine(1, w - 2, 1, color);
-        graphics.vLine(1, 1, h - 2, color);
-        graphics.vLine(w - 2, 1, h - 2, color);
-        graphics.hLine(1, w - 2, h - 2, color);
+        graphics.horizontalLine(1, w - 2, 1, color);
+        graphics.verticalLine(1, 1, h - 2, color);
+        graphics.verticalLine(w - 2, 1, h - 2, color);
+        graphics.horizontalLine(1, w - 2, h - 2, color);
         // dots
         if (node.type == EnumYDEType.DIALOG) {
             b0.layerColor = !isEnabled() ? EnumYDEType.DIALOG.disableColor : isHovered || focused ? EnumYDEType.DIALOG.hoverColor : EnumYDEType.DIALOG.color;
@@ -262,17 +263,17 @@ public class YDEWindowNop extends GuiCustomWindowNop {
         float g = (color >> 8) / 255.0f;
         float b = (color & 0xFF) / 255.0f;
         float right = w - 6;
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(RenderType.gui());
-        Matrix4f matrix = graphics.pose().last().pose();
-        consumer.vertex(matrix, 6.0f, 0.0f, 0.0f).color(r, g, b, 1.0f).endVertex();
-        consumer.vertex(matrix, 0.0f, 6.0f, 0.0f).color(r, g, b, 0.75f).endVertex();
-        consumer.vertex(matrix, right, 6.0f, 0.0f).color(r, g, b, 0.75f).endVertex();
-        consumer.vertex(matrix, right - 6.0f, 0.0f, 0.0f).color(r, g, b, 1.0f).endVertex();
-        consumer.vertex(matrix, 0.0f, 6.0f, 0.0f).color(r, g, b, 0.75f).endVertex();
-        consumer.vertex(matrix, 0.0f, 19.0f, 0.0f).color(r, g, b, 0.25f).endVertex();
-        consumer.vertex(matrix, right, 19.0f, 0.0f).color(r, g, b, 0.25f).endVertex();
-        consumer.vertex(matrix, right, 6.0f, 0.0f).color(r, g, b, 0.75f).endVertex();
-        graphics.bufferSource().endBatch();
+        VertexConsumer consumer = noppes.npcs.client.util.GuiDraw.guiQuads(graphics);
+        Matrix4f matrix = new org.joml.Matrix4f();
+        consumer.addVertex(matrix, 6.0f, 0.0f, 0.0f).setColor(r, g, b, 1.0f);
+        consumer.addVertex(matrix, 0.0f, 6.0f, 0.0f).setColor(r, g, b, 0.75f);
+        consumer.addVertex(matrix, right, 6.0f, 0.0f).setColor(r, g, b, 0.75f);
+        consumer.addVertex(matrix, right - 6.0f, 0.0f, 0.0f).setColor(r, g, b, 1.0f);
+        consumer.addVertex(matrix, 0.0f, 6.0f, 0.0f).setColor(r, g, b, 0.75f);
+        consumer.addVertex(matrix, 0.0f, 19.0f, 0.0f).setColor(r, g, b, 0.25f);
+        consumer.addVertex(matrix, right, 19.0f, 0.0f).setColor(r, g, b, 0.25f);
+        consumer.addVertex(matrix, right, 6.0f, 0.0f).setColor(r, g, b, 0.75f);
+        /* 26.3: GuiPip scenes draw GUI 3D */
         matrixStack.popPose();
         // title
         if (title != null && !title.getString().isEmpty()) { UtilYDE.FONT.draw(graphics, title, 3, 2, YDEController.textColor); }
@@ -312,8 +313,8 @@ public class YDEWindowNop extends GuiCustomWindowNop {
     }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-        PoseStack matrixStack = graphics.pose();
+    public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(0.0f, 0.0f, (float) id / 10000.0f);
         super.render(graphics, mouseX, mouseY, partialTicks);
@@ -334,14 +335,14 @@ public class YDEWindowNop extends GuiCustomWindowNop {
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
         if (focused) {
-            if (isHovered || !hasShiftDown()) { focused = false; }
+            if (isHovered || !net.minecraft.client.Minecraft.getInstance().hasShiftDown()) { focused = false; }
         }
         else { focused = isHovered; }
         boolean bo = super.mouseReleased(mouseX, mouseY, mouseButton);
         if (isHovered && mouseButton == 0) {
             if (isMoved) { isMoved = false; }
             else {
-                if (Screen.hasControlDown()) {
+                if (net.minecraft.client.Minecraft.getInstance().hasControlDown()) {
                     if (listener.hasSelect(node.id)) { listener.removeSelect(node.id); } else { listener.addSelect(node.id); }
                 }
                 else { listener.setActive(node.id); }
@@ -368,7 +369,7 @@ public class YDEWindowNop extends GuiCustomWindowNop {
                     (GuiYellowDialogEditor.category != null ? GuiYellowDialogEditor.category.getScale() : 1.0f)/ 2.0d);
             int stepX = 1;
             int stepY = 1;
-            if (Screen.hasShiftDown()) {
+            if (net.minecraft.client.Minecraft.getInstance().hasShiftDown()) {
                 if (getX() % 10 != 0) { x = -(getX() % 10); }
                 else {
                     stepX = 10;

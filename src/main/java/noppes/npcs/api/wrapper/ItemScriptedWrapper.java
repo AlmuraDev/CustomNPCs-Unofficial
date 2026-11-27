@@ -9,9 +9,9 @@ import java.util.Map.Entry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 import noppes.npcs.EventHooks;
 import noppes.npcs.NBTTags;
 import noppes.npcs.api.CustomNPCsException;
@@ -37,7 +37,7 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
    public int itemColor = -1;
    public int stackSize = 64;
    public boolean loaded = false;
-   public ResourceLocation texture = null;
+   public Identifier texture = null;
 
    public ItemScriptedWrapper(ItemStack item) {
       super(item);
@@ -66,7 +66,18 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
    @Override
    public void setTexture(String textureIn) {
       if (textureIn == null) { texture = null; }
-      else { texture = ResourceLocation.tryParse(textureIn); }
+      else { texture = Identifier.tryParse(textureIn); }
+      saveData();
+      applyItemModel();
+   }
+
+   /** 1.20 swapped the scripted item's baked model on the client; 26.3 stacks name their item model themselves. */
+   public void applyItemModel() {
+      if (item.isEmpty()) { return; }
+      if (texture != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(texture)) {
+         item.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, texture);
+      }
+      else { item.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, item.getPrototype().get(net.minecraft.core.component.DataComponents.ITEM_MODEL)); }
    }
 
    public CompoundTag getScriptNBT(CompoundTag compound) {
@@ -94,12 +105,13 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
 
    public void setScriptNBT(CompoundTag compound) {
       if (compound.contains("Scripts")) {
-         scripts = NBTTags.getScript(compound.getList("Scripts", 10), this);
-         scriptLanguage = compound.getString("ScriptLanguage");
-         enabled = compound.getBoolean("ScriptEnabled");
+         scripts = NBTTags.getScript(compound.getListOrEmpty("Scripts"), this);
+         scriptLanguage = compound.getStringOr("ScriptLanguage", "");
+         enabled = compound.getBooleanOr("ScriptEnabled", false);
          if (compound.contains("ScriptTexture")) {
-            texture = ResourceLocation.tryParse(compound.getString("ScriptTexture"));
+            texture = Identifier.tryParse(compound.getStringOr("ScriptTexture", ""));
          }
+         applyItemModel();
       }
    }
 
@@ -107,14 +119,14 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
    public void setMCNbt(CompoundTag compound) {
       super.setMCNbt(compound);
       setScriptNBT(compound);
-      durabilityShow = compound.getBoolean("DurabilityShow");
-      durabilityValue = compound.getFloat("DurabilityValue");
+      durabilityShow = compound.getBooleanOr("DurabilityShow", false);
+      durabilityValue = compound.getFloatOr("DurabilityValue", 0.0F);
       if (compound.contains("DurabilityColor")) {
-         durabilityColor = compound.getInt("DurabilityColor");
+         durabilityColor = compound.getIntOr("DurabilityColor", 0);
       }
 
-      itemColor = compound.getInt("ItemColor");
-      stackSize = compound.getInt("MaxStackSize");
+      itemColor = compound.getIntOr("ItemColor", 0);
+      stackSize = compound.getIntOr("MaxStackSize", 0);
    }
 
    @Override
@@ -164,6 +176,7 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
    @Override
    public void setEnabled(boolean bo) {
       enabled = bo;
+      saveData();
    }
 
    @Override
@@ -174,6 +187,7 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
    @Override
    public void setLanguage(String lang) {
       scriptLanguage = lang;
+      saveData();
    }
 
    @Override
@@ -194,15 +208,15 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
 
       IPlayer<?> iPlayer = getIPlayer(event);
       if (iPlayer != null) {
-         String dimID = iPlayer.getWorld().getMCLevel().dimensionTypeId().location().toString();
+         String dimID = noppes.npcs.util.Compat.dimensionTypeId(iPlayer.getWorld().getMCLevel()).identifier().toString();
          double x = Math.round(iPlayer.getX() * 100.0d) / 100.0d;
          double y = Math.round(iPlayer.getY() * 100.0d) / 100.0d;
          double z = Math.round(iPlayer.getZ() * 100.0d) / 100.0d;
          MutableComponent posClick = Component.literal("dimension ID:" + dimID + "; X:" + x + "; Y:" + y + "; Z:" + z);
          Style style = posClick.getStyle().withColor(ChatFormatting.BLUE);
          style = style.withUnderlined(true);
-         style = style.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/noppes world tp @p " + dimID + " " + x + " " + y + " "+z));
-         style = style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("script.hover.error.pos.tp")));
+         style = style.withClickEvent(new ClickEvent.RunCommand( "/noppes world tp @p " + dimID + " " + x + " " + y + " "+z));
+         style = style.withHoverEvent(new HoverEvent.ShowText( Component.translatable("script.hover.error.pos.tp")));
          posClick.setStyle(style);
          message.append(Component.literal("Player: \"").withStyle(ChatFormatting.DARK_GRAY))
                  .append(Component.literal(iPlayer.getName()).withStyle(ChatFormatting.GRAY))
@@ -255,6 +269,7 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
       } else {
          throw new CustomNPCsException("Stack size has to be between 1 and " + stackSize);
       }
+      saveData();
    }
 
    @Override
@@ -269,6 +284,7 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
       }
 
       durabilityValue = value;
+      saveData();
    }
 
    @Override
@@ -283,6 +299,7 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
       }
 
       durabilityShow = bo;
+      saveData();
    }
 
    @Override
@@ -297,6 +314,7 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
       }
 
       durabilityColor = color;
+      saveData();
    }
 
    @Override
@@ -311,21 +329,22 @@ public class ItemScriptedWrapper extends ItemStackWrapper implements IItemScript
       }
 
       itemColor = color;
+      saveData();
    }
 
    public void saveScriptData() {
-      CompoundTag c = item.getTag();
+      CompoundTag c = noppes.npcs.util.Compat.getTag(item);
       if (c == null) {
-         item.setTag(c = new CompoundTag());
+         noppes.npcs.util.Compat.setTag(item, c = new CompoundTag());
       }
 
       c.put("ScriptedData", getScriptNBT(new CompoundTag()));
    }
 
    public void loadScriptData() {
-      CompoundTag c = item.getTag();
+      CompoundTag c = noppes.npcs.util.Compat.getTag(item);
       if (c != null) {
-         setScriptNBT(c.getCompound("ScriptedData"));
+         setScriptNBT(c.getCompoundOrEmpty("ScriptedData"));
       }
    }
 

@@ -12,7 +12,7 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.synchronization.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -26,11 +26,11 @@ import noppes.npcs.roles.RoleFollower;
 
 public class CmdNPC {
 
-   public static final SuggestionProvider<CommandSourceStack> VISIBLE = SuggestionProviders.register(new ResourceLocation(CustomNpcs.MODID, "visible"), (context, builder) -> SharedSuggestionProvider.suggest(new String[]{"true", "false", "semi"}, builder));
+   public static final SuggestionProvider<CommandSourceStack> VISIBLE = SuggestionProviders.register(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "visible"), (context, builder) -> SharedSuggestionProvider.suggest(new String[]{"true", "false", "semi"}, builder));
 
    public static LiteralArgumentBuilder<CommandSourceStack> register() {
        return Commands.literal("npc")
-               .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+               .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                .then(Commands.argument("npc", StringArgumentType.string())
                        .then(Commands.literal("home")
                                .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes((context) -> {
@@ -119,7 +119,7 @@ public class CmdNPC {
                                   EntityCustomNpc npc = new EntityCustomNpc(CustomEntities.entityCustomNpc, pw);
                                   npc.display.setName(name);
                                   Vec3 pos = context.getSource().getPosition();
-                                  npc.absMoveTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
+                                  npc.snapTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
                                   npc.ais.setStartPos(new BlockPos((int)pos.x, (int)pos.y, (int)pos.z));
                                   pw.addFreshEntity(npc);
                                   npc.setHealth(npc.getMaxHealth());

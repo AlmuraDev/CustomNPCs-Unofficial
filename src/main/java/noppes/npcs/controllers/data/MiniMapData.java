@@ -8,7 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import noppes.npcs.api.IPos;
 import noppes.npcs.api.NpcAPI;
@@ -34,7 +34,7 @@ public class MiniMapData implements IMiniMapData {
 
     public MiniMapData() {
         color = (int) ((double) 0xFF000000 + Math.random() * (double) 0xFFFFFF);
-        dimIDs.add(ResourceKey.create(Registries.DIMENSION, new ResourceLocation("minecraft", "overworld")));
+        dimIDs.add(ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("minecraft", "overworld")));
     }
 
     public void setQuestId(int id) { questId = id; }
@@ -49,7 +49,7 @@ public class MiniMapData implements IMiniMapData {
                 int eq = 0;
                 for (ResourceKey<Level> idp : dimIDs) {
                     for (ResourceKey<Level> idd : mmd.dimIDs) {
-                        if (idp.location().equals(idd.location())) { eq++; break; }
+                        if (idp.identifier().equals(idd.identifier())) { eq++; break; }
                     }
                 }
                 equalDimIDs = dimIDs.size() == eq;
@@ -67,7 +67,7 @@ public class MiniMapData implements IMiniMapData {
     @Override
     public List<String> getDimensions() {
         List<String> list = new ArrayList<>();
-        for (ResourceKey<Level> key : dimIDs) { list.add(key.location().toString()); }
+        for (ResourceKey<Level> key : dimIDs) { list.add(key.identifier().toString()); }
         return list;
     }
 
@@ -106,24 +106,24 @@ public class MiniMapData implements IMiniMapData {
     }
 
     public void load(CompoundTag compound) {
-        isEnable = compound.getBoolean("IsEnable");
-        questId = compound.getInt("QuestID");
-        taskId = compound.getInt("TaskID");
-        color = compound.getInt("Color");
-        id = compound.getInt("ID");
-        type = compound.getString("Type");
-        name = Util.instance.deleteColor(compound.getString("Name"));
-        icon = compound.getString("Icon");
-        pos = Objects.requireNonNull(NpcAPI.Instance()).getIPos(BlockPos.of(compound.getLong("Pos")));
+        isEnable = compound.getBooleanOr("IsEnable", false);
+        questId = compound.getIntOr("QuestID", 0);
+        taskId = compound.getIntOr("TaskID", 0);
+        color = compound.getIntOr("Color", 0);
+        id = compound.getIntOr("ID", 0);
+        type = compound.getStringOr("Type", "");
+        name = Util.instance.deleteColor(compound.getStringOr("Name", ""));
+        icon = compound.getStringOr("Icon", "");
+        pos = Objects.requireNonNull(NpcAPI.Instance()).getIPos(BlockPos.of(compound.getLongOr("Pos", 0L)));
         gsonData.clear();
-        ListTag gsonList = compound.getList("GsonData", 10);
+        ListTag gsonList = compound.getListOrEmpty("GsonData");
         for (int i = 0; i < gsonList.size(); i++){
-            CompoundTag gsonNBT = compound.getList("GsonData", 10).getCompound(i);
-            gsonData.put(gsonNBT.getString("K"), gsonNBT.getString("V"));
+            CompoundTag gsonNBT = compound.getListOrEmpty("GsonData").getCompoundOrEmpty(i);
+            gsonData.put(gsonNBT.getStringOr("K", ""), gsonNBT.getStringOr("V", ""));
         }
-        ListTag dimsList = compound.getList("DimensionID", 8);
+        ListTag dimsList = compound.getListOrEmpty("DimensionID");
         for (int i = 0; i < dimsList.size(); i++){
-            dimIDs.add(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(dimsList.getString(i))));
+            dimIDs.add(ResourceKey.create(Registries.DIMENSION, Identifier.parse(dimsList.getStringOr(i, ""))));
         }
         update = false;
     }
@@ -148,7 +148,7 @@ public class MiniMapData implements IMiniMapData {
         }
         compound.put("GsonData", gsonList);
         ListTag dimsList = new ListTag();
-        for (ResourceKey<Level> key : dimIDs) { dimsList.add(StringTag.valueOf(key.location().toString())); }
+        for (ResourceKey<Level> key : dimIDs) { dimsList.add(StringTag.valueOf(key.identifier().toString())); }
         compound.put("DimensionID", dimsList);
         return compound;
     }
@@ -165,7 +165,7 @@ public class MiniMapData implements IMiniMapData {
     public void setDimensions(String ... dimensions) {
         if (dimensions == null || dimensions.length == 0) { return; }
         dimIDs.clear();
-        for (String dim : dimensions) { dimIDs.add(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(dim))); }
+        for (String dim : dimensions) { dimIDs.add(ResourceKey.create(Registries.DIMENSION, Identifier.parse(dim))); }
     }
 
     @Override
@@ -233,7 +233,7 @@ public class MiniMapData implements IMiniMapData {
         StringBuilder ds = new StringBuilder();
         for (ResourceKey<Level> id : dimIDs) {
             if (!ds.isEmpty()) { ds.append(", "); }
-            ds.append(id.location());
+            ds.append(id.identifier());
         }
         ds = new StringBuilder("[" + ds + "]");
         String qd = "";

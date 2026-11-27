@@ -29,7 +29,7 @@ public class EntityAIWatchClosest extends Goal {
        if (npc.getRandom().nextFloat() < 0.002F && !npc.isInteracting()) {
          if (npc.getTarget() != null) { closestEntity = npc.getTarget(); }
          if (watchedClass == Player.class) { closestEntity = npc.level().getNearestPlayer(npc, maxDistance); }
-         else { closestEntity = npc.level().getNearestEntity(watchedClass, predicate, npc, npc.getX(), npc.getEyeY(), npc.getZ(), npc.getBoundingBox().inflate(maxDistance, 3.0D, maxDistance)); }
+         else if (npc.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) { closestEntity = serverLevel.getNearestEntity(watchedClass, predicate, npc, npc.getX(), npc.getEyeY(), npc.getZ(), npc.getBoundingBox().inflate(maxDistance, 3.0D, maxDistance)); }
       }
       return closestEntity != null;
    }

@@ -4,8 +4,7 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.wrapper.gui.CustomGuiComponentWrapper;
 import noppes.npcs.client.gui.custom.GuiCustom;
@@ -35,10 +34,9 @@ public class PacketGuiComponentUpdate extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
-      if (Minecraft.getInstance().screen instanceof GuiCustom cGui) {
+      if (Minecraft.getInstance().gui.screen() instanceof GuiCustom cGui) {
          CustomGuiComponentWrapper component = (CustomGuiComponentWrapper) cGui.guiWrapper.getComponentUuid(id);
          if (component != null) {
             component.fromNBT(data);

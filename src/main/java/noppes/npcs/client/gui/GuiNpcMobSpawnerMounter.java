@@ -54,7 +54,7 @@ public class GuiNpcMobSpawnerMounter extends GuiNPCInterface implements IGuiData
       addButton(2, x, y + 44, "spawner.mountplayer")
               .setSize(82, 20);
       addButton(66, x, y + 74, "gui.done")
-              .setSize(80, 20)
+              .setSizes(80, 20)
               .setHoverTexts("hover.exit");
       // tabs
       if (showingClones != 0 && showingClones != 2) { showEntities(); }
@@ -74,7 +74,7 @@ public class GuiNpcMobSpawnerMounter extends GuiNPCInterface implements IGuiData
             String sel = scroll.getSelected();
             if (sel.isEmpty()) { return; }
             switch (showingClones) {
-               case 0: Packets.sendServer(new SPacketToolMounter(0, ClientCloneController.Instance.getCloneData(player.createCommandSourceStack(), sel, activeTab))); break;
+               case 0: Packets.sendServer(new SPacketToolMounter(0, ClientCloneController.Instance.getCloneData(null, sel, activeTab))); break;
                case 1: Packets.sendServer(new SPacketToolMounter(2, sel, -1)); break;
                case 2: Packets.sendServer(new SPacketToolMounter(1, sel, activeTab)); break;
             }
@@ -97,9 +97,9 @@ public class GuiNpcMobSpawnerMounter extends GuiNPCInterface implements IGuiData
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      ListTag nbtList = compound.getList("List", 8);
+      ListTag nbtList = compound.getListOrEmpty("List");
       list.clear();
-      for(int i = 0; i < nbtList.size(); ++i) { list.add(nbtList.getString(i)); }
+      for(int i = 0; i < nbtList.size(); ++i) { list.add(nbtList.getStringOr(i, "")); }
       scroll.setList(list);
    }
 

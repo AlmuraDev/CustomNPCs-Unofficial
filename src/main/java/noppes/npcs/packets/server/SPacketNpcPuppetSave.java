@@ -3,7 +3,7 @@ package noppes.npcs.packets.server;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -41,7 +41,7 @@ public class SPacketNpcPuppetSave extends PacketServerBasic {
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         CompoundTag original = npc.puppet.save(new CompoundTag());
-        Set<String> names = data.getAllKeys();
+        Set<String> names = data.keySet();
         for (String name : names) { original.put(name, Objects.requireNonNull(data.get(name))); }
         npc.puppet.load(original);
         npc.updateClient = true;

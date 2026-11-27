@@ -39,7 +39,7 @@ public class GuiBorderBlock extends GuiNPCInterface
       int y = guiTop + 40;
       // availability
       addButton(4, x - 20, y, "availability.available")
-              .setSize(120, 20)
+              .setSizes(120, 20)
               .setHoverTexts("border.hover.availability");
       int color = new Color(0xFFFFFF).getRGB();
       // height
@@ -59,11 +59,11 @@ public class GuiBorderBlock extends GuiNPCInterface
       // gm type
       addLabel(2, xl, (y += 24) + 5, "gui.creative").setColor(color);
       addYesNo(5, x - 1, y, tile.creative)
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setHoverTexts("border.hover.creative");
       // exit
       addButton(66, x - 20, guiTop + 188, "gui.done")
-              .setSize(120, 20)
+              .setSizes(120, 20)
               .setHoverTexts("hover.exit");
    }
 
@@ -78,7 +78,7 @@ public class GuiBorderBlock extends GuiNPCInterface
 
    @Override
    public void save() {
-      if (tile != null) { Packets.sendServer(new SPacketTileEntitySave(tile.saveWithFullMetadata())); }
+      if (tile != null) { Packets.sendServer(new SPacketTileEntitySave(noppes.npcs.util.Compat.saveBlockEntity(tile))); }
    }
 
    public void setGuiData(CompoundTag compound) {

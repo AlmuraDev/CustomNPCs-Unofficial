@@ -10,14 +10,13 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.server.permission.PermissionAPI;
-import net.minecraftforge.server.permission.events.PermissionGatherEvent;
-import net.minecraftforge.server.permission.events.PermissionGatherEvent.Nodes;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
-import net.minecraftforge.server.permission.nodes.PermissionTypes;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.server.permission.PermissionAPI;
+import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
+import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent.Nodes;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
 import noppes.npcs.packets.Packets;
 import noppes.npcs.packets.client.PacketGuiClose;
 import noppes.npcs.packets.client.PacketSync;
@@ -141,13 +140,13 @@ public class CustomNpcsPermissions {
          if (file.exists()) {
             try {
                CompoundTag compound = NBTJsonUtil.LoadFile(file);
-               for (String nodeName :  compound.getAllKeys()) {
+               for (String nodeName :  compound.keySet()) {
                   boolean found = false;
-                  ListTag list = compound.getList(nodeName, 8);
+                  ListTag list = compound.getListOrEmpty(nodeName);
                   for (PermissionNode<Boolean> node : nodes) {
                      if (node.getNodeName().equals(nodeName)) {
                         permissions.get(node).clear();
-                        for (int i = 0; i < list.size(); i++) { permissions.get(node).add(list.getString(i)); }
+                        for (int i = 0; i < list.size(); i++) { permissions.get(node).add(list.getStringOr(i, "")); }
                         found = true;
                         break;
                      }
@@ -157,7 +156,7 @@ public class CustomNpcsPermissions {
                      PermissionNode<Boolean> node = new PermissionNode<>(nodeName.substring(0, j), nodeName.substring(j + 1),
                              PermissionTypes.BOOLEAN, (player, id, context) -> inData(nodeName, player));
                      permissions.put(node, new ArrayList<>());
-                     for (int i = 0; i < list.size(); i++) { permissions.get(node).add(list.getString(i)); }
+                     for (int i = 0; i < list.size(); i++) { permissions.get(node).add(list.getStringOr(i, "")); }
                   }
                }
             }
@@ -204,7 +203,7 @@ public class CustomNpcsPermissions {
 
    public static boolean hasPermission(ServerPlayer player, PermissionNode<Boolean> permission) {
       if (permission == null) { return true; }
-      if (CustomNpcs.OpsOnly && (player == null || !player.hasPermissions(4))) { return false; }
+      if (CustomNpcs.OpsOnly && (player == null || !noppes.npcs.util.Compat.hasPermission(player, 4))) { return false; }
       return CustomNpcs.DisablePermissions ?
               PermissionAPI.getPermission(player, ADMIN) || PermissionAPI.getPermission(player, permission) :
               ADMIN.getDefaultResolver().resolve(player, player.getUUID()) ||
@@ -264,7 +263,6 @@ public class CustomNpcsPermissions {
       return compound;
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static void putToData(Map<Component, List<Component>> data) {
       data.clear();
       for (PermissionNode<Boolean> node : new ArrayList<>(permissions.keySet())) {
@@ -274,15 +272,14 @@ public class CustomNpcsPermissions {
       }
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static void set(CompoundTag compound) {
       ArrayList<PermissionNode<Boolean>> nodes = new ArrayList<>(permissions.keySet());
-      for (String nodeName : compound.getAllKeys()) {
+      for (String nodeName : compound.keySet()) {
          for (PermissionNode<Boolean> node : nodes) {
             if (node.getNodeName().equals(nodeName)) {
-               ListTag list = compound.getList(nodeName, 8);
+               ListTag list = compound.getListOrEmpty(nodeName);
                permissions.get(node).clear();
-               for (int i = 0; i < list.size(); i++) { permissions.get(node).add(list.getString(i)); }
+               for (int i = 0; i < list.size(); i++) { permissions.get(node).add(list.getStringOr(i, "")); }
                break;
             }
          }

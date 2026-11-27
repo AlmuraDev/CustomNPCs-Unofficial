@@ -6,8 +6,8 @@ import net.minecraft.world.entity.LivingEntity;
 
 public interface AnimationBase {
 
-   void animatePre(float var1, float var2, float var3, float var4, float var5, Entity var6, HumanoidModel<? extends LivingEntity> var7, int var8);
+   void animatePre(float var1, float var2, float var3, float var4, float var5, Entity var6, HumanoidModel<?> var7, int var8);
 
-   void animatePost(float var1, float var2, float var3, float var4, float var5, Entity var6, HumanoidModel<? extends LivingEntity> var7, int var8);
+   void animatePost(float var1, float var2, float var3, float var4, float var5, Entity var6, HumanoidModel<?> var7, int var8);
 
 }

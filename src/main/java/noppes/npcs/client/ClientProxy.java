@@ -12,22 +12,16 @@ import java.util.concurrent.CompletableFuture;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.netty.buffer.Unpooled;
-import net.minecraft.client.ClientRecipeBook;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.RecipeBookCategories;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
@@ -36,10 +30,9 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.stats.RecipeBook;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.thread.BlockableEventLoop;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,14 +45,12 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.ConfigScreenHandler;
-import net.minecraftforge.client.settings.KeyMappingLookup;
-import net.minecraftforge.client.settings.KeyModifier;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.LogicalSidedProvider;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.fml.ModContainer;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.neoforge.client.settings.KeyMappingLookup;
+import net.neoforged.neoforge.client.settings.KeyModifier;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.LogicalSide;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import noppes.npcs.*;
 import noppes.npcs.api.ICustomElement;
 import noppes.npcs.api.NpcAPI;
@@ -98,7 +89,6 @@ import noppes.npcs.client.particles.EntityEnderFX;
 import noppes.npcs.client.particles.CustomParticleType;
 import noppes.npcs.client.parts.ModelData;
 import noppes.npcs.client.parts.ModelPartData;
-import noppes.npcs.client.util.ClientRecipeRegister;
 import noppes.npcs.client.util.CustomNpcsLangPack;
 import noppes.npcs.config.CustomNpcsGuiFactory;
 import noppes.npcs.constants.EnumGuiType;
@@ -111,7 +101,6 @@ import noppes.npcs.entity.data.DataAnimation;
 import noppes.npcs.items.custom.CustomBow;
 import noppes.npcs.items.custom.CustomFishingRod;
 import noppes.npcs.items.custom.CustomShield;
-import noppes.npcs.mixin.client.IClientRecipeBookMixin;
 import noppes.npcs.mixin.client.IKeyMappingMixin;
 import noppes.npcs.potions.PotionData;
 import noppes.npcs.shared.client.gui.listeners.IGuiInterface;
@@ -135,8 +124,8 @@ public class ClientProxy extends CommonProxy {
    public static FontContainer Font;
    public static FontContainer LogFont;
    public static ModelData data;
-   public static PlayerModel<LivingEntity> playerModel;
-   public static HumanoidArmorLayer<EntityCustomNpc, HumanoidModel<EntityCustomNpc>, HumanoidModel<EntityCustomNpc>> armorLayer;
+   public static PlayerModel playerModel;
+   public static HumanoidArmorLayer<?, ?, ?> armorLayer;
 
    // New from Unofficial (BetaZavr)
    public static final Map<String, TempFile> loadFiles = new TreeMap<>();
@@ -162,9 +151,9 @@ public class ClientProxy extends CommonProxy {
    }
 
    public void enqueueWork(Runnable runnable) {
-      BlockableEventLoop<?> executor = LogicalSidedProvider.WORKQUEUE.get(LogicalSide.CLIENT);
+      Minecraft executor = Minecraft.getInstance();
       if (!executor.isSameThread()) {
-         executor.submitAsync(runnable);
+         executor.execute(runnable);
       }
       else {
          runnable.run();
@@ -182,27 +171,8 @@ public class ClientProxy extends CommonProxy {
          CustomNpcResourceListener listener = new CustomNpcResourceListener();
          ((ReloadableResourceManager)Minecraft.getInstance().getResourceManager()).registerReloadListener(listener);
          listener.onResourceManagerReload(Minecraft.getInstance().getResourceManager());
-         MenuScreens.register(CustomContainer.container_carpentrybench, GuiNpcCarpentryBench::new);
-         MenuScreens.register(CustomContainer.container_mail, GuiMailmanWrite::new);
-         MenuScreens.register(CustomContainer.container_managebanks, GuiNpcManageBanks::new);
-         MenuScreens.register(CustomContainer.container_managerecipes, GuiNpcManageRecipes::new);
-         MenuScreens.register(CustomContainer.container_merchantadd, GuiMerchantAdd::new);
-         MenuScreens.register(CustomContainer.container_bank, GuiNPCBankChest::new);
-         MenuScreens.register(CustomContainer.container_companion, GuiNpcCompanionInv::new);
-         MenuScreens.register(CustomContainer.container_follower, GuiNpcFollower::new);
-         MenuScreens.register(CustomContainer.container_followerhire, GuiNpcFollowerHire::new);
-         MenuScreens.register(CustomContainer.container_followersetup, GuiNpcFollowerSetup::new);
-         MenuScreens.register(CustomContainer.container_inv, GuiNpcInv::new);
-         MenuScreens.register(CustomContainer.container_itemgiver, GuiNpcItemGiver::new);
-         MenuScreens.register(CustomContainer.container_trader, GuiNPCTrader::new);
-         MenuScreens.register(CustomContainer.container_tradersetup, SubGuiNPCManageDeal::new);
-         MenuScreens.register(CustomContainer.container_customgui, (ContainerCustomGui container, Inventory inv, Component comp) -> {
-            GuiCustom gui = new GuiCustom(container, inv, comp);
-            gui.setGuiData(container.data);
-            return gui;
-         });
          new MusicController();
-         MinecraftForge.EVENT_BUS.register(new ClientTickHandler());
+         NeoForge.EVENT_BUS.register(new ClientTickHandler());
          new PresetController(CustomNpcs.Dir);
          if (CustomNpcs.EnableUpdateChecker) {
             VersionChecker checker = new VersionChecker();
@@ -211,41 +181,59 @@ public class ClientProxy extends CommonProxy {
          PixelmonHelper.loadClient();
 
          // New from Unofficial (BetaZavr)
-         MenuScreens.register(CustomContainer.container_questtypeitem, SubGuiNpcQuestTypeItem::new);
-         MenuScreens.register(CustomContainer.container_managetransport, GuiNpcManageTransporters::new);
-         MenuScreens.register(CustomContainer.container_availability_item, SubGuiNpcAvailabilityItemStacks::new);
-         MenuScreens.register(CustomContainer.container_builder, GuiBuilderTools::new);
-         MenuScreens.register(CustomContainer.container_custom_chest, GuiCustomContainer::new);
-         MenuScreens.register(CustomContainer.container_dropsetup, SubGuiDropEdit::new);
-         MenuScreens.register(CustomContainer.container_npc_dead, GuiNPCDeadInventory::new);
-         MenuScreens.register(CustomContainer.container_auction_create_lot, SubGuiNpcAuctionCreateLot::new);
-         MenuScreens.register(CustomContainer.container_auction_forbidden_item, SubGuiNpcAuctionForbiddenItem::new);
 
          Optional<? extends ModContainer> cont = ModList.get().getModContainerById(CustomNpcs.MODID);
-         cont.ifPresent(modContainer -> modContainer.registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class, CustomNpcsGuiFactory.FACTORY));
+         cont.ifPresent(modContainer -> modContainer.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class, CustomNpcsGuiFactory.FACTORY));
 
-         for (ICustomElement element : CustomItems.customitems) {
-            if (element instanceof CustomShield shield) {
-               ItemProperties.register(shield, new ResourceLocation("blocking"),
-                       (stack, level, entity, option) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
-            }
-            else if (element instanceof CustomBow bow) {
-               ItemProperties.register(bow, new ResourceLocation("pull"),
-                       (stack, level, entity, option) -> entity == null || entity.getUseItem() != stack ? 0.0F : (float) (stack.getUseDuration() - entity.getUseItemRemainingTicks()) / bow.getSpeed());
-               ItemProperties.register(bow, new ResourceLocation("pulling"),
-                       (stack, level, entity, option) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
-            }
-            else if (element instanceof CustomFishingRod fishingRod) {
-               ItemProperties.register(fishingRod, new ResourceLocation("cast"), (stack, level, entity, option) -> {
-                  if (entity == null) { return 0.0F; }
-                  boolean isMainStack = entity.getMainHandItem() == stack;
-                  boolean isOffStack = !isMainStack && entity.getOffhandItem() == stack;
-                  return (isMainStack || isOffStack) && entity instanceof Player player && player.fishing != null ? 1.0F : 0.0F;
-               });
-            }
-         }
+         // 26.3: shield blocking, bow pull and rod cast come from the custom items' item definitions
          CustomNpcsLangPack.load();
       });
+   }
+
+    private static final java.util.Map<String, net.minecraft.client.KeyMapping.Category> CATEGORIES = new java.util.HashMap<>();
+
+   /** 26.3 key categories are registered ids; scripts' category names get one each (customnpcs:<name>). */
+   @SuppressWarnings("deprecation")
+   public static net.minecraft.client.KeyMapping.Category scriptCategory(String name) {
+       return CATEGORIES.computeIfAbsent(name == null ? "" : name, n -> {
+           String path = n.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_./-]", "_");
+           if (path.isEmpty()) { return net.minecraft.client.KeyMapping.Category.MISC; }
+           net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath(noppes.npcs.CustomNpcs.MODID, path);
+           try { return net.minecraft.client.KeyMapping.Category.register(id); }
+           catch (IllegalArgumentException alreadyRegistered) { return new net.minecraft.client.KeyMapping.Category(id); }
+       });
+   }
+
+   /** 1.20 registered these in load(); 26.3 takes them in RegisterMenuScreensEvent. */
+   public static void registerMenuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+      event.register(CustomContainer.container_carpentrybench, GuiNpcCarpentryBench::new);
+      event.register(CustomContainer.container_mail, GuiMailmanWrite::new);
+      event.register(CustomContainer.container_managebanks, GuiNpcManageBanks::new);
+      event.register(CustomContainer.container_managerecipes, GuiNpcManageRecipes::new);
+      event.register(CustomContainer.container_merchantadd, GuiMerchantAdd::new);
+      event.register(CustomContainer.container_bank, GuiNPCBankChest::new);
+      event.register(CustomContainer.container_companion, GuiNpcCompanionInv::new);
+      event.register(CustomContainer.container_follower, GuiNpcFollower::new);
+      event.register(CustomContainer.container_followerhire, GuiNpcFollowerHire::new);
+      event.register(CustomContainer.container_followersetup, GuiNpcFollowerSetup::new);
+      event.register(CustomContainer.container_inv, GuiNpcInv::new);
+      event.register(CustomContainer.container_itemgiver, GuiNpcItemGiver::new);
+      event.register(CustomContainer.container_trader, GuiNPCTrader::new);
+      event.register(CustomContainer.container_tradersetup, SubGuiNPCManageDeal::new);
+      event.register(CustomContainer.container_customgui, (ContainerCustomGui container, Inventory inv, Component comp) -> {
+            GuiCustom gui = new GuiCustom(container, inv, comp);
+            gui.setGuiData(container.data);
+            return gui;
+         });
+      event.register(CustomContainer.container_questtypeitem, SubGuiNpcQuestTypeItem::new);
+      event.register(CustomContainer.container_managetransport, GuiNpcManageTransporters::new);
+      event.register(CustomContainer.container_availability_item, SubGuiNpcAvailabilityItemStacks::new);
+      event.register(CustomContainer.container_builder, GuiBuilderTools::new);
+      event.register(CustomContainer.container_custom_chest, GuiCustomContainer::new);
+      event.register(CustomContainer.container_dropsetup, SubGuiDropEdit::new);
+      event.register(CustomContainer.container_npc_dead, GuiNPCDeadInventory::new);
+      event.register(CustomContainer.container_auction_create_lot, SubGuiNpcAuctionCreateLot::new);
+      event.register(CustomContainer.container_auction_forbidden_item, SubGuiNpcAuctionForbiddenItem::new);
    }
 
    public static PlayerData getPlayerData() {
@@ -262,16 +250,9 @@ public class ClientProxy extends CommonProxy {
 
    @Deprecated
    public void postload() {
-      MinecraftForge.EVENT_BUS.register(new ClientEventHandler());
+      NeoForge.EVENT_BUS.register(new ClientEventHandler());
       Minecraft mc = Minecraft.getInstance();
-      mc.getItemColors().register((stack, tintIndex) -> new Color(0x8B4513).getRGB(), CustomItems.mount);
-      mc.getItemColors().register((stack, tintIndex) -> {
-         if (stack.getItem() == CustomItems.scripted_item) {
-            IItemStack item = Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(stack);
-            if (!item.isEmpty()) { return ((IItemScripted)item).getColor(); }
-         }
-         return -1;
-      }, CustomItems.scripted_item);
+      // 26.3: item tints are item definition tint sources (ClientRegisterEvents)
       mcWrapper = new WrapperMinecraft(mc);
       ArmorersWorkshopHelper.register();
 
@@ -314,7 +295,7 @@ public class ClientProxy extends CommonProxy {
 
    public static Screen getGui(EnumGuiType gui, EntityNPCInterface npc, FriendlyByteBuf buf) {
       ClientEvent.PreGetGuiCustomNpcs preEvent = new ClientEvent.PreGetGuiCustomNpcs(npc, gui, buf);
-      MinecraftForge.EVENT_BUS.post(preEvent);
+      noppes.npcs.util.Compat.post(NeoForge.EVENT_BUS, preEvent);
       if (preEvent.isCanceled()) { return null; }
       if (preEvent.returnGui != null) { return preEvent.returnGui; }
       Minecraft mc = Minecraft.getInstance();
@@ -352,7 +333,7 @@ public class ClientProxy extends CommonProxy {
          case SetupTransporter: returnGui = new SubGuiNpcTransporter(preEvent.npc); break;
          case SetupBank: returnGui = new SubGuiNpcBankSetup(preEvent.npc); break;
          case NpcRemote: {
-            if (mc.screen == null) { returnGui = new GuiNpcRemoteEditor(); }
+            if (mc.gui.screen() == null) { returnGui = new GuiNpcRemoteEditor(); }
             break;
          }
          case PlayerMailbox: returnGui = new GuiMailbox(); break;
@@ -384,7 +365,7 @@ public class ClientProxy extends CommonProxy {
             if (quest != null) {
                int size = preEvent.buffer.readInt();
                Map<Integer, ItemStack> rewardItems = new TreeMap<>();
-               for (int i = 0; i < size; i++) { rewardItems.put(i, preEvent.buffer.readItem()); }
+               for (int i = 0; i < size; i++) { rewardItems.put(i, noppes.npcs.util.Compat.readItem(preEvent.buffer)); }
                returnGui = new GuiNpcQuestChooseReward(quest, rewardItems);
             }
             break;
@@ -410,7 +391,7 @@ public class ClientProxy extends CommonProxy {
          }
       }
       ClientEvent.PostGetGuiCustomNpcs postEvent = new ClientEvent.PostGetGuiCustomNpcs(preEvent.npc, preEvent.guiType, preEvent.buffer, returnGui);
-      MinecraftForge.EVENT_BUS.post(postEvent);
+      noppes.npcs.util.Compat.post(NeoForge.EVENT_BUS, postEvent);
       if (postEvent.buffer != null) { postEvent.buffer.release(); }
       if (postEvent.isCanceled()) { return null; }
       return postEvent.returnGui;
@@ -423,7 +404,7 @@ public class ClientProxy extends CommonProxy {
          Screen guiscreen = getGui(gui,
                  npc != null ? npc : NoppesUtilServer.getEditingNpc(minecraft.player),
                  buffer != null ? buffer : new FriendlyByteBuf(Unpooled.buffer()));
-         if (guiscreen != null) { minecraft.setScreen(guiscreen); }
+         if (guiscreen != null) { minecraft.gui.setScreen(guiscreen); }
       }
    }
 
@@ -432,9 +413,9 @@ public class ClientProxy extends CommonProxy {
       Minecraft minecraft = Minecraft.getInstance();
       if (player.level().isClientSide()) {
          if (guiscreen instanceof Screen screen) {
-            ClientEvent.NextToGuiCustomNpcs event = new ClientEvent.NextToGuiCustomNpcs(NoppesUtilServer.getEditingNpc(player), minecraft.screen, screen);
-            MinecraftForge.EVENT_BUS.post(event);
-            if (event.returnGui != null && !event.isCanceled()) { minecraft.setScreen(event.returnGui); }
+            ClientEvent.NextToGuiCustomNpcs event = new ClientEvent.NextToGuiCustomNpcs(NoppesUtilServer.getEditingNpc(player), minecraft.gui.screen(), screen);
+            noppes.npcs.util.Compat.post(NeoForge.EVENT_BUS, event);
+            if (event.returnGui != null && !event.isCanceled()) { minecraft.gui.setScreen(event.returnGui); }
          }
          else if (guiscreen instanceof EnumGuiType guiType) {
             openGui(null, guiType, null);
@@ -448,13 +429,13 @@ public class ClientProxy extends CommonProxy {
       if (string.equals("Block")) {
          BlockPos pos = (BlockPos)ob[0];
          BlockState state = (BlockState)ob[1];
-         mc.particleEngine.destroy(pos, state);
+         if (mc.level != null) { mc.level.addDestroyBlockEffect(pos, state); }
       }
       else if (string.equals("ModelData")) {
          ModelData data = (ModelData)ob[0];
          ModelPartData particles = (ModelPartData)ob[1];
          EntityCustomNpc npc = (EntityCustomNpc)player;
-         double height = npc.getMyRidingOffset() + (double)data.getBodyY();
+         double height = data.getBodyY();
          RandomSource rand = npc.getRandom();
          for (int i = 0; i < 2; ++i) {
             mc.particleEngine.add(new EntityEnderFX(npc, (rand.nextDouble() - 0.5) * player.getBbWidth(),
@@ -497,7 +478,7 @@ public class ClientProxy extends CommonProxy {
             textFont = new TrueTypeFont(new Font(fontType, java.awt.Font.PLAIN, fontSize), 1.0F);
             useCustomFont = !fontType.equalsIgnoreCase("minecraft");
             if (!useCustomFont || fontType.isEmpty() || fontType.equalsIgnoreCase("default")) {
-               textFont = new TrueTypeFont(new ResourceLocation(CustomNpcs.MODID, "fonts/jetbrainsmono.ttf"), fontSize, 1.0F);
+               textFont = new TrueTypeFont(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "fonts/jetbrainsmono.ttf"), fontSize, 1.0F);
             }
          } catch (Throwable t) {
             LogWriter.except(t);
@@ -525,18 +506,20 @@ public class ClientProxy extends CommonProxy {
          return font;
       }
 
-      public int draw(PoseStack posestack, MultiBufferSource.BufferSource bufferSource, Object obj, float x, float y, int color) {
+      public int draw(PoseStack posestack, noppes.npcs.client.util.NopBufferSource bufferSource, Object obj, float x, float y, int color) {
          String text = obj instanceof Component component ? Util.instance.getOldFormattedText(component) : String.valueOf(obj);
          if (useCustomFont && textFont.hasFont()) { return textFont.draw(posestack, text, x, y, color); }
          else {
-            net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
-            return font.drawInBatch(text, x, y, color, true, posestack.last().pose(), bufferSource,
-                    net.minecraft.client.gui.Font.DisplayMode.NORMAL, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, font.isBidirectional());
+            // 26.3 fonts draw into GUIs (see draw(graphics, ...)); in the world this draws nothing
+            return (int) x + Minecraft.getInstance().font.width(text);
          }
       }
 
-      public int draw(@Nonnull GuiGraphics graphics, Object obj, float x, float y, int color) {
-         return draw(graphics.pose(), graphics.bufferSource(), obj, x, y, color);
+      public int draw(@Nonnull GuiGraphicsExtractor graphics, Object obj, float x, float y, int color) {
+         String text = obj instanceof Component component ? Util.instance.getOldFormattedText(component) : String.valueOf(obj);
+         if (useCustomFont && textFont.hasFont()) { return textFont.draw(graphics, text, x, y, color); }
+         graphics.text(Minecraft.getInstance().font, text, (int) x, (int) y, noppes.npcs.client.util.GuiDraw.argb(color), true);
+         return (int) x + Minecraft.getInstance().font.width(text) + 1;
       }
 
       public String getName() {
@@ -562,7 +545,7 @@ public class ClientProxy extends CommonProxy {
    @Override
    public void init() {
       Minecraft mc = Minecraft.getInstance();
-      if (mc.screen instanceof IGuiInterface) { mc.screen.init(mc, mc.screen.width, mc.screen.height); }
+      if (mc.gui.screen() instanceof IGuiInterface) { mc.gui.screen().init(mc.gui.screen().width, mc.gui.screen().height); }
    }
 
    @Override
@@ -607,8 +590,8 @@ public class ClientProxy extends CommonProxy {
    @Override
    public void playSound(SoundSource category, String sound, double x, double y, double z, float volume, float pitch, boolean streaming, boolean looping) {
       if (category != SoundSource.MUSIC) {
-         if (streaming) { MusicController.Instance.playStreaming(new ResourceLocation(sound), getPlayer(), looping); }
-         else { MusicController.Instance.playMusic(new ResourceLocation(sound), getPlayer(), looping); }
+         if (streaming) { MusicController.Instance.playStreaming(Identifier.parse(sound), getPlayer(), looping); }
+         else { MusicController.Instance.playMusic(Identifier.parse(sound), getPlayer(), looping); }
       }
       else {
          MusicController.Instance.playSound(category, sound, x, y, z, volume, pitch);
@@ -619,7 +602,7 @@ public class ClientProxy extends CommonProxy {
    public void stopSound(int category, String sound) {
       SoundSource source = SoundSource.values()[ValueUtil.onlyPositiveInt(category, SoundSource.values().length)];
       if (sound == null || sound.isEmpty()) { Minecraft.getInstance().getSoundManager().stop(null, source); }
-      else { MusicController.Instance.stopSound(new ResourceLocation(NoppesUtilServer.validLocation(sound)), source); }
+      else { MusicController.Instance.stopSound(Identifier.parse(NoppesUtilServer.validLocation(sound)), source); }
    }
 
    @Override
@@ -629,47 +612,8 @@ public class ClientProxy extends CommonProxy {
    public RecipeManager getRecipeManager() {
       if (CustomNpcs.Server != null) {
          return CustomNpcs.Server.getRecipeManager();
-      } else if (Minecraft.getInstance().level != null) {
-         return Minecraft.getInstance().level.getRecipeManager();
       }
-      return null;
-   }
-
-   @Override
-   public void syncRecipeManager() {
-      super.syncRecipeManager();
-      LocalPlayer player = (LocalPlayer) getPlayer();
-      if (player != null) { syncRecipe(player.getRecipeBook()); }
-   }
-
-   @Override
-   protected void syncRecipe(RecipeBook book) {
-      super.syncRecipe(book);
-      Player player = getPlayer();
-      if (player != null && book instanceof ClientRecipeBook cBook) {
-         Map<RecipeBookCategories, List<RecipeCollection>> collectionsByTab = new HashMap<>(((IClientRecipeBookMixin) cBook).getCollectionsByTab());
-         RegistryAccess registryAccess = player.level().registryAccess();
-         RecipeController rData = RecipeController.getInstance();
-         for (int i = 0; i < 2; i++) {
-            boolean isGlobal = i == 0;
-            List<RecipeCollection> list = new ArrayList<>();
-            for (String group : rData.getGroups(isGlobal)) {
-               List<Recipe<?>> recipes = new ArrayList<>();
-               for (INpcRecipe recipe : isGlobal ? rData.getGlobalRecipes(group) : rData.getAnvilRecipes(group)) {
-                  if (recipe.isValid()) { recipes.add((Recipe<?>) recipe); }
-               }
-               if (!recipes.isEmpty()) {
-                  RecipeCollection recipeCollection = new RecipeCollection(registryAccess, recipes);
-                  recipeCollection.updateKnownRecipes(book);
-                  list.add(recipeCollection);
-               }
-            }
-            collectionsByTab.put(isGlobal ?
-                    ClientRecipeRegister.CRAFTING_CUSTOM_GLOBAL_CATEGORY :
-                    ClientRecipeRegister.CRAFTING_CUSTOM_ANVIL_CATEGORY, list);
-         }
-         ((IClientRecipeBookMixin) cBook).setCollectionsByTab(ImmutableMap.copyOf(collectionsByTab));
-      }
+      return null; // 26.3 clients get no recipes
    }
 
    @Override

@@ -11,8 +11,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -30,27 +29,27 @@ import java.util.List;
 
 public class ItemSoulstoneEmpty extends Item {
 
-   public ItemSoulstoneEmpty() { super((new Properties()).stacksTo(64)); }
+   public ItemSoulstoneEmpty() { super((noppes.npcs.util.Reg.itemProps()).stacksTo(64)); }
 
    public void store(LivingEntity entity, ItemStack stack, ServerPlayer player) {
       if (hasPermission(entity, player) && !(entity instanceof Player)) {
          ItemStack stone = new ItemStack(CustomItems.soulstoneFull);
          CompoundTag compound = new CompoundTag();
-         if (entity.saveAsPassenger(compound)) {
+         if (noppes.npcs.util.Compat.saveEntity(entity, compound)) {
             ServerCloneController.Instance.cleanTags(compound);
-            stone.addTagElement("Entity", compound);
+            noppes.npcs.util.Compat.updateTag(stone, t -> t.put("Entity", compound));
             String name = entity.getEncodeId();
             if (name == null) { name = "generic"; }
-            stone.addTagElement("Name", StringTag.valueOf(name));
+            noppes.npcs.util.Compat.updateTag(stone, t -> t.put("Name", StringTag.valueOf(entity.getEncodeId() == null ? "generic" : entity.getEncodeId())));
             if (entity instanceof EntityNPCInterface npc) {
-               stone.addTagElement("DisplayName", StringTag.valueOf(Component.Serializer.toJson(entity.getName())));
+               noppes.npcs.util.Compat.updateTag(stone, t -> t.put("DisplayName", StringTag.valueOf(noppes.npcs.util.Compat.componentToJson(entity.getName()))));
                if (npc.role.getEnumType() == RoleType.COMPANION) {
                   RoleCompanion role = (RoleCompanion) npc.role;
-                  stone.addTagElement("ExtraText", StringTag.valueOf("companion.stage,: ," + role.stage.name));
+                  noppes.npcs.util.Compat.updateTag(stone, t -> t.put("ExtraText", StringTag.valueOf("companion.stage,: ," + role.stage.name)));
                }
             }
             else if (entity.hasCustomName() && entity.getCustomName() != null) {
-               stone.addTagElement("DisplayName", StringTag.valueOf(Component.Serializer.toJson(entity.getCustomName())));
+               noppes.npcs.util.Compat.updateTag(stone, t -> t.put("DisplayName", StringTag.valueOf(noppes.npcs.util.Compat.componentToJson(entity.getCustomName()))));
             }
             NoppesUtilServer.givePlayerItem(player, player, stone);
             if (!player.isCreative()) {
@@ -81,10 +80,14 @@ public class ItemSoulstoneEmpty extends Item {
    }
 
    // New from Unofficial (BetaZavr)
-   @OnlyIn(Dist.CLIENT)
    @Override
-   public void appendHoverText(@Nonnull ItemStack stack, @Nullable Level worldIn, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
+   public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, net.minecraft.world.item.component.TooltipDisplay tooltipDisplay, java.util.function.Consumer<Component> tooltipAdder, net.minecraft.world.item.TooltipFlag flagIn) {
+      Level worldIn = tooltipContext.level();
+      List<Component> list = new java.util.ArrayList<>();
+      try {
       list.add(Component.translatable("info.item.soulstone.0"));
+   }
+      finally { list.forEach(tooltipAdder); }
    }
 
 }

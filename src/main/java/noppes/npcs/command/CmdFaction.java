@@ -5,7 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.Collection;
 
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import net.minecraft.commands.CommandRuntimeException;
+import noppes.npcs.command.CommandRuntimeException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -21,7 +21,7 @@ public class CmdFaction {
 
     public static LiteralArgumentBuilder<CommandSourceStack> register() {
         return Commands.literal("faction")
-                .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+                .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                 .then(Commands.argument("players", EntityArgument.players())
                         .then(Commands.argument("faction", IntegerArgumentType.integer(0))
                                 .suggests(getFactionSuggests())

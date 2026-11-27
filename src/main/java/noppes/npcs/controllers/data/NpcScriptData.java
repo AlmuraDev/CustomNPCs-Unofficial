@@ -3,7 +3,7 @@ package noppes.npcs.controllers.data;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.*;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 import noppes.npcs.EventHooks;
 import noppes.npcs.api.event.NpcEvent;
 import noppes.npcs.constants.EnumScriptType;
@@ -25,15 +25,15 @@ public class NpcScriptData extends BaseScriptData {
         else { message.append(Component.literal("; ").withStyle(ChatFormatting.DARK_GRAY)); }
         boolean bo = event instanceof NpcEvent && ((NpcEvent) event).npc != null;
         if (bo) {
-            String dimID = ((NpcEvent) event).npc.getWorld() == null ? "overworld" : ((NpcEvent) event).npc.getWorld().getMCLevel().dimensionTypeId().location().toString();
+            String dimID = ((NpcEvent) event).npc.getWorld() == null ? "overworld" : noppes.npcs.util.Compat.dimensionTypeId(((NpcEvent) event).npc.getWorld().getMCLevel()).identifier().toString();
             double x = Math.round(((NpcEvent) event).npc.getX() * 100.0d) / 100.0d;
             double y = Math.round(((NpcEvent) event).npc.getY() * 100.0d) / 100.0d;
             double z = Math.round(((NpcEvent) event).npc.getZ() * 100.0d) / 100.0d;
             MutableComponent posClick = Component.literal("dimension ID:" + dimID + "; X:" + x + "; Y:" + y + "; Z:" + z);
             Style style = posClick.getStyle().withColor(ChatFormatting.BLUE);
             style = style.withUnderlined(true);
-            style = style.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/noppes world tp @p " + dimID + " " + x + " " + y + " "+z));
-            style = style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("script.hover.error.pos.tp")));
+            style = style.withClickEvent(new ClickEvent.RunCommand( "/noppes world tp @p " + dimID + " " + x + " " + y + " "+z));
+            style = style.withHoverEvent(new HoverEvent.ShowText( Component.translatable("script.hover.error.pos.tp")));
             posClick.setStyle(style);
             message.append(Component.literal("NPC \"").withStyle(ChatFormatting.DARK_GRAY))
                     .append(Component.literal(((NpcEvent) event).npc.getName()).withStyle(ChatFormatting.GRAY))

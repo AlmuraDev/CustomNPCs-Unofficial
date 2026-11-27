@@ -2,12 +2,12 @@ package noppes.npcs.packets.server;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -88,33 +88,33 @@ public class SPacketToolMounter extends PacketServerBasic {
       if (data.mounted != null) {
          Entity entity;
          if (type == 0) {
-            Optional<Entity> t = EntityType.create(compound, player.level());
+            Optional<Entity> t = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, player.level()));
             if (t.isPresent()) {
                entity = t.get();
                entity.setPos(data.mounted.getX(), data.mounted.getY(), data.mounted.getZ());
                player.level().addFreshEntity(entity);
-               entity.startRiding(data.mounted, true);
+               entity.startRiding(data.mounted, true, true);
             }
          }
          else if (type == 1) {
             entity = ServerCloneController.Instance.spawn(data.mounted.getX(), data.mounted.getY(), data.mounted.getZ(),
                     tab, name,
                     Objects.requireNonNull(NpcAPI.Instance()).getIWorld(player.level())).getMCEntity();
-            if (entity != null) { entity.startRiding(data.mounted, true); }
+            if (entity != null) { entity.startRiding(data.mounted, true, true); }
          }
          else if (type == 2) {
-            ResourceLocation loc = EntityUtil.getAllEntities(player.level(), false).get(name);
-            EntityType<?> t = ForgeRegistries.ENTITY_TYPES.getValue(loc);
+            Identifier loc = EntityUtil.getAllEntities(player.level(), false).get(name);
+            EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.getValue(loc);
             if (t != null) {
-               entity = t.create(player.level());
+               entity = t.create(player.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.COMMAND, true));
                if (entity != null) {
                   entity.setPos(data.mounted.getX(), data.mounted.getY(), data.mounted.getZ());
                   player.level().addFreshEntity(entity);
-                  entity.startRiding(data.mounted, true);
+                  entity.startRiding(data.mounted, true, true);
                }
             }
          } else {
-            player.startRiding(data.mounted, true);
+            player.startRiding(data.mounted, true, true);
          }
       }
       CustomNpcs.debugData.end("Packets");

@@ -1,10 +1,12 @@
 package noppes.npcs.controllers;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -93,7 +95,7 @@ public class BorderController implements IBorderHandler {
         return regs.toArray(new Zone3D[0]);
     }
 
-    public List<Zone3D> getRegionsInWorld(ResourceLocation location) {
+    public List<Zone3D> getRegionsInWorld(Identifier location) {
         List<Zone3D> regs = new ArrayList<>();
         for (Zone3D reg : regions.values()) {
             if (reg.dimension.equals(location)) { regs.add(reg); }
@@ -119,8 +121,8 @@ public class BorderController implements IBorderHandler {
     }
 
     public Zone3D loadRegion(CompoundTag nbtRegion) {
-        if (nbtRegion != null && nbtRegion.contains("ID", 3) && nbtRegion.getInt("ID") >= 0) {
-            int id = nbtRegion.getInt("ID");
+        if (nbtRegion != null && NBTTags.has(nbtRegion, "ID", 3) && nbtRegion.getIntOr("ID", 0) >= 0) {
+            int id = nbtRegion.getIntOr("ID", 0);
             if (regions.containsKey(id)) {
                 regions.get(id).load(nbtRegion);
                 regions.get(id);
@@ -156,16 +158,16 @@ public class BorderController implements IBorderHandler {
 
     private void loadRegions(File file) throws IOException {
         DataInputStream stream = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new FileInputStream(file))));
-        try { loadRegions(NbtIo.read(stream)); }
-        catch (Exception e) { loadRegions(NbtIo.readCompressed(stream)); }
+        try { loadRegions(noppes.npcs.util.Compat.readNbt(stream)); }
+        catch (Exception e) { loadRegions(noppes.npcs.util.Compat.readCompressed(stream)); }
         stream.close();
     }
 
     public void loadRegions(CompoundTag compound) {
         regions.clear();
-        if (compound.contains("Data", 9)) {
-            for (int i = 0; i < compound.getList("Data", 10).size(); ++i) {
-                loadRegion(compound.getList("Data", 10).getCompound(i));
+        if (NBTTags.has(compound, "Data", 9)) {
+            for (int i = 0; i < compound.getListOrEmpty("Data").size(); ++i) {
+                loadRegion(compound.getListOrEmpty("Data").getCompoundOrEmpty(i));
             }
         }
     }
@@ -187,7 +189,7 @@ public class BorderController implements IBorderHandler {
             File file = new File(saveDir, "borders.dat_new");
             File file1 = new File(saveDir, "borders.dat_old");
             File file2 = new File(saveDir, "borders.dat");
-            NbtIo.writeCompressed(getNBT(), new FileOutputStream(file));
+            noppes.npcs.util.Compat.writeCompressed(getNBT(), new FileOutputStream(file));
             if (file1.exists() && !file1.delete()) { LogWriter.debug("Error delete \"" + file1.getName() + "\" file"); }
             if (!file2.renameTo(file1) || (file2.exists() && !file2.delete())) { LogWriter.debug("Error delete or rename \"" + file2.getName() + "\" file"); }
             if (!file.renameTo(file2) || (file.exists() && !file.delete())) { LogWriter.debug("Error delete or rename \"" + file.getName() + "\" file"); }

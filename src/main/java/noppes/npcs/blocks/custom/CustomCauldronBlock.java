@@ -1,9 +1,11 @@
 package noppes.npcs.blocks.custom;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -23,7 +25,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.api.ICustomElement;
 import noppes.npcs.api.INbt;
 import noppes.npcs.api.wrapper.NBTWrapper;
@@ -39,26 +41,26 @@ public class CustomCauldronBlock extends AbstractCauldronBlock implements ICusto
     private final @Nonnull CustomFluid fluid;
     private final @Nonnull CompoundTag nbtData;
 
-    public CustomCauldronBlock(@Nonnull Properties property, @Nonnull Map<Item, CauldronInteraction> interactions,
+    public CustomCauldronBlock(@Nonnull Properties property, @Nonnull CauldronInteraction.Dispatcher interactions,
                                @Nonnull CustomFluid fluidIn, @Nonnull CompoundTag nbtBlock) {
         super(property, interactions);
         nbtData = nbtBlock;
         fluid = fluidIn;
         SoundEvent fillingSound;
         SoundEvent emptySound;
-        if (nbtData.contains("SoundBucketFill", 8)) {
-            SoundEvent event = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation(nbtData.getString("SoundBucketFill")));
+        if (NBTTags.has(nbtData, "SoundBucketFill", 8)) {
+            SoundEvent event = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.parse(nbtData.getStringOr("SoundBucketFill", "")));
             fillingSound = Objects.requireNonNullElse(event, SoundEvents.BUCKET_FILL_LAVA);
         }
         else { fillingSound = SoundEvents.BUCKET_FILL_LAVA; }
-        if (nbtData.contains("SoundBucketEmpty", 8)) {
-            SoundEvent event = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation(nbtData.getString("SoundBucketEmpty")));
+        if (NBTTags.has(nbtData, "SoundBucketEmpty", 8)) {
+            SoundEvent event = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.parse(nbtData.getStringOr("SoundBucketEmpty", "")));
             emptySound = Objects.requireNonNullElse(event, SoundEvents.BUCKET_EMPTY_LAVA);
         }
         else { emptySound = SoundEvents.BUCKET_EMPTY_LAVA; }
         // 1. Taking liquid from the boiler (empty bucket)
         interactions.put(Items.BUCKET, (state, level, pos, player, hand, stack) -> {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(fluid.getBucket())));
                         player.awardStat(Stats.USE_CAULDRON);
                         player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
@@ -69,13 +71,13 @@ public class CustomCauldronBlock extends AbstractCauldronBlock implements ICusto
                         level.playSound(null, pos, fillingSound, SoundSource.BLOCKS, 1.0F, 1.0F);
                         level.gameEvent(null, GameEvent.FLUID_PICKUP, pos);
                     }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    return InteractionResult.SUCCESS;
                 });
         // 2. FILLING the boiler (bucket with liquid → empty bucket)
         CauldronInteraction fillingBucket = (state, level, pos, player, hand, stack) -> {
             if (state.getBlock() == Blocks.CAULDRON || defaultBlockState().getValue(LayeredCauldronBlock.LEVEL) < LayeredCauldronBlock.MAX_FILL_LEVEL) {
                 int value = state.getBlock() == Blocks.CAULDRON ? 0 : state.getValue(LayeredCauldronBlock.LEVEL);
-                if (!level.isClientSide && value < LayeredCauldronBlock.MAX_FILL_LEVEL) {
+                if (!level.isClientSide() && value < LayeredCauldronBlock.MAX_FILL_LEVEL) {
                     player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BUCKET)));
                     player.awardStat(Stats.FILL_CAULDRON);
                     player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
@@ -83,15 +85,15 @@ public class CustomCauldronBlock extends AbstractCauldronBlock implements ICusto
                     level.playSound(null, pos, emptySound, SoundSource.BLOCKS, 1.0F, 1.0F);
                     level.gameEvent(null, GameEvent.FLUID_PLACE, pos);
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
         };
         interactions.put(fluid.getBucket(), fillingBucket);
-        CauldronInteraction.EMPTY.put(fluid.getBucket(), fillingBucket);
+        net.minecraft.core.cauldron.CauldronInteractions.EMPTY.put(fluid.getBucket(), fillingBucket);
         // 3. Taking liquid from the boiler (empty bottle) → custom bottle
         interactions.put(Items.GLASS_BOTTLE, (state, level, pos, player, hand, stack) -> {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 LogWriter.info("[DEBUG] "+fluid.getBottle());
                 ItemStack filledBottle = new ItemStack(fluid.getBottle());
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filledBottle));
@@ -105,14 +107,14 @@ public class CustomCauldronBlock extends AbstractCauldronBlock implements ICusto
                 level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
                 level.gameEvent(null, GameEvent.FLUID_PICKUP, pos);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         });
         // 4. FILLING the boiler (custom bottle → empty bottle)
         CauldronInteraction fillingBottle = (state, level, pos, player, hand, stack) -> {
             if (stack.getItem() != fluid.getBottle()) return InteractionResult.PASS;
             if (state.getBlock() == Blocks.CAULDRON || defaultBlockState().getValue(LayeredCauldronBlock.LEVEL) < LayeredCauldronBlock.MAX_FILL_LEVEL) {
                 int value = state.getBlock() == Blocks.CAULDRON ? 0 : state.getValue(LayeredCauldronBlock.LEVEL);
-                if (!level.isClientSide && value < LayeredCauldronBlock.MAX_FILL_LEVEL) {
+                if (!level.isClientSide() && value < LayeredCauldronBlock.MAX_FILL_LEVEL) {
                     player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
                     player.awardStat(Stats.FILL_CAULDRON);
                     player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
@@ -120,12 +122,12 @@ public class CustomCauldronBlock extends AbstractCauldronBlock implements ICusto
                     level.playSound(null, pos, emptySound, SoundSource.BLOCKS, 1.0F, 1.0F);
                     level.gameEvent(null, GameEvent.FLUID_PLACE, pos);
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
         };
         interactions.put(fluid.getBottle(), fillingBottle);
-        CauldronInteraction.EMPTY.put(fluid.getBottle(), fillingBottle);
+        net.minecraft.core.cauldron.CauldronInteractions.EMPTY.put(fluid.getBottle(), fillingBottle);
 
         registerDefaultState(stateDefinition.any().setValue(LayeredCauldronBlock.LEVEL, LayeredCauldronBlock.MIN_FILL_LEVEL));
     }
@@ -143,10 +145,10 @@ public class CustomCauldronBlock extends AbstractCauldronBlock implements ICusto
 
     @Override
     @SuppressWarnings("deprecation")
-    public void entityInside(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Entity entityIn) {
-        if (!level.isClientSide && entityIn.isOnFire() && isEntityInsideContent(state, pos, entityIn)) {
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entityIn, net.minecraft.world.entity.InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel && entityIn.isOnFire()) {
             entityIn.clearFire();
-            if (entityIn.mayInteract(level, pos)) {
+            if (entityIn.mayInteract(serverLevel, pos)) {
                 lowerFillLevel(state, level, pos);
             }
         }
@@ -161,7 +163,7 @@ public class CustomCauldronBlock extends AbstractCauldronBlock implements ICusto
 
     @Override
     @SuppressWarnings("deprecation")
-    public int getAnalogOutputSignal(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos) { return state.getValue(LayeredCauldronBlock.LEVEL); }
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, net.minecraft.core.Direction direction) { return state.getValue(LayeredCauldronBlock.LEVEL); }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> stateDefinition) { stateDefinition.add(LayeredCauldronBlock.LEVEL); }
@@ -177,19 +179,19 @@ public class CustomCauldronBlock extends AbstractCauldronBlock implements ICusto
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
         return new ItemStack(Items.CAULDRON);
     }
 
     @Override
-    public String getCustomName() { return nbtData.getString("RegistryName"); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", ""); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
     public int getElementType() {
-        if (nbtData.contains("BlockType", 1)) { return nbtData.getByte("BlockType"); }
+        if (NBTTags.has(nbtData, "BlockType", 1)) { return nbtData.getByteOr("BlockType", (byte) 0); }
         return 1;
     }
 

@@ -49,7 +49,7 @@ public class GuiCreateDimension extends Screen {
         seedField.setMaxLength(32);
 
         if (editingKey != null) {
-            CustomWorldInfo info = (CustomWorldInfo) DimensionHandler.getInstance().getMCWorldInfo(editingKey.location().toString());
+            CustomWorldInfo info = (CustomWorldInfo) DimensionHandler.getInstance().getMCWorldInfo(editingKey.identifier().toString());
             if (info != null) {
                 nameField.setValue(info.getMCLevelName());
                 gameTypeName = info.getMCGameType().getName();
@@ -122,24 +122,26 @@ public class GuiCreateDimension extends Screen {
 
         Packets.sendServer(new SPacketDimensionSettings(info.getMCLevelName(), info.save(), editingKey));
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        this.minecraft.setScreen(null);
+        this.minecraft.gui.setScreen(null);
     }
 
     @Override
-    public void render(@Nonnull net.minecraft.client.gui.GuiGraphics g, int mx, int my, float pt) {
-        this.renderBackground(g);
-        g.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFF);
-        g.drawString(this.font, Component.translatable("dimensions.enter.name"), nameField.getX(), nameField.getY() - 12, 0xA0A0A0);
-        g.drawString(this.font, Component.translatable("selectWorld.enterSeed"), seedField.getX(), seedField.getY() - 12, 0xA0A0A0);
-        nameField.render(g, mx, my, pt);
-        seedField.render(g, mx, my, pt);
-        super.render(g, mx, my, pt);
+    public void extractRenderState(@Nonnull net.minecraft.client.gui.GuiGraphicsExtractor g, int mx, int my, float pt) {
+        // 26.3 draws the background before this
+        g.centeredText(this.font, this.title, this.width / 2, 20, noppes.npcs.client.util.GuiDraw.argb(0xFFFFFF));
+        g.text(this.font, Component.translatable("dimensions.enter.name"), nameField.getX(), nameField.getY() - 12, noppes.npcs.client.util.GuiDraw.argb(0xA0A0A0));
+        g.text(this.font, Component.translatable("selectWorld.enterSeed"), seedField.getX(), seedField.getY() - 12, noppes.npcs.client.util.GuiDraw.argb(0xA0A0A0));
+        nameField.extractRenderState(g, mx, my, pt);
+        seedField.extractRenderState(g, mx, my, pt);
+        super.extractRenderState(g, mx, my, pt);
     }
 
-    @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (key == 257 || key == 335) { sendSettings(); return true; }
-        return super.keyPressed(key, scan, mods);
+        if (key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) { sendSettings(); return true; }
+        return super.keyPressed(noppes.npcs.client.util.InputCompat.key(key, scan, mods));
     }
+
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return keyPressed(event.key(), event.keycode(), event.modifiers()); }
 
 }

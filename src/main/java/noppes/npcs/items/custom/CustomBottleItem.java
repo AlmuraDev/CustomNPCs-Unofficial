@@ -1,17 +1,18 @@
 package noppes.npcs.items.custom;
 
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.world.InteractionResult;
+
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 import noppes.npcs.api.ICustomElement;
 import noppes.npcs.api.INbt;
@@ -38,21 +39,21 @@ public class CustomBottleItem extends Item implements ICustomElement {
             stack.shrink(1);
             ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
             if (stack.isEmpty()) { return bottle; }
-            if (!player.getInventory().add(bottle)) { player.drop(bottle, false); }
+            if (!player.getInventory().add(bottle)) { player.drop(bottle, false, net.minecraft.util.Prediction.SERVER_ONLY); }
         }
         return stack;
     }
 
     @Override
-    public int getUseDuration(@Nonnull ItemStack stack) { return 32; }
+    public int getUseDuration(ItemStack stack, LivingEntity user) { return 32; }
 
     @Override
-    public @Nonnull UseAnim getUseAnimation(@Nonnull ItemStack stack) {
-        return UseAnim.DRINK;
+    public @Nonnull ItemUseAnimation getUseAnimation(@Nonnull ItemStack stack) {
+        return ItemUseAnimation.DRINK;
     }
 
     @Override
-    public @Nonnull InteractionResultHolder<ItemStack> use(@Nonnull Level level, @Nonnull Player player, @Nonnull InteractionHand hand) {
+    public @Nonnull InteractionResult use(@Nonnull Level level, @Nonnull Player player, @Nonnull InteractionHand hand) {
         return ItemUtils.startUsingInstantly(level, player, hand);
     }
 

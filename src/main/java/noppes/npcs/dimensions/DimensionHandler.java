@@ -1,6 +1,6 @@
 package noppes.npcs.dimensions;
 
-import com.mojang.serialization.Lifecycle;
+import net.neoforged.neoforge.transfer.transaction.Transaction.Lifecycle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -10,7 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,8 +20,8 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.*;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.level.LevelEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.INbt;
 import noppes.npcs.api.handler.IDimensionHandler;
@@ -39,17 +39,16 @@ import java.util.concurrent.Executor;
 public class DimensionHandler extends SavedData implements IDimensionHandler {
 
     private static final String NAME = "customnpcs_dimensions";
+    public static final net.minecraft.world.level.saveddata.SavedDataType<DimensionHandler> TYPE = new net.minecraft.world.level.saveddata.SavedDataType<>(
+            Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "dimensions"), DimensionHandler::new,
+            CompoundTag.CODEC.xmap(DimensionHandler::load, handler -> handler.save(new CompoundTag())));
     private final Map<ResourceKey<Level>, CustomWorldInfo> dimensionInfo = new LinkedHashMap<>();
     private final Set<ResourceKey<Level>> toBeDeleted = new HashSet<>();
 
     public DimensionHandler() {}
 
     public static DimensionHandler getInstance(ServerLevel overworld) {
-        return overworld.getDataStorage().computeIfAbsent(
-                DimensionHandler::load,
-                DimensionHandler::new,
-                NAME
-        );
+        return overworld.getDataStorage().computeIfAbsent(TYPE);
     }
 
     public static DimensionHandler getInstance() {
@@ -61,22 +60,22 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
     public IWorldInfo createDimension() { return new CustomWorldInfo(new CompoundTag()); }
 
     public void createDimension(ServerPlayer player, String name, CustomWorldInfo info) {
-        ResourceLocation location = new ResourceLocation(CustomNpcs.MODID, name);
+        Identifier location = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, name);
         ResourceKey<Level> levelKey = ResourceKey.create(Registries.DIMENSION, location);
         dimensionInfo.put(levelKey, info);
         setDirty();
         loadDimension(levelKey, info);
         if (player != null) {
-            player.sendSystemMessage(Component.translatable("message.dimensions.created", info.getMCLevelName(), levelKey.location()));
+            player.sendSystemMessage(Component.translatable("message.dimensions.created", info.getMCLevelName(), levelKey.identifier()));
         }
         syncWithClients();
     }
 
     @Override
     public void deleteDimension(String dimensionId) {
-        ResourceLocation location;
+        Identifier location;
         try {
-            location = new ResourceLocation(dimensionId);
+            location = Identifier.parse(dimensionId);
         } catch (Exception e) { return; }
         ResourceKey<Level> levelKey = ResourceKey.create(Registries.DIMENSION, location);
         deleteDimension(null, levelKey);
@@ -87,7 +86,7 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
         ServerLevel level = CustomNpcs.Server.getLevel(levelKey);
         if (level != null && !level.players().isEmpty()) {
             ServerLevel overworld = CustomNpcs.Server.overworld();
-            BlockPos coords = overworld.getSharedSpawnPos();
+            BlockPos coords = overworld.getRespawnData().globalPos().pos();
             if (!overworld.isEmptyBlock(coords)) {
                 coords = overworld.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, coords);
             } else {
@@ -113,7 +112,7 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
         toBeDeleted.remove(levelKey);
         setDirty();
         if (player != null) {
-            player.sendSystemMessage(Component.translatable("message.dimensions.restored", levelKey.location()));
+            player.sendSystemMessage(Component.translatable("message.dimensions.restored", levelKey.identifier()));
         }
         syncWithClients();
     }
@@ -134,8 +133,8 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
 
     @Override
     public IWorldInfo getMCWorldInfo(String dimensionId) {
-        ResourceLocation location;
-        try { location = new ResourceLocation(dimensionId); }
+        Identifier location;
+        try { location = Identifier.parse(dimensionId); }
         catch (Exception e) { return null; }
         ResourceKey<Level> levelKey = ResourceKey.create(Registries.DIMENSION, location);
         return dimensionInfo.get(levelKey);
@@ -155,14 +154,13 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
         if (nbt != null) load(nbt.getMCNBT());
     }
 
-    @Override
     @Nonnull
     public CompoundTag save(@Nonnull CompoundTag compound) {
         ListTag list = new ListTag();
         for (Map.Entry<ResourceKey<Level>, CustomWorldInfo> entry : dimensionInfo.entrySet()) {
             if (toBeDeleted.contains(entry.getKey())) continue;
             CompoundTag nbt = new CompoundTag();
-            nbt.putString("dimensionID", entry.getKey().location().toString());
+            nbt.putString("dimensionID", entry.getKey().identifier().toString());
             nbt.put("worldInfo", entry.getValue().save());
             list.add(nbt);
         }
@@ -170,7 +168,7 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
         ListTag delList = new ListTag();
         for (ResourceKey<Level> key : toBeDeleted) {
             CompoundTag nbt = new CompoundTag();
-            nbt.putString("dimensionID", key.location().toString());
+            nbt.putString("dimensionID", key.identifier().toString());
             delList.add(nbt);
         }
         compound.put("toBeDeleted", delList);
@@ -179,17 +177,17 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
 
     public static DimensionHandler load(CompoundTag compound) {
         DimensionHandler handler = new DimensionHandler();
-        ListTag list = compound.getList("dimensionInfo", 10);
+        ListTag list = compound.getListOrEmpty("dimensionInfo");
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag nbt = list.getCompound(i);
-            ResourceLocation location = new ResourceLocation(nbt.getString("dimensionID"));
+            CompoundTag nbt = list.getCompoundOrEmpty(i);
+            Identifier location = Identifier.parse(nbt.getStringOr("dimensionID", ""));
             ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, location);
-            handler.dimensionInfo.put(key, new CustomWorldInfo(nbt.getCompound("worldInfo")));
+            handler.dimensionInfo.put(key, new CustomWorldInfo(nbt.getCompoundOrEmpty("worldInfo")));
         }
-        ListTag delList = compound.getList("toBeDeleted", 10);
+        ListTag delList = compound.getListOrEmpty("toBeDeleted");
         for (int i = 0; i < delList.size(); i++) {
-            CompoundTag nbt = delList.getCompound(i);
-            ResourceLocation location = new ResourceLocation(nbt.getString("dimensionID"));
+            CompoundTag nbt = delList.getCompoundOrEmpty(i);
+            Identifier location = Identifier.parse(nbt.getStringOr("dimensionID", ""));
             ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, location);
             handler.toBeDeleted.add(key);
         }
@@ -203,19 +201,14 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
 
         try {
             RegistryAccess registryAccess = server.registryAccess();
-            Registry<DimensionType> dimTypeReg = registryAccess.registryOrThrow(Registries.DIMENSION_TYPE);
-            Holder<DimensionType> dimType = dimTypeReg.getHolderOrThrow(
-                    ResourceKey.create(Registries.DIMENSION_TYPE, new ResourceLocation("overworld")));
+            Registry<DimensionType> dimTypeReg = registryAccess.lookupOrThrow(Registries.DIMENSION_TYPE);
+            Holder<DimensionType> dimType = dimTypeReg.getOrThrow(
+                    ResourceKey.create(Registries.DIMENSION_TYPE, Identifier.parse("overworld")));
 
             ChunkGenerator chunkGenerator = buildChunkGenerator(server, info, registryAccess);
             LevelStem stem = new LevelStem(dimType, chunkGenerator);
 
-            PrimaryLevelData levelData = new PrimaryLevelData(
-                    info.getLevelSettings(),
-                    info.worldGenOptions(),
-                    PrimaryLevelData.SpecialWorldProperty.NONE,
-                    Lifecycle.stable()
-            );
+            // the level itself is never made (as upstream: creating it is commented out below)
 
             Executor executor = ((IMinecraftServerMixin) server).getExecutor();
             LevelStorageSource.LevelStorageAccess storage = ((IMinecraftServerMixin) server).getStorageSource();
@@ -235,11 +228,11 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
                     new net.minecraft.world.level.levelgen.RandomSequences(levelKey)
             );
             ((IMinecraftServerMixin) server).getLevels().put(levelKey, newLevel);
-            MinecraftForge.EVENT_BUS.post(new LevelEvent.Load(newLevel));
+            noppes.npcs.util.Compat.post(NeoForge.EVENT_BUS, new LevelEvent.Load(newLevel));
             /**/
-            LogWriter.debug("Loaded custom dimension: " + levelKey.location());
+            LogWriter.debug("Loaded custom dimension: " + levelKey.identifier());
         } catch (Exception e) {
-            LogWriter.error("Error loading custom dimension: " + levelKey.location(), e);
+            LogWriter.error("Error loading custom dimension: " + levelKey.identifier(), e);
         }
     }
 
@@ -271,7 +264,7 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
         if (level != null) {
             level.save(null, false, false);
             ((IMinecraftServerMixin) server).getLevels().remove(levelKey);
-            MinecraftForge.EVENT_BUS.post(new LevelEvent.Unload(level));
+            noppes.npcs.util.Compat.post(NeoForge.EVENT_BUS, new LevelEvent.Unload(level));
         }
     }
 
@@ -293,7 +286,7 @@ public class DimensionHandler extends SavedData implements IDimensionHandler {
             if (dimId == Level.OVERWORLD || dimId == Level.NETHER || dimId == Level.END) {
                 CompoundTag nbt = new CompoundTag();
                 nbt.putBoolean("loaded", true);
-                nbt.putString("name", dimId.location().toString());
+                nbt.putString("name", dimId.identifier().toString());
                 nbt.putBoolean("deleted", false);
                 list.add(nbt);
             }

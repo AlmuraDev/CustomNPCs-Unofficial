@@ -3,16 +3,14 @@ package noppes.npcs.api.wrapper.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.client.IClientMouse;
 import noppes.npcs.api.client.IMinecraft;
@@ -21,7 +19,6 @@ import noppes.npcs.api.entity.IPlayer;
 
 import java.util.Objects;
 
-@OnlyIn(Dist.CLIENT)
 public class WrapperMinecraft
 implements IMinecraft {
 
@@ -39,7 +36,7 @@ implements IMinecraft {
     public Minecraft getMc() { return minecraft; }
 
     @Override
-    public Screen getCurrentScreen() { return minecraft.screen; }
+    public Screen getCurrentScreen() { return minecraft.gui.screen(); }
 
     @Override
     public IClientMouse getMouseHandler() { return iMouse; }
@@ -51,7 +48,7 @@ implements IMinecraft {
     public int getDisplayHeight() { return minecraft.getWindow().getScreenHeight(); }
 
     @Override
-    public float getRenderPartialTicks() { return minecraft.getPartialTick(); }
+    public float getRenderPartialTicks() { return minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false); }
 
     @Override
     public ResourceManager getResourceManager() { return minecraft.getResourceManager(); }
@@ -63,7 +60,7 @@ implements IMinecraft {
     public SoundManager getSoundHandler() { return minecraft.getSoundManager(); }
 
     @Override
-    public ItemRenderer getItemRenderer() { return minecraft.getItemRenderer(); }
+    public net.minecraft.client.renderer.item.ItemModelResolver getItemRenderer() { return minecraft.getItemModelResolver(); }
 
     @Override
     public double getWidth() { return minecraft.getWindow().getWidth(); }
@@ -85,19 +82,19 @@ implements IMinecraft {
         SoundInstance.Attenuation aType = SoundInstance.Attenuation.LINEAR;
         SoundSource cat = getCategory(category);
         if (cat == SoundSource.MUSIC || minecraft.level == null) {
-            if (cat == SoundSource.MUSIC) { getSoundHandler().stop(ResourceLocation.tryParse(sound), SoundSource.MUSIC); }
+            if (cat == SoundSource.MUSIC) { getSoundHandler().stop(Identifier.tryParse(sound), SoundSource.MUSIC); }
             aType = SoundInstance.Attenuation.NONE;
             x = minecraft.player != null ? (float) minecraft.player.getX() : 0.0f;
             y = minecraft.player != null ? (float) minecraft.player.getY() + 0.5f : 0.0f;
             z = minecraft.player != null ? (float) minecraft.player.getZ() : 0.0f;
         }
-        getSoundHandler().play(new SimpleSoundInstance(new ResourceLocation(sound), SoundSource.RECORDS, volume, pitch, SoundInstance.createUnseededRandom(), isLooping, 0, aType, x, y, z, false));
+        getSoundHandler().play(new SimpleSoundInstance(Identifier.parse(sound), SoundSource.RECORDS, volume, pitch, SoundInstance.createUnseededRandom(), isLooping, 0, aType, x, y, z, false));
     }
 
     @Override
     public void stopSound(String category, String sound) {
         if (sound == null) { sound = ""; }
-        getSoundHandler().stop(ResourceLocation.tryParse(sound), getCategory(category));
+        getSoundHandler().stop(Identifier.tryParse(sound), getCategory(category));
     }
 
     @Override

@@ -37,7 +37,7 @@ public class EntityAIBustDoor extends DoorInteractGoal {
       super.tick();
       if (this.mob.getRandom().nextInt(20) == 0) {
          this.mob.level().levelEvent(null, 1010, this.doorPos, 0);
-         this.mob.swing(InteractionHand.MAIN_HAND);
+         this.mob.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
       }
 
       ++this.breakingTime;

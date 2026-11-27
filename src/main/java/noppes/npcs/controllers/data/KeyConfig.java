@@ -4,8 +4,7 @@ import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.api.CustomNPCsException;
 import noppes.npcs.api.INbt;
 import noppes.npcs.api.handler.data.IKeySetting;
@@ -29,10 +28,10 @@ public class KeyConfig implements IKeySetting {
     }
 
     public void load(CompoundTag nbtKey) {
-        name = nbtKey.getString("Name");
-        category = nbtKey.getString("Category");
-        id = nbtKey.getInt("ID");
-        keyId = nbtKey.getInt("KeyID");
+        name = nbtKey.getStringOr("Name", "");
+        category = nbtKey.getStringOr("Category", "");
+        id = nbtKey.getIntOr("ID", 0);
+        keyId = nbtKey.getIntOr("KeyID", 0);
         if (keyId < 0) { keyId *= -1; }
         if (keyId < InputConstants.KEY_1 ||
                 keyId == InputConstants.KEY_RCONTROL || keyId == InputConstants.KEY_LCONTROL ||
@@ -40,7 +39,7 @@ public class KeyConfig implements IKeySetting {
                 keyId == InputConstants.KEY_RALT || keyId == InputConstants.KEY_LALT) {
             keyId = InputConstants.KEY_Z;
         }
-        modifer = nbtKey.getInt("ModiferType") % 4;
+        modifer = nbtKey.getIntOr("ModiferType", 0) % 4;
         if (modifer < 0) { modifer *= -1; }
     }
 
@@ -54,12 +53,11 @@ public class KeyConfig implements IKeySetting {
         return nbtKey;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public Object getMCKeyBinding() {
         if (parent == null) {
             try {
                 Class<?> cls = Class.forName("net.minecraft.client.KeyMapping");
-                parent = cls.getConstructor(String.class, int.class, String.class).newInstance("", 0, "");
+                parent = new net.minecraft.client.KeyMapping("", 0, net.minecraft.client.KeyMapping.Category.MISC);
             }
             catch (Exception ignored) { }
         }
@@ -68,18 +66,17 @@ public class KeyConfig implements IKeySetting {
             InputConstants.Key oldKey = ((IKeyMappingMixin) parent).getKey();
             if (oldKey.getValue() != keyId) {
                 ClientProxy.removeKeyFromMAP(parent);
-                InputConstants.Key key = InputConstants.Type.KEYSYM.getOrCreate(keyId);
+                InputConstants.Key key = InputConstants.Type.KEYBOARD.getOrCreate(keyId);
                 ((IKeyMappingMixin) parent).setKey(key);
                 ((IKeyMappingMixin) parent).setDefaultKey(key);
             }
             ((IKeyMappingMixin) parent).setName(name);
-            ((IKeyMappingMixin) parent).setCategory(category);
+            ((IKeyMappingMixin) parent).setCategory(ClientProxy.scriptCategory(category));
             if (!oldName.equals(name)) {
                 IKeyMappingMixin.getAll().remove(oldName);
                 ClientProxy.addKeyToAll(name, parent);
             }
             ClientProxy.tryAddKeyToMap(parent);
-            IKeyMappingMixin.getCategories().add(category);
         }
         return parent;
     }

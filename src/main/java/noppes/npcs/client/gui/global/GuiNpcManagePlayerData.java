@@ -1,5 +1,7 @@
 package noppes.npcs.client.gui.global;
 
+import noppes.npcs.NBTTags;
+
 import java.text.SimpleDateFormat;
 import java.util.*;
 
@@ -68,54 +70,54 @@ public class GuiNpcManagePlayerData extends GuiNPCInterface2
       int w = 99;
       // main buttons
       addButton(1, x, y, "playerdata.players")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("data.hover.list");
       addButton(2, x, (y += 22), "quest.quest")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("data.hover.quests");
       addButton(3, x, (y += 22), "dialog.dialog")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("data.hover.dialogs");
       addButton(4, x, (y += 22), "global.transport")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("data.hover.transports");
       addButton(5, x, (y += 22), "global.banks")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("data.hover.banks");
       addButton(6, x, (y += 22), "menu.factions")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("data.hover.factions");
       addButton(9, x, (y += 22), "gui.game")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("data.hover.game");
       addButton(7, x, (y += 22), "gui.wipe")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("data.hover.wipe");
       addButton(12, x, y + 22, "gui.cleaning")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("data.hover.cleaning");
       // edit data buttons
       y = guiTop + 170;
       x = guiLeft + 7;
       w = 73;
       addButton(8, x, (y += 22), "gui.add")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("hover.add");
       addButton(0, (x += w + 3), y, "gui.remove")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("hover.delete");
       addButton(10, (x += w + 3), y, "gui.remove.all")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("hover.delete.all");
       addButton(11, x + w + 3, y, "selectServer.edit")
-              .setSize(w, 20)
+              .setSizes(w, 20)
               .setHoverTexts("hover.edit");
       initButtons();
       if (selection == EnumPlayerData.Game) {
          y = guiTop + 18;
          addLabel(2, guiLeft + 10, y + 5, "gui.money");
-         addTextField(1, guiLeft + 66, y, 120, 20, "" + gameData.getLong("Money"))
-                 .setMinMaxDefault(0, Long.MAX_VALUE, gameData.getLong("Money"))
+         addTextField(1, guiLeft + 66, y, 120, 20, "" + gameData.getLongOr("Money", 0L))
+                 .setMinMaxDefault(0, Long.MAX_VALUE, gameData.getLongOr("Money", 0L))
                  .setHoverTexts("data.hover.money", "" + Long.MAX_VALUE);
          addLabel(3, guiLeft + 10, y + 25, Component.translatable("global.market").append(":"))
                  .setHoverTexts("data.hover.markets");
@@ -356,12 +358,12 @@ public class GuiNpcManagePlayerData extends GuiNPCInterface2
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      if (selection != EnumPlayerData.Game || !compound.contains("GameData", 10)) { return; }
+      if (selection != EnumPlayerData.Game || !NBTTags.has(compound, "GameData", 10)) { return; }
       gameData = compound;
       Map<Integer, Integer> map = new TreeMap<>();
-      for (int i = 0; i < compound.getCompound("GameData").getList("MarketData", 10).size(); i++) {
-         CompoundTag nbt = compound.getCompound("GameData").getList("MarketData", 10).getCompound(i);
-         map.put(nbt.getInt("MarketID"), nbt.getInt("Slot"));
+      for (int i = 0; i < compound.getCompoundOrEmpty("GameData").getListOrEmpty("MarketData").size(); i++) {
+         CompoundTag nbt = compound.getCompoundOrEmpty("GameData").getListOrEmpty("MarketData").getCompoundOrEmpty(i);
+         map.put(nbt.getIntOr("MarketID", 0), nbt.getIntOr("Slot", 0));
       }
       List<Component> list = new ArrayList<>();
       MarcetController mData = MarcetController.getInstance();
@@ -423,9 +425,9 @@ public class GuiNpcManagePlayerData extends GuiNPCInterface2
                return;
             }
             int id = data.get(scroll.getNormalSelected());
-            for (int i = 0; i < gameData.getCompound("GameData").getList("MarketData", 10).size(); i++) {
-               CompoundTag nbt = gameData.getCompound("GameData").getList("MarketData", 10).getCompound(i);
-               if (id != nbt.getInt("MarketID")) { continue; }
+            for (int i = 0; i < gameData.getCompoundOrEmpty("GameData").getListOrEmpty("MarketData").size(); i++) {
+               CompoundTag nbt = gameData.getCompoundOrEmpty("GameData").getListOrEmpty("MarketData").getCompoundOrEmpty(i);
+               if (id != nbt.getIntOr("MarketID", 0)) { continue; }
                nbt.putInt("Slot", gui.getTextField(0).getInteger());
                break;
             }
@@ -443,7 +445,7 @@ public class GuiNpcManagePlayerData extends GuiNPCInterface2
          return;
       }
       if (textField.id != 1 || gameData == null || !textField.isLong()) { return; }
-      gameData.getCompound("GameData").putLong("Money", textField.getLong());
+      gameData.getCompoundOrEmpty("GameData").putLong("Money", textField.getLong());
    }
 
    @Override
@@ -490,10 +492,10 @@ public class GuiNpcManagePlayerData extends GuiNPCInterface2
             int s = 0;
             int id = data.get(scroll.getNormalSelected());
             MarcetController mData = MarcetController.getInstance();
-            for (int i = 0; i < gameData.getCompound("GameData").getList("MarketData", 10).size(); i++) {
-               CompoundTag nbt = gameData.getCompound("GameData").getList("MarketData", 10).getCompound(i);
-               if (id != nbt.getInt("MarketID")) { continue; }
-               s = nbt.getInt("Slot");
+            for (int i = 0; i < gameData.getCompoundOrEmpty("GameData").getListOrEmpty("MarketData").size(); i++) {
+               CompoundTag nbt = gameData.getCompoundOrEmpty("GameData").getListOrEmpty("MarketData").getCompoundOrEmpty(i);
+               if (id != nbt.getIntOr("MarketID", 0)) { continue; }
+               s = nbt.getIntOr("Slot", 0);
                Marcet marcet = mData.getMarcet(id);
                if (marcet == null) { break; }
                m = marcet.markup.size() - 1;
@@ -673,7 +675,7 @@ public class GuiNpcManagePlayerData extends GuiNPCInterface2
                   pos = Component.empty()
                           .append(Component.translatable("parameter.world").withStyle(ChatFormatting.GRAY))
                           .append(Component.literal(" ID:\"").withStyle(ChatFormatting.GRAY))
-                          .append(Component.translatable(loc.dimension.location().toString()).withStyle(ChatFormatting.GREEN))
+                          .append(Component.translatable(loc.dimension.identifier().toString()).withStyle(ChatFormatting.GREEN))
                           .append(Component.literal("\"").withStyle(ChatFormatting.GRAY))
                           .append("<br>")
                           .append(Component.translatable("parameter.position").withStyle(ChatFormatting.GRAY))

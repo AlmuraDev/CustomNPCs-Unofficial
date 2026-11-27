@@ -1,11 +1,13 @@
 package noppes.npcs.client.gui.global;
 
+import noppes.npcs.NBTTags;
+
 import java.awt.*;
 import java.util.*;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
@@ -63,16 +65,16 @@ public class GuiNpcNaturalSpawns
       if (scroll == null) { scroll = addScroll(0).setSize(143, 208); }
       add(scroll.setPos(guiLeft + 214, guiTop + 4));
       addButton(1, guiLeft + 358, guiTop + 38, "gui.add")
-              .setSize(58, 20)
+              .setSizes(58, 20)
               .setHoverTexts("spawning.hover.add");
       addButton(2, guiLeft + 358, guiTop + 61, "gui.remove")
-              .setSize(58, 20)
+              .setSizes(58, 20)
               .setIsEnabled(scroll.hasSelected())
               .setHoverTexts("spawning.hover.del");
       if (spawn.id < 0) { return; }
       // entity max size
       Entity entity = null;
-      Optional<Entity> entityO = EntityType.create(spawn.getCompound(), player.level());
+      Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(spawn.getCompound(), player.level()));
       if (entityO.isPresent()) { entity = entityO.get(); }
       maxSize = 50;
       if (entity instanceof EntityNPCInterface) { maxSize = 70; }
@@ -88,36 +90,36 @@ public class GuiNpcNaturalSpawns
       // Biomes
       addLabel(lId++, x, (y += 17) + 3, "spawning.biomes");
       addButton(3, x + 56, y, "selectServer.edit")
-              .setSize(74, 16)
+              .setSizes(74, 16)
               .setColor(spawn.biomes.isEmpty() ? new Color(0xFFF02020).getRGB() : 0)
               .setHoverTexts("spawning.hover.biomes");
       // spawner type
       addLabel(lId++, x, (y += 18) + 3, "gui.type");
       addButton(27, x + 56, y, false, spawn.type, "spawner.any", "spawner.dark", "spawner.light")
-              .setSize(74, 16)
+              .setSizes(74, 16)
               .setHoverTexts("spawning.hover.type");
       addButton(4, x + 132, y, false, spawn.liquid ? 0 : 1, "spawning.liquid.0", "spawning.liquid.1")
-              .setSize(74, 16)
+              .setSizes(74, 16)
               .setHoverTexts("spawning.hover.liquid." + (spawn.liquid ? 0 : 1));
       // select entity
       addButton(5, x, y += 18, getTitle(spawn.getCompound()))
-              .setSize(184, 16)
+              .setSizes(184, 16)
               .setHoverTexts("spawning.hover.sel.npc");
       addButton(25, x + 186, y, "X")
-              .setSize(20, 16)
+              .setSizes(20, 16)
               .setHoverTexts("spawning.hover.del.npc");
       // chance
       addLabel(lId++, x, (y += 29) - 10, Component.translatable("spawning.weightedChance").append(":"));
-      addSlider(2, x, y, (float) spawn.getWeight().asInt() / 100.0f)
-              .setSize(160, 12)
+      addSlider(2, x, y, (float) spawn.getWeight() / 100.0f)
+              .setSizes(160, 12)
               .setHoverTexts("spawning.hover.chance");
-      addTextField(2, x + 163, y, 43, 12, "" + spawn.getWeight().asInt())
-              .setMinMaxDefault(1, 100, spawn.getWeight().asInt())
+      addTextField(2, x + 163, y, 43, 12, "" + spawn.getWeight())
+              .setMinMaxDefault(1, 100, spawn.getWeight())
               .setHoverTexts("spawning.hover.chance");
       // group size
       addLabel(lId++, x, (y += 25) - 10, "spawning.group");
       addSlider(3, x, y, (float) spawn.group / 8.0f)
-              .setSize(160, 12)
+              .setSizes(160, 12)
               .setHoverTexts("spawning.hover.chance");
       addTextField(3, x + 163, y, 43, 12, "" + spawn.group)
               .setMinMaxDefault(1, 8, spawn.group)
@@ -125,7 +127,7 @@ public class GuiNpcNaturalSpawns
       // distance
       addLabel(lId, x, (y += 25) - 10, "spawning.range");
       addSlider(4, x, y, (float) spawn.range / 16.0f)
-              .setSize(160, 12)
+              .setSizes(160, 12)
               .setHoverTexts("spawning.hover.chance");
       addTextField(4, x + 163, y, 43, 12, "" + spawn.range)
               .setMinMaxDefault(1, 16, spawn.range)
@@ -133,14 +135,14 @@ public class GuiNpcNaturalSpawns
       // maximum in player
       addLabel(lId, x, (y += 25) - 10, "spawning.maximum.in");
       addSlider(5, x, y, (float) spawn.maxNearPlayer / (float) maxSize)
-              .setSize(160, 12)
+              .setSizes(160, 12)
               .setHoverTexts(Component.translatable("spawning.hover.maximum.in", ChatFormatting.GOLD + "" + maxSize));
       addTextField(5, x + 163, y, 43, 12, "" + spawn.maxNearPlayer)
               .setMinMaxDefault(1, maxSize, spawn.maxNearPlayer)
               .setHoverTexts(Component.translatable("spawning.hover.maximum.in", ChatFormatting.GOLD + "" + maxSize));
       // player can see
       addCheckBox(6, x, y + 14, "spawning.can.see", "spawning.not.see", spawn.canSeeSummon)
-              .setSize(184, 14)
+              .setSizes(184, 14)
               .setHoverTexts("spawning.hover.can.see");
    }
 
@@ -213,21 +215,21 @@ public class GuiNpcNaturalSpawns
          CompoundTag compound = selector.getCompound();
          if (compound != null) {
             spawn.setCompound(compound);
-            if (compound.contains("SpawnCycle", 3)) { compound.putInt("SpawnCycle", 4); }
+            if (NBTTags.has(compound, "SpawnCycle", 3)) { compound.putInt("SpawnCycle", 4); }
          }
          init();
       }
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       if (!hasSubGui()) {
          int r;
          int p = 0;
          int x = 387;
          int y = 196;
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
          matrixStack.translate(0.0f, 0.0f, 1.0f);
          graphics.fill(guiLeft + x - 30, guiTop + y - 77, guiLeft + x + 31, guiTop + y + 9, 0xFF808080);
@@ -258,7 +260,7 @@ public class GuiNpcNaturalSpawns
       switch (guiNpcSlider.id) {
          case 2: {
             spawn.setWeight((int)(guiNpcSlider.getValue() * 100.0F));
-            value = "" + spawn.getWeight().asInt();
+            value = "" + spawn.getWeight();
             guiNpcSlider.setMessage(Component.literal(value + "%"));
             break;
          } // chance
@@ -376,7 +378,7 @@ public class GuiNpcNaturalSpawns
 
    private Component getTitle(CompoundTag compound) {
       displayNpc = null;
-      Optional<Entity> entityO = EntityType.create(compound, player.level());
+      Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, player.level()));
       if (entityO.isPresent()) {
          displayNpc = entityO.get();
          return displayNpc.getName();

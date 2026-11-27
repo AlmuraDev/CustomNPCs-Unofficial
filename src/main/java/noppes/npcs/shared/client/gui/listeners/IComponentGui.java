@@ -32,7 +32,8 @@ public interface IComponentGui {
 
    IComponentGui setIsFocused(boolean isFocused);
 
-   IComponentGui setSize(int width, int height);
+   /** The component's size (1.20 setSize; renamed because 26.3 widgets have a void setSize). */
+   IComponentGui setSizes(int width, int height);
 
    GuiComponentType getElementType();
 }

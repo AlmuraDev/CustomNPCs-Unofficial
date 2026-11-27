@@ -3,7 +3,7 @@ package noppes.npcs.packets.server;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -81,7 +81,7 @@ public class SPacketMenuSave extends PacketServerBasic {
             if (isValid != npc.transform.isValid()) { npc.updateAI = true; }
             break;
          }
-         case MOVING_PATH: npc.ais.setMovingPath(NBTTags.getIntegerArraySet(data.getList("MovingPathNew", 10))); break;
+         case MOVING_PATH: npc.ais.setMovingPath(NBTTags.getIntegerArraySet(data.getListOrEmpty("MovingPathNew"))); break;
          case MARK: {
             MarkData mark = MarkData.get(npc);
             mark.setNBT(data);

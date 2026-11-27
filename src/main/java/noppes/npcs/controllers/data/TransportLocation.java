@@ -1,10 +1,12 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.CustomNPCsException;
@@ -19,7 +21,7 @@ public class TransportLocation implements ITransportLocation {
    public String name = "default name";
    public BlockPos pos;
    public int type = 0;
-   public ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, Level.OVERWORLD.location());
+   public ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, Level.OVERWORLD.identifier());
    public TransportCategory category;
 
    // New from Unofficial (BetaZavr)
@@ -31,24 +33,24 @@ public class TransportLocation implements ITransportLocation {
 
    public void load(CompoundTag compound) {
       if (compound != null) {
-         id = compound.getInt("Id");
-         pos = new BlockPos((int)compound.getDouble("PosX"), (int)compound.getDouble("PosY"), (int)compound.getDouble("PosZ"));
-         type = compound.getInt("Type");
-         ResourceLocation location = ResourceLocation.tryParse(compound.getString("DimensionType"));
-         if (location == null) { location = new ResourceLocation("minecraft", "overworld"); }
+         id = compound.getIntOr("Id", 0);
+         pos = new BlockPos((int)compound.getDoubleOr("PosX", 0.0D), (int)compound.getDoubleOr("PosY", 0.0D), (int)compound.getDoubleOr("PosZ", 0.0D));
+         type = compound.getIntOr("Type", 0);
+         Identifier location = Identifier.tryParse(compound.getStringOr("DimensionType", ""));
+         if (location == null) { location = Identifier.fromNamespaceAndPath("minecraft", "overworld"); }
          dimension = ResourceKey.create(Registries.DIMENSION, location);
-         name = compound.getString("Name");
+         name = compound.getStringOr("Name", "");
 
          // New from Unofficial (BetaZavr)
          inventory.clearContent();
-         if (compound.contains("CostInv", 10)) {
-            inventory.load(compound.getCompound("CostInv"));
+         if (NBTTags.has(compound, "CostInv", 10)) {
+            inventory.load(compound.getCompoundOrEmpty("CostInv"));
          }
          npc = null;
-         if (compound.contains("NpcUUID", 11)) { npc = compound.getUUID("NpcUUID"); }
-         money = compound.getLong("Cost");
-         yaw = compound.getFloat("PlayerYaw");
-         pitch = compound.getFloat("PlayerPitch");
+         if (NBTTags.has(compound, "NpcUUID", 11)) { npc = noppes.npcs.util.Compat.getUUID(compound, "NpcUUID"); }
+         money = compound.getLongOr("Cost", 0L);
+         yaw = compound.getFloatOr("PlayerYaw", 0.0F);
+         pitch = compound.getFloatOr("PlayerPitch", 0.0F);
       }
    }
 
@@ -59,12 +61,12 @@ public class TransportLocation implements ITransportLocation {
       compound.putDouble("PosY", pos.getY());
       compound.putDouble("PosZ", pos.getZ());
       compound.putInt("Type", type);
-      compound.putString("DimensionType", dimension.location().toString());
+      compound.putString("DimensionType", dimension.identifier().toString());
       compound.putString("Name", name);
 
       // New from Unofficial (BetaZavr)
       compound.put("CostInv", inventory.save());
-      if (npc != null) { compound.putUUID("NpcUUID", npc); }
+      if (npc != null) { noppes.npcs.util.Compat.putUUID(compound, "NpcUUID", npc); }
       compound.putLong("Cost", money);
       compound.putFloat("PlayerYaw", yaw);
       compound.putFloat("PlayerPitch", pitch);
@@ -75,7 +77,7 @@ public class TransportLocation implements ITransportLocation {
    public int getId() { return id; }
 
    @Override
-   public String getDimension() { return dimension.location().toString(); }
+   public String getDimension() { return dimension.identifier().toString(); }
 
    @Override
    public int getX() { return pos.getX(); }
@@ -97,7 +99,7 @@ public class TransportLocation implements ITransportLocation {
    // New from Unofficial (BetaZavr)
    @Override
    public void setPos(String dimensionId, int x, int y, int z) {
-      ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(dimensionId));
+      ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, Identifier.parse(dimensionId));
       if (CustomNpcs.Server != null && CustomNpcs.Server.getLevel(key) != null) {
          dimension = key;
          pos = new BlockPos(x, y, z);

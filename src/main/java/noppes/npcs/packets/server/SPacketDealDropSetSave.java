@@ -3,7 +3,7 @@ package noppes.npcs.packets.server;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.controllers.MarcetController;
@@ -58,7 +58,7 @@ public class SPacketDealDropSetSave extends PacketServerBasic {
         MarcetController mData = MarcetController.getInstance();
         Deal dealIn = mData.deals.get(dealId);
         if (dealIn != null && dealIn.isCase()) {
-            int pos = data.getInt("Slot");
+            int pos = data.getIntOr("Slot", 0);
             if (pos < 0) {
                 dealIn.addCaseItem(ItemStack.EMPTY, 100.0d).load(data);
             }
@@ -70,7 +70,7 @@ public class SPacketDealDropSetSave extends PacketServerBasic {
                 boolean nasInMarcet = false;
                 for (MarcetSection section : new ArrayList<>(marcet.sections.values())) {
                     for (Deal deal : new ArrayList<>(section.deals)) {
-                        if (deal.getId() == data.getInt("DealID")) {
+                        if (deal.getId() == data.getIntOr("DealID", 0)) {
                             nasInMarcet = true;
                             deal.load(dealIn.saveData());
                         }

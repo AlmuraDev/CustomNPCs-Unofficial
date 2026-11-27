@@ -1,12 +1,14 @@
 package noppes.npcs.packets.server;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -59,9 +61,9 @@ public class SPacketPlayerDataSet extends PacketServerBasic {
     @Override
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        if (name != null && !name.isEmpty() && player.getServer() != null) {
-            ServerPlayer pl = player.getServer().getPlayerList().getPlayerByName(name);
-            PlayerData playerdata = PlayerDataController.instance.getDataFromUsername(player.getServer(), name);
+        if (name != null && !name.isEmpty() && noppes.npcs.util.Compat.getServer(player) != null) {
+            ServerPlayer pl = noppes.npcs.util.Compat.getServer(player).getPlayerList().getPlayerByName(name);
+            PlayerData playerdata = PlayerDataController.instance.getDataFromUsername(noppes.npcs.util.Compat.getServer(player), name);
             if (playerdata != null) {
                 switch (type) {
                     case Quest: {
@@ -104,8 +106,8 @@ public class SPacketPlayerDataSet extends PacketServerBasic {
                         if (f != null && !playerdata.factionData.factionData.containsKey(id)) {
                             playerdata.factionData.factionData.put(id, f.defaultPoints);
                         } // add
-                        if (data.contains("value", Tag.TAG_INT)) {
-                            playerdata.factionData.factionData.put(id, data.getInt("value"));
+                        if (NBTTags.has(data, "value", Tag.TAG_INT)) {
+                            playerdata.factionData.factionData.put(id, data.getIntOr("value", 0));
                         } // set value
                         break;
                     }

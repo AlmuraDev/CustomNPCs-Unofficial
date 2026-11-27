@@ -5,8 +5,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.parts.ModelEyeData;
 import noppes.npcs.client.parts.MpmPartData;
@@ -35,7 +34,6 @@ public class PacketEyeBlink extends PacketBasic {
    public int getChannelId() { return channelId; }
 
    @Override
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       if (player.level().dimension().equals(dimension)) {

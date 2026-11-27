@@ -1,11 +1,13 @@
 package noppes.npcs.roles;
 
+import noppes.npcs.NBTTags;
+
 import java.lang.ref.WeakReference;
 import java.util.List;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +26,7 @@ public class JobBard extends JobInterface implements IJobBard {
    public boolean hasOffRange = true;
 
    // New from Unofficial (BetaZavr)
-   public ResourceLocation song = null;
+   public Identifier song = null;
    protected transient volatile WeakReference<Boolean> cachedInRange = new WeakReference<>(false);
    protected transient volatile long checkTime = 0L;
    public boolean isRange = true;
@@ -41,24 +43,24 @@ public class JobBard extends JobInterface implements IJobBard {
    public void load(CompoundTag compound) {
       super.load(compound);
       type = JobType.BARD;
-      isStreamer = compound.getBoolean("BardStreamer");
-      isLooping = compound.getBoolean("BardLoops");
-      hasOffRange = compound.getBoolean("BardHasOff");
+      isStreamer = compound.getBooleanOr("BardStreamer", false);
+      isLooping = compound.getBooleanOr("BardLoops", false);
+      hasOffRange = compound.getBooleanOr("BardHasOff", false);
 
       // New from Unofficial (BetaZavr)
-      song = !compound.contains("BardSong", 8) ? null : new ResourceLocation(NoppesUtilServer.validLocation(compound.getString("BardSong")));
-      if (compound.contains("BardRangeData", Tag.TAG_INT_ARRAY) && compound.contains("BardIsRange", Tag.TAG_BYTE)) {
-         isRange = compound.getBoolean("BardIsRange");
-         int[] data = compound.getIntArray("BardRangeData");
+      song = !NBTTags.has(compound, "BardSong", 8) ? null : Identifier.parse(NoppesUtilServer.validLocation(compound.getStringOr("BardSong", "")));
+      if (NBTTags.has(compound, "BardRangeData", Tag.TAG_INT_ARRAY) && NBTTags.has(compound, "BardIsRange", Tag.TAG_BYTE)) {
+         isRange = compound.getBooleanOr("BardIsRange", false);
+         int[] data = compound.getIntArray("BardRangeData").orElse(new int[0]);
          if (data.length > 1) { range = new int[] { data[0], data[1] }; }
          if (data.length > 4) { minPos = new int[] { data[2], data[3], data[4] }; }
          else { maxPos = new int[] { range[0], range[0], range[0] }; }
          if (data.length > 7) { maxPos = new int[] { data[5], data[6], data[7] }; }
          else {maxPos = new int[] { range[1], range[1], range[1] }; }
       }
-      else if (compound.contains("BardMinRange", 3) && compound.contains("BardMaxRange", 3)) {
+      else if (NBTTags.has(compound, "BardMinRange", 3) && NBTTags.has(compound, "BardMaxRange", 3)) {
          isRange = true;
-         range = new int[] { compound.getInt("BardMinRange"), compound.getInt("BardMaxRange") };
+         range = new int[] { compound.getIntOr("BardMinRange", 0), compound.getIntOr("BardMaxRange", 0) };
          minPos = new int[] { range[0], range[0], range[0] };
          maxPos = new int[] { range[1], range[1], range[1] };
       }
@@ -93,7 +95,7 @@ public class JobBard extends JobInterface implements IJobBard {
 
    @Override
    public void setSong(String resourceSound) {
-      song = resourceSound == null ? null : new ResourceLocation(NoppesUtilServer.validLocation(resourceSound));
+      song = resourceSound == null ? null : Identifier.parse(NoppesUtilServer.validLocation(resourceSound));
       if (npc != null) { npc.updateClient = true; }
    }
 
@@ -141,7 +143,7 @@ public class JobBard extends JobInterface implements IJobBard {
                Entity oldNPC = isStreamer ? mData.songBard : mData.musicBard;
                if (oldNPC == null || npc.distanceToSqr(player) < oldNPC.distanceToSqr(player)) {
                   if (getPlayerInRange()) {
-                     ResourceLocation mSong = isStreamer ? mData.song : mData.music;
+                     Identifier mSong = isStreamer ? mData.song : mData.music;
                      if (mSong != null && mSong.equals(song)) {
                         if (isStreamer) {
                            mData.songBard = npc;

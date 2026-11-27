@@ -1,13 +1,16 @@
 package noppes.npcs.items.custom;
 
+import noppes.npcs.NBTTags;
+
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -15,7 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.NoppesUtilPlayer;
 import noppes.npcs.api.ICustomElement;
 import noppes.npcs.api.INbt;
@@ -28,57 +31,66 @@ import java.util.Map;
 public class CustomItem extends Item implements ICustomElement {
 
     protected final @Nonnull CompoundTag nbtData;
-    protected final int enchantability;
-    protected final ItemStack repairItemStack;
     protected final Map<Block, Float> collectionBlocks = new HashMap<>();
     protected final Map<TagKey<Block>, Float> collectionBlockTags = new HashMap<>();
-    protected final Multimap<Attribute, AttributeModifier> defaultModifiers;
     protected final double attackDamage;
     protected final double attackSpeed;
 
     public CustomItem(@Nonnull Item.Properties properties, @Nonnull CompoundTag nbtItem) {
-        super(properties);
+        super(withAttributes(applyCommon(properties, nbtItem, 10), nbtItem));
         nbtData = nbtItem;
 
-        if (nbtItem.contains("SpeedAttack", 6)) { attackSpeed = nbtItem.getDouble("SpeedAttack"); }
+        if (NBTTags.has(nbtItem, "SpeedAttack", 6)) { attackSpeed = nbtItem.getDoubleOr("SpeedAttack", 0.0D); }
         else { attackSpeed = -2.4d; }
-        if (nbtItem.contains("EntityDamage", 6)) { attackDamage = nbtItem.getDouble("EntityDamage"); }
+        if (NBTTags.has(nbtItem, "EntityDamage", 6)) { attackDamage = nbtItem.getDoubleOr("EntityDamage", 0.0D); }
         else { attackDamage = 0.0f; }
 
-        if (nbtItem.contains("CollectionBlocks", 9)) {
-            ListTag list = nbtItem.getList("CollectionBlocks", 10);
+        if (NBTTags.has(nbtItem, "CollectionBlocks", 9)) {
+            ListTag list = nbtItem.getListOrEmpty("CollectionBlocks");
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag nbt = list.getCompound(i);
-                if (nbt.contains("Name", 8)) {
-                    Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(nbt.getString("Name")));
-                    if (block != null && nbt.contains("Speed", 5)) {
-                        collectionBlocks.put(block, nbt.getFloat("Speed"));
+                CompoundTag nbt = list.getCompoundOrEmpty(i);
+                if (NBTTags.has(nbt, "Name", 8)) {
+                    Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(nbt.getStringOr("Name", "")));
+                    if (block != null && NBTTags.has(nbt, "Speed", 5)) {
+                        collectionBlocks.put(block, nbt.getFloatOr("Speed", 0.0F));
                     }
                 }
             }
         }
-        if (nbtItem.contains("CollectionBlockTags", 9)) {
-            ListTag list = nbtItem.getList("CollectionBlockTags", 10);
+        if (NBTTags.has(nbtItem, "CollectionBlockTags", 9)) {
+            ListTag list = nbtItem.getListOrEmpty("CollectionBlockTags");
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag nbt = list.getCompound(i);
-                if (nbt.contains("Name", 8) && nbt.contains("Speed", 5)) {
-                    collectionBlockTags.put(TagKey.create(Registries.BLOCK, new ResourceLocation(nbt.getString("Name"))),
-                            nbt.getFloat("Speed"));
+                CompoundTag nbt = list.getCompoundOrEmpty(i);
+                if (NBTTags.has(nbt, "Name", 8) && NBTTags.has(nbt, "Speed", 5)) {
+                    collectionBlockTags.put(TagKey.create(Registries.BLOCK, Identifier.parse(nbt.getStringOr("Name", ""))),
+                            nbt.getFloatOr("Speed", 0.0F));
                 }
             }
         }
-        if (nbtItem.contains("Enchantability", 3)) { enchantability = nbtItem.getInt("Enchantability"); }
-        else { enchantability = 10; }
-        if (nbtItem.contains("RepairItem", 10)) { repairItemStack = ItemStack.of(nbtItem.getCompound("RepairItem")); }
-        else { repairItemStack = ItemStack.EMPTY; }
+    }
 
-        if (attackDamage > 0.0d) {
-            ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
-            builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier", attackDamage, AttributeModifier.Operation.ADDITION));
-            builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier", nbtItem.contains("SpeedAttack", 6) ? (float) nbtItem.getDouble("SpeedAttack") : -2.4f, AttributeModifier.Operation.ADDITION));
-            defaultModifiers = builder.build();
+    /** 26.3 items carry enchantability and the repair item as components set on the properties. */
+    public static Item.Properties applyCommon(Item.Properties properties, CompoundTag nbtItem, int defaultEnchantability) {
+        int enchantability = NBTTags.has(nbtItem, "Enchantability", 3) && nbtItem.getIntOr("Enchantability", 0) > 0 ? nbtItem.getIntOr("Enchantability", 0) : defaultEnchantability;
+        if (enchantability > 0) { properties.enchantable(enchantability); }
+        if (NBTTags.has(nbtItem, "RepairItem", 10)) {
+            // only the item id: stacks can't be built while items register, and repair compares items only
+            Identifier id = Identifier.tryParse(nbtItem.getCompoundOrEmpty("RepairItem").getStringOr("id", ""));
+            if (id != null) { BuiltInRegistries.ITEM.get(id).ifPresent(holder -> properties.repairable(holder.value())); }
         }
-        else { defaultModifiers = ImmutableMultimap.of(); }
+        return properties;
+    }
+
+    private static Item.Properties withAttributes(Item.Properties properties, CompoundTag nbtItem) {
+        double damage = NBTTags.has(nbtItem, "EntityDamage", 6) ? nbtItem.getDoubleOr("EntityDamage", 0.0D) : 0.0D;
+        if (damage > 0.0d) {
+            double speed = NBTTags.has(nbtItem, "SpeedAttack", 6) ? nbtItem.getDoubleOr("SpeedAttack", 0.0D) : -2.4d;
+            properties.attributes(ItemAttributeModifiers.builder()
+                    .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, damage, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                    .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, speed, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                    .build());
+        }
+        return properties;
     }
 
     @Override
@@ -95,45 +107,27 @@ public class CustomItem extends Item implements ICustomElement {
 
     @Override
     @Deprecated
-    public boolean isCorrectToolForDrops(@Nonnull BlockState state) {
+    public boolean isCorrectToolForDrops(@Nonnull ItemStack stack, @Nonnull BlockState state) {
         for (Map.Entry<Block, Float> entry : collectionBlocks.entrySet()) {
             if (state.is(entry.getKey())) { return true; }
         }
         // vanilla
-        return super.isCorrectToolForDrops(state);
+        return super.isCorrectToolForDrops(stack, state);
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public int getEnchantmentValue() { return enchantability; }
-
-    @Override
-    public boolean isValidRepairItem(@Nonnull ItemStack armorStack, @Nonnull ItemStack repairStack) {
-        if (repairItemStack != null) {
-            return NoppesUtilPlayer.compareItems(repairItemStack, repairStack, false, false);
-        }
-        return super.isValidRepairItem(armorStack, repairStack);
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public @Nonnull Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(@Nonnull EquipmentSlot slot) {
-        return slot == EquipmentSlot.MAINHAND ? defaultModifiers : ImmutableMultimap.of();
-    }
-
-    @Override
-    public String getCustomName() { return nbtData.getString("RegistryName"); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", ""); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
     public int getElementType() {
-        if (nbtData.contains("ItemType", 1)) { return nbtData.getByte("ItemType"); }
+        if (NBTTags.has(nbtData, "ItemType", 1)) { return nbtData.getByteOr("ItemType", (byte) 0); }
         return 0;
     }
 
     @Override
-    public boolean showInCreative() { return !nbtData.contains("ShowInCreative", 1) || nbtData.getBoolean("ShowInCreative"); }
+    public boolean showInCreative() { return !NBTTags.has(nbtData, "ShowInCreative", 1) || nbtData.getBooleanOr("ShowInCreative", false); }
 
 }

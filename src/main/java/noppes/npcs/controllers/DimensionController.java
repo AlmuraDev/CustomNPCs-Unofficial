@@ -30,7 +30,7 @@ public class DimensionController {
         if (dir != null) {
             File file = new File(dir, "dimensions.dat");
             if (file.exists()) {
-                try { load(NbtIo.readCompressed(file)); } catch (Exception e) { LogWriter.error(e); }
+                try { load(noppes.npcs.util.Compat.readCompressed(file)); } catch (Exception e) { LogWriter.error(e); }
             }
             isLoad = true;
         }
@@ -39,11 +39,12 @@ public class DimensionController {
     public static void load(CompoundTag compound) {
         if (compound == null) { return; }
         data.clear();
-        for (int i = 0; i < compound.getList("Data", 10).size(); i++) {
-            CompoundTag nbt = compound.getList("Data", 10).getCompound(i);
-            data.put(nbt.getString("id"), new DimensionData(nbt));
+        for (int i = 0; i < compound.getListOrEmpty("Data").size(); i++) {
+            CompoundTag nbt = compound.getListOrEmpty("Data").getCompoundOrEmpty(i);
+            data.put(nbt.getStringOr("id", ""), new DimensionData(nbt));
         }
-        if (Minecraft.getInstance().screen instanceof IDimensionGetter gui) { gui.resetDimension(); }
+        // client screens only: a dedicated server has no Minecraft class
+        if (net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT && Minecraft.getInstance().gui.screen() instanceof IDimensionGetter gui) { gui.resetDimension(); }
     }
 
     public static void save() {
@@ -56,7 +57,7 @@ public class DimensionController {
             list.add(nbt);
         }
         compound.put("Data", list);
-        try { NbtIo.writeCompressed(compound, file); } catch (Exception e) { LogWriter.error(e); }
+        try { noppes.npcs.util.Compat.writeCompressed(compound, file); } catch (Exception e) { LogWriter.error(e); }
     }
 
     public static List<String> getLineKeys() {
@@ -66,14 +67,14 @@ public class DimensionController {
     public static boolean has(ResourceKey<Level> location) {
         if (location == null) { return false; }
         for (String line : data.keySet()) {
-            if (line.equals(location.location().toString())) { return true; }
+            if (line.equals(location.identifier().toString())) { return true; }
         }
         return false;
     }
 
     public static void setSpawn(Level level, BlockPos pos, float angle) {
         if (level == null || pos == null) { return; }
-        String key = level.dimension().location().toString();
+        String key = level.dimension().identifier().toString();
         if (!data.containsKey(key)) { data.put(key, new DimensionData(level)); }
         data.get(key).spawnPos = pos;
         data.get(key).spawnAngle = angle;
@@ -82,7 +83,7 @@ public class DimensionController {
 
     public static @Nonnull DimensionData get(ServerLevel level) {
         if (level == null) { return new DimensionData(); }
-        String key = level.dimension().location().toString();
+        String key = level.dimension().identifier().toString();
         if (data.containsKey(key)) { return data.get(key); }
         data.put(key, new DimensionData(level));
         return data.get(key);

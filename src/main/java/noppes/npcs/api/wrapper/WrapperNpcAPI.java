@@ -7,7 +7,7 @@ import com.google.common.collect.Lists;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,11 +18,11 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.eventbus.api.BusBuilder;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.server.permission.PermissionAPI;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.bus.api.BusBuilder;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.server.permission.PermissionAPI;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import nikedemos.markovnames.generators.MarkovGenerator;
 import noppes.npcs.*;
 import noppes.npcs.api.*;
@@ -79,7 +79,7 @@ public class WrapperNpcAPI extends NpcAPI {
 
    @Override
    public ICustomNpc<?> createNPC(Level level) {
-      if (level.isClientSide) {
+      if (level.isClientSide()) {
          return null;
       }
       EntityCustomNpc npc = new EntityCustomNpc(CustomEntities.entityCustomNpc, level);
@@ -104,11 +104,11 @@ public class WrapperNpcAPI extends NpcAPI {
 
    @Override
    public ICustomNpc<?> spawnNPC(Level level, int x, int y, int z) {
-      if (level.isClientSide) {
+      if (level.isClientSide()) {
          return null;
       }
       EntityCustomNpc npc = new EntityCustomNpc(CustomEntities.entityCustomNpc, level);
-      npc.absMoveTo((double)x + 0.5D, y, (double)z + 0.5D, 0.0F, 0.0F);
+      npc.snapTo((double)x + 0.5D, y, (double)z + 0.5D, 0.0F, 0.0F);
       npc.ais.setStartPos(x, y, z);
       npc.setHealth(npc.getMaxHealth());
       level.addFreshEntity(npc);
@@ -131,7 +131,7 @@ public class WrapperNpcAPI extends NpcAPI {
    @Override
    public IItemStack getIItemStack(ItemStack stackMC) {
       return stackMC != null && !stackMC.isEmpty() ?
-              stackMC.getCapability(ItemStackWrapper.ITEMSCRIPTEDDATA_CAPABILITY, null).orElse(ItemStackWrapper.AIR) :
+              ItemStackWrapper.of(stackMC) :
               ItemStackWrapper.AIR;
    }
 
@@ -167,9 +167,9 @@ public class WrapperNpcAPI extends NpcAPI {
       else if (levels.isEmpty()) {
          for (Level level : CustomNpcs.Server.getAllLevels()) { levels.add(level); }
       }
-      ResourceLocation loc = ResourceLocation.tryParse(dimensionName);
+      Identifier loc = Identifier.tryParse(dimensionName);
       for (Level level : levels) {
-         if (level.dimension().location().equals(loc)) { return getIWorld(level); }
+         if (level.dimension().identifier().equals(loc)) { return getIWorld(level); }
       }
       throw new CustomNPCsException((Thread.currentThread().getName().toLowerCase().contains("client") ? "Not found" : "Unknown") + " dimension: \"" + loc + "\"");
    }
@@ -193,7 +193,7 @@ public class WrapperNpcAPI extends NpcAPI {
             return getIWorld(level);
          }
       }
-      throw new CustomNPCsException((Thread.currentThread().getName().toLowerCase().contains("client") ? "Not found" : "Unknown") + " dimension: \"" + resourceKey.location() + "\"");
+      throw new CustomNPCsException((Thread.currentThread().getName().toLowerCase().contains("client") ? "Not found" : "Unknown") + " dimension: \"" + resourceKey.identifier() + "\"");
    } // OLD
 
    @Override
@@ -399,7 +399,7 @@ public class WrapperNpcAPI extends NpcAPI {
    public IDimensionHandler getCustomDimension() { return null; }
 
    @Override
-   public ResourceData getResourceData(ResourceLocation texture, int u, int v, int width, int height) { return new ResourceData(texture, u, v, width, height); }
+   public ResourceData getResourceData(Identifier texture, int u, int v, int width, int height) { return new ResourceData(texture, u, v, width, height); }
 
    @Override
    public List<?> createList() { return new ArrayList<>(); }

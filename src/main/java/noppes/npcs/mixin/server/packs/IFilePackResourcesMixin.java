@@ -4,14 +4,10 @@ import net.minecraft.server.packs.FilePackResources;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-import java.io.File;
-import java.util.zip.ZipFile;
-
+/** 26.3 zip packs keep their file in a shared access object (see ISharedZipFileAccessMixin). */
 @Mixin(value = FilePackResources.class, priority = 502)
 public interface IFilePackResourcesMixin {
 
-    @Accessor File getFile();
-
-    @Accessor ZipFile getZipFile();
+    @Accessor FilePackResources.SharedZipFileAccess getZipFileAccess();
 
 }

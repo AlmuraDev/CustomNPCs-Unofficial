@@ -2,19 +2,15 @@ package noppes.npcs.client.renderer.blocks;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraftforge.client.model.data.ModelData;
 import noppes.npcs.CustomBlocks;
 import noppes.npcs.CustomItems;
 import noppes.npcs.blocks.tiles.TileDoor;
@@ -30,7 +26,7 @@ public class BlockDoorRenderer extends BlockRendererInterface<TileDoor> {
     }
 
     @Override
-    public void render(TileDoor tile, float partialTicks, PoseStack matrixStack, MultiBufferSource buffer, int light, int overlay) {
+    public void render(TileDoor tile, float partialTicks, PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource buffer, int light, int overlay) {
         BlockState original = tile.getLevel().getBlockState(tile.getBlockPos());
         if(original.isAir()){
             return;
@@ -79,17 +75,10 @@ public class BlockDoorRenderer extends BlockRendererInterface<TileDoor> {
     }
 
 	
-	private void renderBlock(PoseStack matrixStack, MultiBufferSource buffer, TileDoor tile, Block b, BlockState state, int light, int overlay){
+	private void renderBlock(PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource buffer, TileDoor tile, Block b, BlockState state, int light, int overlay){
         //this.bindForSetup(TextureAtlas.LOCATION_BLOCKS);
         //RenderSystem.translatef(-0.5F, -0, 0.5F);
-        BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
-        BakedModel ibakedmodel = dispatcher.getBlockModel(state);
-        if(ibakedmodel == null){
-            dispatcher.renderSingleBlock(state, matrixStack, buffer, light, overlay);
-        }
-        else{
-            dispatcher.getModelRenderer().renderModel(matrixStack.last(), buffer.getBuffer(ItemBlockRenderTypes.getRenderType(state, false)), state, ibakedmodel, 1, 1, 1, light, overlay, ModelData.EMPTY, ItemBlockRenderTypes.getRenderType(state, false));
-        }
+        noppes.npcs.client.util.WorldDraw.block(state, matrixStack, light, overlay);
 	}
 	
 	private boolean overrideModel(){

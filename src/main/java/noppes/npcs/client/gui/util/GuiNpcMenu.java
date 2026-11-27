@@ -2,7 +2,7 @@ package noppes.npcs.client.gui.util;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -210,7 +210,7 @@ public class GuiNpcMenu {
             @Override
             public void onClick(double x, double y) {
                ConfirmScreen guiYesNo = new ConfirmScreen(GuiNpcMenu.this::accept, Component.empty(), Component.translatable("message.delete", npc.getDisplayName().getString()));
-               mc.setScreen(guiYesNo);
+               mc.gui.setScreen(guiYesNo);
             }
          };
          delete.setX(close.getX() - delete.getWidth());
@@ -253,9 +253,9 @@ public class GuiNpcMenu {
       return false;
    }
 
-   public void drawElements(GuiGraphics graphics, int x, int y, float partialTicks) {
+   public void drawElements(GuiGraphicsExtractor graphics, int x, int y, float partialTicks) {
       for (GuiMenuTopButton button : topButtons) {
-         button.render(graphics, x, y, partialTicks);
+         button.extractRenderState(graphics, x, y, partialTicks);
       }
    }
 
@@ -263,7 +263,7 @@ public class GuiNpcMenu {
       Minecraft mc = Minecraft.getInstance();
       if (flag) {
          Packets.sendServer(new SPacketNpcDelete());
-         mc.setScreen(null);
+         mc.gui.setScreen(null);
          mc.mouseHandler.grabMouse();
       }
       else { NoppesUtil.openGUI(mc.player, parent); }

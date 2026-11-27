@@ -1,7 +1,7 @@
 package noppes.npcs.shared.client.gui.components;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -53,7 +53,7 @@ public class GuiLabel extends AbstractWidget implements GuiEventListener, ICompo
    }
 
    @Override
-   public GuiLabel setSize(int widthIn, int ignoredHeight) {
+   public GuiLabel setSizes(int widthIn, int ignoredHeight) {
       if (widthIn < 0) { widthIn *= -1; }
       setWidth(widthIn);
       setHeight((customFont != null ? customFont.getHeight() : Minecraft.getInstance().font.lineHeight) + 2);
@@ -109,15 +109,14 @@ public class GuiLabel extends AbstractWidget implements GuiEventListener, ICompo
    public boolean isFocused() { return false; }
 
    @Override
-   public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!enabled || !visible) { return; }
       if (height <= 0) { setHeight(Minecraft.getInstance().font.lineHeight + 1); }
-      super.render(graphics, mouseX, mouseY, partialTicks);
+      renderWidget(graphics, mouseX, mouseY, partialTicks);
       if (isHovered && !hoverText.isEmpty()) { listener.setHoverText(hoverText); }
    }
 
-   @Override
-   protected void renderWidget(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+      protected void renderWidget(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (offsetHoverX != 0 || offsetHoverY != 0) {
          mouseX -= offsetHoverX;
          mouseY -= offsetHoverY;
@@ -138,17 +137,17 @@ public class GuiLabel extends AbstractWidget implements GuiEventListener, ICompo
    @Override
    protected void updateWidgetNarration(@Nonnull NarrationElementOutput narrationElementOutput) { }
 
-   protected void drawBox(GuiGraphics graphics) {
+   protected void drawBox(GuiGraphicsExtractor graphics) {
       if (!labelBgEnabled) { return; }
       int i = width + border * 2;
       int j = height + border * 2;
       int k = getX() - border;
       int l = getY() - border;
       graphics.fill(k, l, k + i, l + j, backColor);
-      graphics.hLine(k, k + i, l, ulColor);
-      graphics.hLine(k, k + i, l + j, brColor);
-      graphics.hLine(k, l, l + j, ulColor);
-      graphics.hLine(k + i, l, l + j, brColor);
+      graphics.horizontalLine(k, k + i, l, ulColor);
+      graphics.horizontalLine(k, k + i, l + j, brColor);
+      graphics.horizontalLine(k, l, l + j, ulColor);
+      graphics.horizontalLine(k + i, l, l + j, brColor);
       if (borderColor != 0) {
          graphics.fill(getX() - 2, getY() - 1, getX() + width + 2, getY() + height, borderColor);
       }
@@ -210,13 +209,14 @@ public class GuiLabel extends AbstractWidget implements GuiEventListener, ICompo
    @Override
    public boolean isVisible() { return enabled && visible; }
 
-   @Override
    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double dx, double dy) {
-      super.mouseDragged(mouseX, mouseY, mouseButton, dx, dy);
+      super.mouseDragged(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), dx, dy);
       return false;
    }
 
    @Override
+   public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseDragged(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button()), dragX, dragY); }
+
    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
       if (isHovered && visible) {
          if (lastClicked + 500L > System.currentTimeMillis()) {
@@ -225,14 +225,19 @@ public class GuiLabel extends AbstractWidget implements GuiEventListener, ICompo
          }
          else { lastClicked = System.currentTimeMillis(); }
       }
-      return super.mouseClicked(mouseX, mouseY, mouseButton);
+      return super.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false);
    }
 
    @Override
+   public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseClicked(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
+
    public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
-      super.mouseReleased(mouseX, mouseY, mouseButton);
+      super.mouseReleased(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton));
       return false;
    }
+
+   @Override
+   public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseReleased(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
 
    public void setMessage(Object label) {
       setMessage(label == null ? Component.empty() :

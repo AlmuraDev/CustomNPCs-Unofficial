@@ -1,7 +1,11 @@
 package noppes.npcs.items.custom;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.food.FoodProperties;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import noppes.npcs.api.ICustomElement;
@@ -21,30 +25,31 @@ public class CustomFood extends Item implements ICustomElement {
         super(properties);
         nbtData = nbtItem;
 
-        if (nbtItem.contains("UseDuration", 3)) { itemUseDuration = ValueUtil.correctInt(nbtItem.getInt("UseDuration"), 16, 1200); }
+        if (NBTTags.has(nbtItem, "UseDuration", 3)) { itemUseDuration = ValueUtil.correctInt(nbtItem.getIntOr("UseDuration", 0), 16, 1200); }
         else { itemUseDuration = 32; }
 
     }
 
     @Override
-    public int getUseDuration(@Nonnull ItemStack foodStack) {
-        @Nullable FoodProperties food = getFoodProperties(foodStack, null);
-        return itemUseDuration / (food != null && food.isFastFood() ? 2 : 1);
+    public int getUseDuration(ItemStack foodStack, LivingEntity user) {
+        @Nullable Consumable consumable = foodStack.get(DataComponents.CONSUMABLE);
+        // fast food eats in 0.8 s instead of 1.6 s
+        return itemUseDuration / (consumable != null && consumable.consumeSeconds() < 1.6F ? 2 : 1);
     }
 
     @Override
-    public String getCustomName() { return nbtData.getString("RegistryName"); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", ""); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
     public int getElementType() {
-        if (nbtData.contains("ItemType", 1)) { return nbtData.getByte("ItemType"); }
+        if (NBTTags.has(nbtData, "ItemType", 1)) { return nbtData.getByteOr("ItemType", (byte) 0); }
         return 6;
     }
 
     @Override
-    public boolean showInCreative() { return !nbtData.contains("ShowInCreative", 1) || nbtData.getBoolean("ShowInCreative"); }
+    public boolean showInCreative() { return !NBTTags.has(nbtData, "ShowInCreative", 1) || nbtData.getBooleanOr("ShowInCreative", false); }
 
 }

@@ -3,13 +3,13 @@ package noppes.npcs.shared.client.gui.components;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import noppes.npcs.api.constants.GuiComponentType;
 import noppes.npcs.client.ClientProxy;
@@ -34,7 +34,7 @@ import java.util.Map;
 public class YDEScrollNop extends GuiBasic
         implements IComponentGui, ITextfieldListener, ITextChangeListener, ICustomScrollListener {
 
-    public static final ResourceLocation resource = getResource("animation/yde_buttons.png");
+    public static final Identifier resource = getResource("animation/yde_buttons.png");
 
     // scroll vars
     protected float scrollX = 0;
@@ -95,13 +95,13 @@ public class YDEScrollNop extends GuiBasic
     public void textUpdate(IComponentGui component, String text) { listener.textUpdate(this, component, text); }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         isHovered = false;
         if (isVisible()) {
             if (minecraft == null) { minecraft = Minecraft.getInstance(); }
             isHovered = isMouseOver(mouseX, mouseY);
             // background
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             matrixStack.pushPose();
             int w = width + 1;
             int h = height + 1;
@@ -112,20 +112,20 @@ public class YDEScrollNop extends GuiBasic
             int color = (isHovered ? YDEController.backHoverColor : YDEController.backColor) & 0xFFFFFF | 0x40000000;
             graphics.fill(0, tabHeight * 2, w, h, color);
             color = (isHovered ? YDEController.hoverLineColor : YDEController.componentLineColor) & 0xFFFFFF | 0xA0000000;
-            graphics.hLine(0, w, 0, color);
-            graphics.hLine(0, w, h, color);
-            graphics.vLine(0, 0, h, color);
-            graphics.vLine(w, 0, h, color);
+            graphics.horizontalLine(0, w, 0, color);
+            graphics.horizontalLine(0, w, h, color);
+            graphics.verticalLine(0, 0, h, color);
+            graphics.verticalLine(w, 0, h, color);
             if (tabHeight > 0) {
                 w -= 4;
                 matrixStack.translate(2.5f, (tabHeight - 4) * 2.0f + 0.5f, 0.0f);
-                graphics.hLine(0, w, 0, color);
-                graphics.hLine(0, w, 4, color);
+                graphics.horizontalLine(0, w, 0, color);
+                graphics.horizontalLine(0, w, 4, color);
             }
             matrixStack.popPose();
 
             // draw scrolling
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+            // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
             double xPos = mouseX - guiLeft;
             double yPos = mouseY - guiTop;
             drawHorizontalScrollBar(graphics, isScrollingX ? 0.5f : xPos >= 1 && xPos < width - 11 && yPos >= height - 10 && yPos < height - 1 ? 0.75f : 1.0f);
@@ -139,13 +139,13 @@ public class YDEScrollNop extends GuiBasic
 
             if (tabHeight > 0) {
                 for (IComponentGui component : new ArrayList<>(wrapper.components)) {
-                    if (component instanceof GuiMenuTopButton button) { button.render(graphics, mouseX, mouseY, partialTicks); }
+                    if (component instanceof GuiMenuTopButton button) { button.extractRenderState(graphics, mouseX, mouseY, partialTicks); }
                 }
             }
             float scale = 2.0f;
             if (listener.guiScale > 1.0f) { scale = 1.0f / listener.guiScale * 2.0f; }
 
-            graphics.enableScissor((int) (minX * scale), (int) (minY * scale), (int) (maxX * scale), (int) (maxY * scale));
+            noppes.npcs.client.util.GuiDraw.scissor(graphics, (int) (minX * scale), (int) (minY * scale), (int) (maxX * scale), (int) (maxY * scale));
 
             // positions:
             matrixStack.pushPose();
@@ -181,7 +181,7 @@ public class YDEScrollNop extends GuiBasic
                     if (mouseX < minX && mX > x - mouseX - minX) { mX = -1; }
                     if (mouseX > maxX && (x + w) > mX) { mX = -1; }
                     if (mouseY > maxY && (y + h) > mY) { mY = -1; }
-                    renderable.render(graphics, mX, mY, partialTicks);
+                    renderable.extractRenderState(graphics, mX, mY, partialTicks);
                 }
             }
             matrixStack.popPose();
@@ -190,8 +190,8 @@ public class YDEScrollNop extends GuiBasic
             matrixStack.popPose();
 
             // scrolling pos
-            if (maxScrollX != 0 && isScrollingX && ((IMouseHandlerMixin) minecraft.mouseHandler).getActiveButton() != 0) { isScrollingX = false; }
-            if (maxScrollY != 0 && isScrollingY && ((IMouseHandlerMixin) minecraft.mouseHandler).getActiveButton() != 0) { isScrollingY = false; }
+            if (maxScrollX != 0 && isScrollingX && noppes.npcs.client.util.InputCompat.activeButton() != 0) { isScrollingX = false; }
+            if (maxScrollY != 0 && isScrollingY && noppes.npcs.client.util.InputCompat.activeButton() != 0) { isScrollingY = false; }
             if (!hoverText.isEmpty()) {
                 listener.setHoverText(hoverText);
                 hoverText.clear();
@@ -202,7 +202,7 @@ public class YDEScrollNop extends GuiBasic
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrolled) {
         if (visible && isHovered() && scrolled != 0.0D) {
-            if (maxScrollX != 0 && (Screen.hasShiftDown() ||
+            if (maxScrollX != 0 && (net.minecraft.client.Minecraft.getInstance().hasShiftDown() ||
                     (maxScrollX != 0 && maxScrollY == 0) ||
                     (mouseX > guiLeft + 2 && mouseX < guiLeft + width - 12 &&
                             mouseY > guiTop + height - 10 && mouseY < guiTop + height - 1))) {
@@ -392,6 +392,10 @@ public class YDEScrollNop extends GuiBasic
     }
 
     @Override
+
+    public YDEScrollNop setSizes(int widthIn, int heightIn) { return setSize(widthIn, heightIn); }
+
+
     public YDEScrollNop setSize(int widthIn, int heightIn) {
         height = heightIn;
         width = widthIn;
@@ -407,12 +411,12 @@ public class YDEScrollNop extends GuiBasic
         return xPos >= guiLeft && xPos <= guiLeft + width && yPos >= guiTop && yPos <= guiTop + height;
     }
 
-    private void drawHorizontalScrollBar(GuiGraphics graphics, float gray) {
-        RenderSystem.setShaderTexture(0, resource);
-        PoseStack matrixStack = graphics.pose();
+    private void drawHorizontalScrollBar(GuiGraphicsExtractor graphics, float gray) {
+        noppes.npcs.client.util.GuiDraw.bindTexture( resource);
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
 
         matrixStack.pushPose();
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0F);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0F);
         matrixStack.translate(guiLeft + 1.0f, guiTop + height - 10.0f, 0.0f);
         matrixStack.scale(0.5f, 0.5f, 0.5f);
 
@@ -423,12 +427,12 @@ public class YDEScrollNop extends GuiBasic
         int vOffset = (216 - tileWidth) / 2;
         int vMax = 220 - lastTileWidth;
         for (int i = 0; i < maxCeil; ++i) {
-            graphics.blit(resource, i * tileWidth, 0, i == 0 ? 0 : i == maxCeil - 1 ? vMax : vOffset,
+            noppes.npcs.client.util.GuiDraw.blit(graphics, resource, i * tileWidth, 0, i == 0 ? 0 : i == maxCeil - 1 ? vMax : vOffset,
                     220,
                     i == maxCeil - 1 ? lastTileWidth : tileWidth, 20);
         }
         if (maxScrollX > 0) {
-            graphics.blit(resource, barWidth + 2, 0, 200, maxScrollY > 0 ? 80 : 100, 20, 20);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, resource, barWidth + 2, 0, 200, maxScrollY > 0 ? 80 : 100, 20, 20);
         }
         matrixStack.popPose();
 
@@ -441,21 +445,21 @@ public class YDEScrollNop extends GuiBasic
             matrixStack.pushPose();
             matrixStack.translate(guiLeft + 2.0f + thumbX, guiTop + height - 9.0f, 0.0f);
             matrixStack.scale(0.5f, 0.5f, 0.5f);
-            RenderSystem.setShaderColor(gray, gray, gray, 1.0F);
+            noppes.npcs.client.util.GuiDraw.setColor(gray, gray, gray, 1.0F);
 
-            graphics.blit(resource, 0, 0, 0, 240, thumbWidth, 16);
-            graphics.blit(resource, thumbWidth, 0, 220 - thumbWidth, 240, thumbWidth, 16);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, 0, 0, 240, thumbWidth, 16);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, resource, thumbWidth, 0, 220 - thumbWidth, 240, thumbWidth, 16);
 
             matrixStack.popPose();
         }
     }
 
-    private void drawVerticalScrollBar(GuiGraphics graphics, float gray) {
-        RenderSystem.setShaderTexture(0, resource);
-        PoseStack matrixStack = graphics.pose();
+    private void drawVerticalScrollBar(GuiGraphicsExtractor graphics, float gray) {
+        noppes.npcs.client.util.GuiDraw.bindTexture( resource);
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
 
         matrixStack.pushPose();
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0F);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0F);
         matrixStack.translate(guiLeft + width - 10.0f, guiTop + tabHeight, 0.0f);
         matrixStack.scale(0.5f, 0.5f, 0.5f);
 
@@ -467,12 +471,12 @@ public class YDEScrollNop extends GuiBasic
         int vMax = 256 - lastTileHeight;
 
         for (int row = 0; row < maxRow; ++row) {
-            graphics.blit(resource, 0, row * tileHeight, 220,
+            noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, row * tileHeight, 220,
                     row == 0 ? 0 : row == maxRow - 1 ? vMax : vOffset,
                     20, row == maxRow - 1 ? lastTileHeight : tileHeight);
         }
         if (maxScrollX <= 0 && maxScrollY > 0) {
-            graphics.blit(resource, 0, barHeight + 2, 200, 120, 20, 20);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, barHeight + 2, 200, 120, 20, 20);
         }
         matrixStack.popPose();
 
@@ -486,10 +490,10 @@ public class YDEScrollNop extends GuiBasic
             matrixStack.pushPose();
             matrixStack.translate(guiLeft + width - 9.0f, guiTop + tabHeight + 1.0f + thumbY, 0.0f);
             matrixStack.scale(0.5f, 0.5f, 0.5f);
-            RenderSystem.setShaderColor(gray, gray, gray, 1.0F);
+            noppes.npcs.client.util.GuiDraw.setColor(gray, gray, gray, 1.0F);
 
-            graphics.blit(resource, 0, 0, 240, 0, 16, thumbHeight);
-            graphics.blit(resource, 0, thumbHeight, 240, 256 - thumbHeight, 16, thumbHeight);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, 0, 240, 0, 16, thumbHeight);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, thumbHeight, 240, 256 - thumbHeight, 16, thumbHeight);
 
             matrixStack.popPose();
         }

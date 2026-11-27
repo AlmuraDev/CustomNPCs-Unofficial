@@ -7,18 +7,19 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.constants.OptionType;
 import noppes.npcs.api.handler.data.IDialogCategory;
@@ -138,7 +139,7 @@ public class GuiYellowDialogEditor extends GuiBasic
         rightTab.yde_scroll.setCustomFont(UtilYDE.FONT);
         rightTab.add(rightTab.yde_scroll);
 
-        if (FastColor.ARGB32.alpha(YDEController.backColor) != 192) {
+        if (ARGB.alpha(YDEController.backColor) != 192) {
             int alpha = 0xC0000000;
             YDEController.backColor = (YDEController.backColor & 0xFFFFFF) | alpha;
             YDEController.backHoverColor = (YDEController.backHoverColor & 0xFFFFFF) | alpha;
@@ -153,7 +154,7 @@ public class GuiYellowDialogEditor extends GuiBasic
     @Override
     public void init() {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        if (hasSubGui()) { wrapper.subgui.init(minecraft, width, height); }
+        if (hasSubGui()) { wrapper.subgui.init(width, height); }
         // super init:
         guiScale = (float) minecraft.getWindow().getGuiScale();
         setFocused(null);
@@ -216,7 +217,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                 .setIsAnim(true)
                 .setUV(0, 0, 200, 20)
                 .setColor(YDEController.textColor)
-                .setSize(40, 16)
+                .setSizes(40, 16)
                 .setIsEnabled(scroll.hasSelected());
         leftTab.addButton(2, 88, leftTab.imageHeight / 2 - 18, "gui.edit")
                 .setCustomFont(UtilYDE.FONT)
@@ -225,7 +226,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                 .setIsAnim(true)
                 .setUV(0, 0, 200, 20)
                 .setColor(YDEController.textColor)
-                .setSize(70, 16)
+                .setSizes(70, 16)
                 .setIsEnabled(scroll.hasSelected());
         if (helper == null) { helper = addScroll(25).setIsVisible(false); }
         helper.setCustomFont(UtilYDE.FONT)
@@ -280,10 +281,10 @@ public class GuiYellowDialogEditor extends GuiBasic
     }
 
     @Override
-    public void renderBackground(@Nonnull GuiGraphics graphics) {
+    public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        PoseStack matrixStack = graphics.pose();
-        RenderSystem.enableBlend();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
+        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
         // Grid
         matrixStack.pushPose();
         matrixStack.translate(0.0f, 0.0f, -1.0f);
@@ -293,9 +294,9 @@ public class GuiYellowDialogEditor extends GuiBasic
         int gridColor = category == null || category.id < 0 ? YDEController.gridColorEmpty : YDEController.gridColor;
         UtilYDE.renderDot(graphics, new float[] { centerU, centerV }, 0.75f, false, gridColor);
         // lines
-        float r = (float) FastColor.ARGB32.red(gridColor) / 255.0F;
-        float g = (float) FastColor.ARGB32.green(gridColor) / 255.0F;
-        float b = (float) FastColor.ARGB32.blue(gridColor) / 255.0F;
+        float r = (float) ARGB.red(gridColor) / 255.0F;
+        float g = (float) ARGB.green(gridColor) / 255.0F;
+        float b = (float) ARGB.blue(gridColor) / 255.0F;
         float step = 20.0f;
         if (category != null) {
             centerU = (int) (category.x + w / 2.0f);
@@ -329,7 +330,7 @@ public class GuiYellowDialogEditor extends GuiBasic
             u1 += step;
             j++;
         }
-        graphics.bufferSource().endBatch();
+        /* 26.3: GuiPip scenes draw GUI 3D */
         renderSelectedBorder(graphics);
         matrixStack.popPose();
 
@@ -390,7 +391,7 @@ public class GuiYellowDialogEditor extends GuiBasic
             matrixStack.popPose();
         }
         if (selectLink != null) {
-            if (((IMouseHandlerMixin) minecraft.mouseHandler).getActiveButton() == 0) {
+            if (noppes.npcs.client.util.InputCompat.activeButton() == 0) {
                 matrixStack.pushPose();
 
                 matrixStack.popPose();
@@ -449,14 +450,14 @@ public class GuiYellowDialogEditor extends GuiBasic
     }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
         float scale = 2.0f / guiScale;
         xMouse = mouseX / scale;
         yMouse = mouseY / scale;
-        RenderSystem.enableBlend();
+        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
         // tabs
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         int tabHeight = leftTab.imageHeight / 2;
         int arrowHeight = (int) (25.0f * guiScale);
         matrixStack.pushPose();
@@ -472,14 +473,14 @@ public class GuiYellowDialogEditor extends GuiBasic
         hovered = null;
             matrixStack.pushPose();
             GuiLabel label = getLabel(0);
-            if (label != null) { label.render(graphics, mouseX, mouseY, partialTicks); }
+            if (label != null) { label.extractRenderState(graphics, mouseX, mouseY, partialTicks); }
             GuiTextFieldNop textField = getTextField(0);
-            if (textField != null) { textField.render(graphics, mouseX, mouseY, partialTicks); }
+            if (textField != null) { textField.extractRenderState(graphics, mouseX, mouseY, partialTicks); }
             matrixStack.translate(centerU, centerV, 0.0f);
             matrixStack.scale(catScale, catScale, catScale);
             for (IComponentGui component : new ArrayList<>(wrapper.components)) {
                 if (component instanceof Renderable renderable && !notScaledComponents.contains(component)) {
-                    renderable.render(graphics, wrapper.mouseX, wrapper.mouseY, partialTicks);
+                    renderable.extractRenderState(graphics, wrapper.mouseX, wrapper.mouseY, partialTicks);
                 }
             }
             matrixStack.popPose();
@@ -487,7 +488,7 @@ public class GuiYellowDialogEditor extends GuiBasic
             matrixStack.pushPose();
             if (hasSubGui()) {
                 matrixStack.translate(0.0F, 0.0F, 60.0F);
-                wrapper.subgui.render(graphics, mouseX, mouseY, partialTicks);
+                wrapper.subgui.extractRenderState(graphics, mouseX, mouseY, partialTicks);
                 matrixStack.translate(0.0F, 0.0F, -60.0F);
             }
             else {
@@ -510,9 +511,9 @@ public class GuiYellowDialogEditor extends GuiBasic
                     matrixStack.translate(0.0f, (tabHeight - arrowHeight / 2.0f) / 2.0f, 0.0f);
                     matrixStack.scale(0.5f, 0.5f, 0.5f);
                     c = hoverLeft ? YDEController.backColor : YDEController.backHoverColor;
-                    graphics.hLine(-1, 10, 1, c);
-                    graphics.vLine(10, 1, arrowHeight, c);
-                    graphics.hLine(-1, 10, arrowHeight, c);
+                    graphics.horizontalLine(-1, 10, 1, c);
+                    graphics.verticalLine(10, 1, arrowHeight, c);
+                    graphics.horizontalLine(-1, 10, arrowHeight, c);
                     matrixStack.popPose();
 
                     matrixStack.pushPose();
@@ -537,9 +538,9 @@ public class GuiYellowDialogEditor extends GuiBasic
                     matrixStack.translate(0.0f, (tabHeight - arrowHeight / 2.0f) / 2.0f, 0.0f);
                     matrixStack.scale(0.5f, 0.5f, 0.5f);
                     c = hoverRight ? YDEController.backColor : YDEController.backHoverColor;
-                    graphics.hLine(1, 12, 1, c);
-                    graphics.vLine(1, 1, arrowHeight, c);
-                    graphics.hLine(1, 12, arrowHeight, c);
+                    graphics.horizontalLine(1, 12, 1, c);
+                    graphics.verticalLine(1, 1, arrowHeight, c);
+                    graphics.horizontalLine(1, 12, arrowHeight, c);
                     matrixStack.popPose();
 
                     matrixStack.pushPose();
@@ -555,7 +556,7 @@ public class GuiYellowDialogEditor extends GuiBasic
             for (IComponentGui component : new ArrayList<>(notScaledComponents)) {
                 if (component instanceof Renderable renderable) {
                     if (component == helper) { matrixStack.translate(0.0f, 0.0f, 1.0f); }
-                    renderable.render(graphics, (int) xMouse, (int) yMouse, partialTicks);
+                    renderable.extractRenderState(graphics, (int) xMouse, (int) yMouse, partialTicks);
                     if (component == helper) { matrixStack.translate(0.0f, 0.0f, -1.0f); }
                 }
             }
@@ -563,7 +564,7 @@ public class GuiYellowDialogEditor extends GuiBasic
         matrixStack.popPose();
         if ((hoverIsGame || (CustomNpcs.ShowDescriptions && GuiBasic.showHoverText)) && !hoverText.isEmpty()) {
             if (!hoverIsGame) { hoverText.add(Component.translatable("hover.alt.h")); }
-            RenderSystem.disableDepthTest();
+            // 26.3: GUI pipelines set this state: RenderSystem.disableDepthTest();
             if (hoverFont == null) { GuiTooltipUtils.renderTooltip(graphics, font, hoverText, Optional.empty(), mouseX, ValueUtil.correctInt(mouseY, 16, height)); }
             else {
                 scale = 2.0f;
@@ -618,7 +619,7 @@ public class GuiYellowDialogEditor extends GuiBasic
         }
         // LMB select
         if (lmbIsSelect) {
-            if (((IMouseHandlerMixin) minecraft.mouseHandler).getActiveButton() != 0) {
+            if (noppes.npcs.client.util.InputCompat.activeButton() != 0) {
                 lmbIsSelect = false;
                 List<YDEWindowNop> tempSelect = getAreaSelect(pos[0], pos[1], lmbSelect[0], lmbSelect[1]);
                 if (!tempSelect.isEmpty()) {
@@ -660,7 +661,7 @@ public class GuiYellowDialogEditor extends GuiBasic
         if (!hasSubGui()) {
             boolean bo = false;
             for (IComponentGui component : new ArrayList<>(notScaledComponents)) {
-                if (component instanceof GuiEventListener element && element.mouseScrolled(mouseX, mouseY, scrolled)) { bo = true; }
+                if (component instanceof GuiEventListener element && element.mouseScrolled(mouseX, mouseY, 0.0D, scrolled)) { bo = true; }
             }
             if (!bo) { bo = wrapper.mouseScrolled(xMouse, yMouse, scrolled); }
             if (!bo && category != null) {
@@ -701,7 +702,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                 return true;
             }
             for (IComponentGui component : new ArrayList<>(notScaledComponents)) {
-                if (component instanceof GuiEventListener element && element.mouseClicked(mouseX, mouseY, mouseButton)) {
+                if (component instanceof GuiEventListener element && element.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false)) {
                     return true;
                 }
             }
@@ -716,7 +717,7 @@ public class GuiYellowDialogEditor extends GuiBasic
             if (lmbIsSelect) { return true; }
             boolean bo = false;
             for (IComponentGui component : new ArrayList<>(notScaledComponents)) {
-                if (component instanceof GuiEventListener element && element.mouseDragged(mouseX, mouseY, mouseButton, dx, dy)) { bo = true; }
+                if (component instanceof GuiEventListener element && element.mouseDragged(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), dx, dy)) { bo = true; }
             }
             if (!bo) { bo = wrapper.mouseDragged(xMouse, yMouse, mouseButton, dx, dy); }
             if (category != null && mouseOnGrid && !bo && mouseButton == 1) {
@@ -752,7 +753,7 @@ public class GuiYellowDialogEditor extends GuiBasic
     public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
         if (!hasSubGui()) {
             for (IComponentGui component : new ArrayList<>(notScaledComponents)) {
-                if (component instanceof GuiEventListener element && element.mouseReleased(mouseX, mouseY, mouseButton)) { return true; }
+                if (component instanceof GuiEventListener element && element.mouseReleased(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton))) { return true; }
             }
             if (hoverRight || rightTab.isHovered() || hoverLeft || leftTab.isHovered()) {
                 return true;
@@ -770,7 +771,7 @@ public class GuiYellowDialogEditor extends GuiBasic
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (!hasSubGui() && !GuiBasic.isEscKey(keyCode)) {
             if (category != null) {
-                if (hovered == null && Screen.hasShiftDown()) {
+                if (hovered == null && net.minecraft.client.Minecraft.getInstance().hasShiftDown()) {
                     switch (keyCode) {
                         case InputConstants.KEY_A: addNewArea(); break;
                         case InputConstants.KEY_D: addNewDialog(); break;
@@ -792,7 +793,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                 } // remove node
             } // hot keys
             for (IComponentGui component : new ArrayList<>(notScaledComponents)) {
-                if (component instanceof GuiEventListener element && element.keyPressed(keyCode, scanCode, modifiers)) { return true; }
+                if (component instanceof GuiEventListener element && element.keyPressed(noppes.npcs.client.util.InputCompat.key(keyCode, scanCode, modifiers))) { return true; }
             }
             for (IComponentGui component : wrapper.components) {
                 if (component instanceof YDEWindowNop window && window.keyPressed(keyCode, scanCode, modifiers)) {
@@ -806,7 +807,7 @@ public class GuiYellowDialogEditor extends GuiBasic
     @Override
     public boolean charTyped(char c, int keyId) {
         for (IComponentGui component : new ArrayList<>(notScaledComponents)) {
-            if (component instanceof GuiEventListener element && element.charTyped(c, keyId)) { return true; }
+            if (component instanceof GuiEventListener element && element.charTyped(noppes.npcs.client.util.InputCompat.character(c, keyId))) { return true; }
         }
         for (IComponentGui component : wrapper.components) {
             if (component instanceof YDEWindowNop window && window.charTyped(c, keyId)) { return true; }
@@ -1271,7 +1272,7 @@ public class GuiYellowDialogEditor extends GuiBasic
         setScreen(guiYesNo);
     }
 
-    private void renderSelectedBorder(@Nonnull GuiGraphics graphics) {
+    private void renderSelectedBorder(@Nonnull GuiGraphicsExtractor graphics) {
         if (category == null || lmbIsSelect) { return; }
         int x;
         int y;
@@ -1302,25 +1303,25 @@ public class GuiYellowDialogEditor extends GuiBasic
         }
     }
 
-    private void renderBorder(@Nonnull GuiGraphics graphics, int x, int y, int w, int h, int color) {
+    private void renderBorder(@Nonnull GuiGraphicsExtractor graphics, int x, int y, int w, int h, int color) {
         if (category == null) { return; }
-        float r = FastColor.ARGB32.red(color) / 255.0f;
-        float g = FastColor.ARGB32.green(color) / 255.0f;
-        float b = FastColor.ARGB32.blue(color) / 255.0f;
+        float r = ARGB.red(color) / 255.0f;
+        float g = ARGB.green(color) / 255.0f;
+        float b = ARGB.blue(color) / 255.0f;
         int s;
         int e;
         int step = 5;
         int u = (int) ((System.currentTimeMillis() % (step * 100L)) / (step * 10L)) - step;
 
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(RenderType.gui());
-        Matrix4f matrix = graphics.pose().last().pose();
+        VertexConsumer consumer = noppes.npcs.client.util.GuiDraw.guiQuads(graphics);
+        Matrix4f matrix = new org.joml.Matrix4f();
         while (u < w) {
             s = x + ValueUtil.correctInt(u, 0, w);
             e = x + ValueUtil.correctInt(u + step, 0, w);
-            consumer.vertex(matrix, s, y, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, s, y + 0.5f, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, e, y + 0.5f, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, e, y, 0.0f).color(r, g, b, 1.0f).endVertex();
+            consumer.addVertex(matrix, s, y, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, s, y + 0.5f, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, e, y + 0.5f, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, e, y, 0.0f).setColor(r, g, b, 1.0f);
             u += 2 * step;
         }
         u = u - w - 2 * step;
@@ -1328,10 +1329,10 @@ public class GuiYellowDialogEditor extends GuiBasic
         while (u < h) {
             s = y + ValueUtil.correctInt(u, 0, h);
             e = y + ValueUtil.correctInt(u + step, 0, h + 1);
-            consumer.vertex(matrix, x, s, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, x, e, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, x + 0.5f, e, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, x + 0.5f, s, 0.0f).color(r, g, b, 1.0f).endVertex();
+            consumer.addVertex(matrix, x, s, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, x, e, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, x + 0.5f, e, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, x + 0.5f, s, 0.0f).setColor(r, g, b, 1.0f);
             u += 2 * step;
         }
         u = -1 * (u - h) + step;
@@ -1339,10 +1340,10 @@ public class GuiYellowDialogEditor extends GuiBasic
         while (u > - w - step) {
             s = x + ValueUtil.correctInt(u, -w, 0);
             e = x + ValueUtil.correctInt(u + step, -w, 0);
-            consumer.vertex(matrix, s + 0.5f, y, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, s + 0.5f, y + 0.5f, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, e + 0.5f, y + 0.5f, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, e + 0.5f, y, 0.0f).color(r, g, b, 1.0f).endVertex();
+            consumer.addVertex(matrix, s + 0.5f, y, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, s + 0.5f, y + 0.5f, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, e + 0.5f, y + 0.5f, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, e + 0.5f, y, 0.0f).setColor(r, g, b, 1.0f);
             u -= 2 * step;
         }
         u += w + 2 * step;
@@ -1350,13 +1351,13 @@ public class GuiYellowDialogEditor extends GuiBasic
         while (u > - h - step) {
             s = y + ValueUtil.correctInt(u, - h, 0);
             e = y + ValueUtil.correctInt(u + step, -h, 0);
-            consumer.vertex(matrix, x, s, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, x, e, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, x + 0.5f, e, 0.0f).color(r, g, b, 1.0f).endVertex();
-            consumer.vertex(matrix, x + 0.5f, s, 0.0f).color(r, g, b, 1.0f).endVertex();
+            consumer.addVertex(matrix, x, s, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, x, e, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, x + 0.5f, e, 0.0f).setColor(r, g, b, 1.0f);
+            consumer.addVertex(matrix, x + 0.5f, s, 0.0f).setColor(r, g, b, 1.0f);
             u -= 2 * step;
         }
-        graphics.bufferSource().endBatch();
+        /* 26.3: GuiPip scenes draw GUI 3D */
     }
 
     public void movedSelectNodes(int addX, int addY) {
@@ -1608,7 +1609,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                         .setIsAnim(true)
                         .setUV(0, 80, 200, 20)
                         .setColor(YDEController.textColor)
-                        .setSize(50, h0)
+                        .setSizes(50, h0)
                         .setIsFocused(tabId == 0);
                 rightTab.yde_scroll.addTopButton(1, 0, 0, "availability.available")
                         .setIsEnabled(rightTab.yde_scroll.availability != null)
@@ -1618,7 +1619,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                         .setIsAnim(true)
                         .setUV(0, 80, 200, 20)
                         .setColor(YDEController.textColor)
-                        .setSize(50, h0)
+                        .setSizes(50, h0)
                         .setIsFocused(tabId == 1);
                 rightTab.yde_scroll.addTopButton(2, 0, 0, "mailbox.write")
                         .setCustomFont(UtilYDE.FONT)
@@ -1627,7 +1628,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                         .setIsAnim(true)
                         .setUV(0, 80, 200, 20)
                         .setColor(YDEController.textColor)
-                        .setSize(50, h0)
+                        .setSizes(50, h0)
                         .setIsFocused(tabId == 2);
                 if (tabId == 0) {
                     // title
@@ -1653,7 +1654,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                         .setIsAnim(true)
                         .setUV(0, 80, 200, 20)
                         .setColor(YDEController.textColor)
-                        .setSize(50, h0)
+                        .setSizes(50, h0)
                         .setIsFocused(tabId == 0);
                 rightTab.yde_scroll.addTopButton(1, 0, 0, "availability.available")
                         .setIsEnabled(rightTab.yde_scroll.availability != null)
@@ -1663,7 +1664,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                         .setIsAnim(true)
                         .setUV(0, 80, 200, 20)
                         .setColor(YDEController.textColor)
-                        .setSize(50, h0)
+                        .setSizes(50, h0)
                         .setIsFocused(tabId == 1);
                 if (tabId == 0) {
                     // title
@@ -1694,7 +1695,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                             .setColor(YDEController.textColor)
                             .setSize(w - 2, h);
                     rightTab.yde_scroll.addButton(4, x, y += h, color)
-                            .setSize(w / 3 * 2, h)
+                            .setSizes(w / 3 * 2, h)
                             .setTexture(YDE_BUTTONS)
                             .setDefBack(false)
                             .setIsAnim(true)
@@ -1708,7 +1709,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                             .setColor(YDEController.textColor)
                             .setSize(w - 2, h);
                     rightTab.yde_scroll.addButton(5, x, y += h, false, yde_option.option.optionType.get(), SubGuiNpcDialogOption.options)
-                            .setSize(w / 3 * 2, h)
+                            .setSizes(w / 3 * 2, h)
                             .setTexture(YDE_BUTTONS)
                             .setDefBack(false)
                             .setIsAnim(true)
@@ -1718,7 +1719,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                     // icon
                     List<Object> list = new ArrayList<>();
                     list.add("");
-                    for (ResourceLocation res : GuiDialogInteract.icons.values()) {
+                    for (Identifier res : GuiDialogInteract.icons.values()) {
                         list.add(res.getPath().substring(res.getPath().lastIndexOf("/") + 1, res.getPath().lastIndexOf(".")));
                     }
                     rightTab.yde_scroll.addLabel(lId++, x, y += h + 2, Component.translatable("dialog.icon").append(":"))
@@ -1726,7 +1727,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                             .setColor(YDEController.textColor)
                             .setSize(w - 2, h);
                     rightTab.yde_scroll.addButton(3, 5, y += h, false, yde_option.option.iconId, list.toArray(new Object[0]))
-                            .setSize(h * 2, h * 2)
+                            .setSizes(h * 2, h * 2)
                             .setTexture(GuiDialogInteract.icons.get(yde_option.option.iconId))
                             .setDefBack(true)
                             .setUV(0, 0, 256, 256)
@@ -1773,7 +1774,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                         x = scroll.width + 2;
                         int wB = scroll.height / 2;
                         rightTab.yde_scroll.addButton(9, x, y, "↑")
-                                .setSize(h, wB)
+                                .setSizes(h, wB)
                                 .setTexture(YDE_VERT_BUTTONS)
                                 .setDefBack(false)
                                 .setIsAnim(true)
@@ -1783,7 +1784,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                                 .setHoverTexts("dialog.option.hover.up");
                         // down
                         rightTab.yde_scroll.addButton(10, x, y + wB, "↓")
-                                .setSize(h, scroll.height - wB)
+                                .setSizes(h, scroll.height - wB)
                                 .setTexture(YDE_VERT_BUTTONS)
                                 .setDefBack(false)
                                 .setIsAnim(true)
@@ -1799,7 +1800,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                         x = 1;
                         wB = (int) ((float) UtilYDE.FONT.width(addC) / (float) tB * 125.0f);
                         rightTab.yde_scroll.addButton(6, x, y += scroll.height + 1, "gui.add")
-                                .setSize(wB, h)
+                                .setSizes(wB, h)
                                 .setTexture(YDE_BUTTONS)
                                 .setDefBack(false)
                                 .setIsAnim(true)
@@ -1810,7 +1811,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                         x += wB;
                         wB = (int) ((float) UtilYDE.FONT.width(removeC) / tB * 129.0f);
                         rightTab.yde_scroll.addButton(7, x, y, "gui.remove")
-                                .setSize(wB, h)
+                                .setSizes(wB, h)
                                 .setTexture(YDE_BUTTONS)
                                 .setDefBack(false)
                                 .setIsAnim(true)
@@ -1821,7 +1822,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                         //  edit
                         x += wB;
                         rightTab.yde_scroll.addButton(8, x, y, "gui.edit")
-                                .setSize(tB - wB, h)
+                                .setSizes(tB - wB, h)
                                 .setTexture(YDE_BUTTONS)
                                 .setDefBack(false)
                                 .setIsAnim(true)
@@ -1836,7 +1837,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                                 YDEController.componentLineColor & 0xFFFFFF | 0xC0000000)
                                 .setScale(0.5f));
                         rightTab.yde_scroll.addButton(11, x, y + 2, "availability.available")
-                                .setSize(w / 3 * 2, h)
+                                .setSizes(w / 3 * 2, h)
                                 .setTexture(YDE_BUTTONS)
                                 .setDefBack(false)
                                 .setIsAnim(true)
@@ -1915,13 +1916,13 @@ public class GuiYellowDialogEditor extends GuiBasic
         rightTab.yde_scroll.addLabel(lId++, x, y, Component.translatable("availability.available"))
                 .setCustomFont(UtilYDE.FONT)
                 .setColor(YDEController.textColor)
-                .setSize(w - 2, h)
+                .setSizes(w - 2, h)
                 .setAlignCenter();
         y += h + 4;
 
         // Dialog
         rightTab.yde_scroll.addButton(100, x, y, "availability.selectdialog")
-                .setSize(w, h)
+                .setSizes(w, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1933,7 +1934,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         // Quest
         rightTab.yde_scroll.addButton(101, x, y, "availability.selectquest")
-                .setSize(w, h)
+                .setSizes(w, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1945,7 +1946,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         // Faction
         rightTab.yde_scroll.addButton(102, x, y, "availability.selectfaction")
-                .setSize(w, h)
+                .setSizes(w, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1957,7 +1958,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         // Stack
         rightTab.yde_scroll.addButton(103, x, y, "availability.stack")
-                .setSize(w, h)
+                .setSizes(w, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1969,7 +1970,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         // Money
         rightTab.yde_scroll.addButton(104, x, y, "availability.currency")
-                .setSize(w, h)
+                .setSizes(w, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1981,7 +1982,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         // Scoreboard
         rightTab.yde_scroll.addButton(105, x, y, "availability.selectscoreboard")
-                .setSize(w, h)
+                .setSizes(w, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1993,7 +1994,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         // Names
         rightTab.yde_scroll.addButton(106, x, y, "availability.selectnames")
-                .setSize(w, h)
+                .setSizes(w, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -2005,7 +2006,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         // StoredData
         rightTab.yde_scroll.addButton(107, x, y, "availability.storeddata")
-                .setSize(w, h)
+                .setSizes(w, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -2017,7 +2018,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         // Region
         rightTab.yde_scroll.addButton(108, x, y, "availability.region")
-                .setSize(w, h)
+                .setSizes(w, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -2032,7 +2033,7 @@ public class GuiYellowDialogEditor extends GuiBasic
         int x1 = x + wB + 2;
         int x2 = x1 + 42;
         rightTab.yde_scroll.addLabel(lId++, x, y, Component.translatable("availability.daytime"))
-                .setSize(wB, h)
+                .setSizes(wB, h)
                 .setCustomFont(UtilYDE.FONT)
                 .setColor(YDEController.textColor);
         y += h;
@@ -2043,7 +2044,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         rightTab.yde_scroll.addButton(109, x, y, false, dayType,
                         "availability.own", "availability.always", "availability.night", "availability.day")
-                .setSize(wB, h)
+                .setSizes(wB, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -2088,7 +2089,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         rightTab.yde_scroll.addButton(114, x, y, false, av.healthType,
                         "availability.always", "availability.bigger", "availability.smaller")
-                .setSize(wB, h)
+                .setSizes(wB, h)
                 .setTexture(YDE_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -2098,7 +2099,7 @@ public class GuiYellowDialogEditor extends GuiBasic
                 .setHoverTexts("availability.hover.health.type");
 
         rightTab.yde_scroll.addSlider(115, x1, y, av.health / 100.0f)
-                .setSize(82, h)
+                .setSizes(82, h)
                 .setIsVisible(av.healthType != 0)
                 .setCustomFont(UtilYDE.FONT)
                 .setHoverTexts("availability.hover.health");
@@ -2106,7 +2107,7 @@ public class GuiYellowDialogEditor extends GuiBasic
 
         // GM Only checkbox
         GuiCheckBoxNop checkBox = rightTab.yde_scroll.addCheckBox(113, x, y, "availability.type.only.gm", "availability.type.only.gm.false", av.getGMOnly());
-        checkBox.setSize(w, h)
+        checkBox.setSizes(w, h)
                 .setCustomFont(UtilYDE.FONT);
         checkBox.setColor(CustomNpcs.MainColor.getRGB(), false);
     }

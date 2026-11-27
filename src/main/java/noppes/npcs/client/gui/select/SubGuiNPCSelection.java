@@ -6,7 +6,7 @@ import java.util.List;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
@@ -40,11 +40,11 @@ public class SubGuiNPCSelection
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (!hasSubGui()) {
             int u = guiLeft + 182;
             int v = guiTop + 40;
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             matrixStack.pushPose();
             if (selectEntity != null) {
                 drawNpc(graphics, selectEntity, u - guiLeft + 30, v - guiTop + 70, 1.0f, (int) (3 * player.level().getGameTime() % 360), 0, 1);
@@ -91,25 +91,25 @@ public class SubGuiNPCSelection
 
     @Override
     public void setGuiData(CompoundTag compound) {
-        ListTag nbtList = compound.getList("Data", 10);
+        ListTag nbtList = compound.getListOrEmpty("Data");
         dataIDs.clear();
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
         if (minecraft.level == null) { return; }
         List<Component> list = new ArrayList<>();
         LinkedHashMap<Integer, List<Component>> hts = new LinkedHashMap<>();
         for (int i = 0; i < nbtList.size(); ++i) {
-            CompoundTag nbt = nbtList.getCompound(i);
-            int id = nbt.getInt("Id");
-            MutableComponent name = Component.Serializer.fromJson(nbt.getString("Name"));
+            CompoundTag nbt = nbtList.getCompoundOrEmpty(i);
+            int id = nbt.getIntOr("Id", 0);
+            MutableComponent name = noppes.npcs.util.Compat.componentFromJson(nbt.getStringOr("Name", ""));
             if (name == null) { name = Component.literal("not_name"); }
-            ChatFormatting type = switch (nbt.getInt("Type")) {
+            ChatFormatting type = switch (nbt.getIntOr("Type", 0)) {
                 case 1 -> ChatFormatting.GREEN; // friendly
                 case 2 -> ChatFormatting.RED; // aggressive
                 case 3 -> ChatFormatting.YELLOW; // neutral
                 case 4 -> ChatFormatting.AQUA; // player
                 default -> ChatFormatting.GRAY; // not living
             };
-            Component distance = Component.literal(df.format(nbt.getFloat("Distance"))).withStyle(ChatFormatting.GOLD);
+            Component distance = Component.literal(df.format(nbt.getFloatOr("Distance", 0.0F))).withStyle(ChatFormatting.GOLD);
             MutableComponent key = Component.empty()
                     .append(Component.literal("ID:" + id + " ").withStyle(type))
                     .append(name.copy().withStyle(ChatFormatting.RESET))
@@ -128,7 +128,7 @@ public class SubGuiNPCSelection
                     .append(distance)
                     .append(Component.literal(" blocks").withStyle(ChatFormatting.GRAY)));
             hoverList.add(Component.literal("Class Type: ").withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal(nbt.getString("Class")).withStyle(ChatFormatting.WHITE)));
+                    .append(Component.literal(nbt.getStringOr("Class", "")).withStyle(ChatFormatting.WHITE)));
             hts.put(i, hoverList);
         }
         scroll.setUnsortedList(list);

@@ -3,21 +3,20 @@ package noppes.npcs.shared.client.gui.components;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.constants.GuiComponentType;
 import noppes.npcs.client.ClientProxy;
@@ -34,6 +33,9 @@ import javax.annotation.Nullable;
 import java.util.*;
 
 public class GuiButtonNop extends Button implements IComponentGui {
+
+   /** 1.20 Forge's packed label color; -1 uses the state colors. */
+   public int packedFGColor = -1;
 
    protected static final OnPress clicked = (button) -> {
       GuiButtonNop b = (GuiButtonNop) button;
@@ -63,7 +65,7 @@ public class GuiButtonNop extends Button implements IComponentGui {
    protected int ticks = 0;
    protected int wait = 0;
 
-   public ResourceLocation texture = null;
+   public Identifier texture = null;
    public int txrX = 0;
    public int txrY = 0;
    public int txrW = 200;
@@ -82,7 +84,7 @@ public class GuiButtonNop extends Button implements IComponentGui {
 
    public boolean hasSound = true;
 
-   public static void renderString(@Nonnull GuiGraphics graphics, @Nonnull Component message,
+   public static void renderString(@Nonnull GuiGraphicsExtractor graphics, @Nonnull Component message,
                                    int left, int top, int right, int bottom, int color, boolean showShadow,
                                    EnumAlignText alignText, boolean isMoved, ClientProxy.FontContainer customFont) {
       Font font = Minecraft.getInstance().font;
@@ -94,7 +96,7 @@ public class GuiButtonNop extends Button implements IComponentGui {
       }
       int width = right - left;
       if (textWidth > width || isMoved) { // moved
-         graphics.enableScissor(left, top, right, bottom);
+         noppes.npcs.client.util.GuiDraw.scissor(graphics, left, top, right, bottom);
          int leftIn = left;
          if (textWidth > width) {
             int centerX = textWidth - width;
@@ -105,7 +107,7 @@ public class GuiButtonNop extends Button implements IComponentGui {
             leftIn -= (int) d3;
          }
          if (customFont != null) { customFont.draw(graphics, message, leftIn, yPos, color); }
-         else { graphics.drawString(font, message, leftIn, yPos, color, showShadow); }
+         else { graphics.text(font, message, leftIn, yPos, noppes.npcs.client.util.GuiDraw.argb(color), showShadow); }
          graphics.disableScissor();
       } // moved
       else {
@@ -116,7 +118,7 @@ public class GuiButtonNop extends Button implements IComponentGui {
          };
          // draw
          if (customFont != null) { customFont.draw(graphics, message, xPos, yPos, color); }
-         else { graphics.drawString(font, message, xPos, yPos, color, showShadow); }
+         else { graphics.text(font, message, xPos, yPos, noppes.npcs.client.util.GuiDraw.argb(color), showShadow); }
       } // in round
 
    }
@@ -148,13 +150,12 @@ public class GuiButtonNop extends Button implements IComponentGui {
       this(gui, buttonId, x, y, clicked, variant, variants);
    }
 
-   @Override
    protected boolean clicked(double mouseX, double mouseY) {
       return visible && active && mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
    }
 
    @Override
-   public GuiButtonNop setSize(int widthIn, int heightIn) {
+   public GuiButtonNop setSizes(int widthIn, int heightIn) {
       width = widthIn;
       height = heightIn;
       return this;
@@ -166,27 +167,37 @@ public class GuiButtonNop extends Button implements IComponentGui {
       return message;
    }
 
-   @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-      isHovered = false;
-      if (visible) {
-         super.render(graphics, mouseX, mouseY, partialTicks);
-         if (isHovered && !hoverText.isEmpty()) {
-            if (listener != null) { listener.setHoverText(hoverText); }
-            else { GuiTooltipUtils.renderTooltip(graphics, Minecraft.getInstance().font, hoverText, Optional.empty(), mouseX, mouseY); }
-         }
+   /** 1.20 render(): the widget's hover text, after its contents (26.3 widgets draw through a final extractRenderState). */
+   protected void renderHoverText(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+      if (visible && isHovered && !hoverText.isEmpty()) {
+         if (listener != null) { listener.setHoverText(hoverText); }
+         else { GuiTooltipUtils.renderTooltip(graphics, Minecraft.getInstance().font, hoverText, Optional.empty(), mouseX, mouseY); }
       }
    }
 
-   @Override
    public void onClick(double mouseX, double mouseY) {
       if (active && (listener == null || !listener.hasSubGui())) {
-         super.onPress();
+         super.onPress(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, 0));
       }
    }
 
    @Override
-   public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void onClick(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { onClick(event.x(), event.y()); }
+
+   /** 1.20 isValidClickButton(int): the left button. */
+   protected boolean isValidClickButton(int mouseButton) { return mouseButton == 0; }
+
+   /** 1.20 onPress() from the keyboard. */
+   public void onPress() { onPress(noppes.npcs.client.util.InputCompat.key(InputConstants.KEY_RETURN, 0, noppes.npcs.client.util.InputCompat.modifiers())); }
+
+   @Override
+   protected void extractContents(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+      renderWidget(graphics, mouseX, mouseY, partialTicks);
+      renderHoverText(graphics, mouseX, mouseY);
+   }
+
+   /** 1.20 renderWidget, the mod's own drawing; subclasses override it. */
+   public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (offsetHoverX != 0 || offsetHoverY != 0) {
          mouseX -= offsetHoverX;
          mouseY -= offsetHoverY;
@@ -194,10 +205,10 @@ public class GuiButtonNop extends Button implements IComponentGui {
       isHovered = visible && mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
       if (!visible) { return; }
       Minecraft mc = Minecraft.getInstance();
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-      RenderSystem.enableBlend();
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, alpha);
+      // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
 
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       if (render != null) { render.onRender(this, graphics, mouseX, mouseY, partialTicks); }
       else {
          int x = getX();
@@ -208,27 +219,32 @@ public class GuiButtonNop extends Button implements IComponentGui {
             graphics.fill(x, y, x + width, y + height, 0xFFA0A0A0);
          }
          if (layerColor != 0) {
-            RenderSystem.setShaderColor((float) FastColor.ARGB32.red(layerColor) / 255.0f,
-                    (float) FastColor.ARGB32.green(layerColor) / 255.0f,
-                    (float) FastColor.ARGB32.blue(layerColor) / 255.0f,
-                    (float) FastColor.ARGB32.alpha(layerColor) / 255.0f);
+            noppes.npcs.client.util.GuiDraw.setColor((float) ARGB.red(layerColor) / 255.0f,
+                    (float) ARGB.green(layerColor) / 255.0f,
+                    (float) ARGB.blue(layerColor) / 255.0f,
+                    (float) ARGB.alpha(layerColor) / 255.0f);
          }
-         if (texture == null) {
+         if (sprite != null) {
+            Identifier id = state == 2 ? sprite.withSuffix("_highlighted") : state == 0 ? sprite.withSuffix("_disabled") : sprite;
+            graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id, x, y, width, height, noppes.npcs.client.util.GuiDraw.color());
+         }
+         else if (texture == null) {
             try {
-               graphics.blitNineSliced(WIDGETS_LOCATION, x, y, width, height, 20, 4, 200, 20, 0, state);
+               // 1.20 sliced widgets.png rows 0..2 (disabled, normal, hovered); 26.3 has button sprites
+               graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SPRITES.get(state != 0, state == 2), x, y, width, height, noppes.npcs.client.util.GuiDraw.color());
             }
             catch (Exception ignored) { }
          }
          else {
             matrixStack.pushPose();
             if (bookTextureType != 0) {
-               graphics.blit(texture, x, y, 3 + state * 23, 194 + (bookTextureType - 1) * 13, width, height);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, texture, x, y, 3 + state * 23, 194 + (bookTextureType - 1) * 13, width, height);
             }
             else if (isSimple) {
                int w0 = width / 2;
                int w1 = width - w0;
-               graphics.blit(texture, x, y, txrX, txrY + state * height, w0, height);
-               graphics.blit(texture, x + w0, y, txrX + txrW - w0, txrY + state * height, w1, height);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, texture, x, y, txrX, txrY + state * height, w0, height);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, texture, x + w0, y, txrX + txrW - w0, txrY + state * height, w1, height);
             }
             else {
                boolean isPrefabricated = txrW == 0;
@@ -240,16 +256,16 @@ public class GuiButtonNop extends Button implements IComponentGui {
                matrixStack.scale(scaleW, scaleH, 1.0f);
                if (isPrefabricated) {
                   tw = (int) (((float) width / 2.0f) / scaleH);
-                  graphics.blit(texture, 0, 0, txrX, txrY + state * th, tw, th);
-                  graphics.blit(texture, tw, 0, txrX + 200 - tw, txrY + state * th, tw, th);
+                  noppes.npcs.client.util.GuiDraw.blit(graphics, texture, 0, 0, txrX, txrY + state * th, tw, th);
+                  noppes.npcs.client.util.GuiDraw.blit(graphics, texture, tw, 0, txrX + 200 - tw, txrY + state * th, tw, th);
                } else {
-                  graphics.blit(texture, 0, 0, txrX, txrY + state * th, tw, th);
+                  noppes.npcs.client.util.GuiDraw.blit(graphics, texture, 0, 0, txrX, txrY + state * th, tw, th);
                }
             }
             matrixStack.popPose();
          }
       }
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 
       matrixStack.pushPose();
       @Nonnull Component label = getMessage();
@@ -263,16 +279,16 @@ public class GuiButtonNop extends Button implements IComponentGui {
          if (label.getString().contains("<")) { matrixStack.translate(width + w - 2 - ox, 0.0f, 0.0f); }
          else { matrixStack.translate(- w + 2 + ox, 0.0f, 0.0f); }
       }
-      if (!active) { RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.5F); }
+      if (!active) { noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 0.5F); }
       int color = getFGColor() | Mth.ceil(alpha * 255.0F) << 24;
       if (isScissor) {
          renderString(graphics, label, getX() + 2, getY(), getX() + getWidth() - 2, getY() + getHeight(),
                  color, showShadow, alignText, isMoved, customFont);
       } else {
          if (customFont != null) { customFont.draw(graphics, label, getX() + 2, getY(), color); }
-         else { graphics.drawString(mc.font, label, getX() + 2 - mc.font.width(label) / 2, getY(), color, showShadow); }
+         else { graphics.text(mc.font, label, getX() + 2 - mc.font.width(label) / 2, getY(), noppes.npcs.client.util.GuiDraw.argb(color), showShadow); }
       }
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
       matrixStack.popPose();
 
       if (renderStacks != null && renderStacks.length != 0 && (listener == null || !listener.hasSubGui())) {
@@ -288,8 +304,8 @@ public class GuiButtonNop extends Button implements IComponentGui {
          if (renderStack != null && !renderStack.isEmpty()) {
             matrixStack.pushPose();
             matrixStack.translate((float) getX() + (float) getWidth() / 2.0f - 8.0f, (float) getY() + (float) getHeight() / 2.0f - 8.0f, 30.0F);
-            graphics.renderFakeItem(renderStack, 0, 0);
-            graphics.renderItemDecorations(mc.font, renderStack, 0, 0, null);
+            graphics.fakeItem(renderStack, 0, 0);
+            graphics.itemDecorations(mc.font, renderStack, 0, 0, null);
             matrixStack.popPose();
          }
          if (wait == 0) {
@@ -299,7 +315,6 @@ public class GuiButtonNop extends Button implements IComponentGui {
       }
    }
 
-   @Override
    public boolean mouseScrolled(double mouseX, double mouseY, double mouseScrolled) {
       if (display != null && display.length != 0 && isHovered) {
          if (listener != null && listener.hasSubGui()) { return false; }
@@ -309,6 +324,9 @@ public class GuiButtonNop extends Button implements IComponentGui {
       }
       return false;
    }
+
+   @Override
+   public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) { return mouseScrolled(mouseX, mouseY, scrollY); }
 
    public int getValue() { return displayValue; }
 
@@ -393,12 +411,10 @@ public class GuiButtonNop extends Button implements IComponentGui {
       return this;
    }
 
-   @OnlyIn(Dist.CLIENT)
    public interface OnRender {
-      void onRender(GuiButtonNop button, GuiGraphics graphics, int mouseX, int mouseY, float partialTicks);
+      void onRender(GuiButtonNop button, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks);
    }
 
-   @Override
    public int getFGColor() {
       if (packedFGColor != -1) { return packedFGColor; }
       else if (!active) { return CustomNpcs.NotEnableColor.getRGB(); }
@@ -471,7 +487,6 @@ public class GuiButtonNop extends Button implements IComponentGui {
       }
    }
 
-   @Override
    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
       if (active && visible) {
          if (clicked(mouseX, mouseY)) {
@@ -494,18 +509,24 @@ public class GuiButtonNop extends Button implements IComponentGui {
    }
 
    @Override
+   public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseClicked(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
+
    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double dx, double dy) {
-      super.mouseDragged(mouseX, mouseY, mouseButton, dx, dy);
+      super.mouseDragged(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), dx, dy);
       return false;
    }
 
    @Override
+   public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseDragged(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button()), dragX, dragY); }
+
    public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
-      super.mouseReleased(mouseX, mouseY, mouseButton);
+      super.mouseReleased(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton));
       return false;
    }
 
    @Override
+   public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseReleased(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
+
    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       if (active && visible) {
          if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
@@ -517,8 +538,11 @@ public class GuiButtonNop extends Button implements IComponentGui {
       return false;
    }
 
+   @Override
+   public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return keyPressed(event.key(), event.keycode(), event.modifiers()); }
+
    public int getState() {
-      boolean lbm = ((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0;
+      boolean lbm = noppes.npcs.client.util.InputCompat.activeButton() == 0;
       if (texture == null) {
          int i = 1;
          if (!active) { i = 0; }
@@ -543,7 +567,7 @@ public class GuiButtonNop extends Button implements IComponentGui {
    }
 
    public GuiButtonNop setColor(int color) {
-      setFGColor(color);
+      packedFGColor = color;
       return this;
    }
 
@@ -571,7 +595,15 @@ public class GuiButtonNop extends Button implements IComponentGui {
       return this;
    }
 
-   public GuiButtonNop setTexture(ResourceLocation resource) {
+   /** A 26.3 GUI sprite with "_highlighted" and "_disabled" variants (e.g. widget/locked_button). */
+   public Identifier sprite;
+
+   public GuiButtonNop setSprite(Identifier spriteIn) {
+      sprite = spriteIn;
+      return this;
+   }
+
+   public GuiButtonNop setTexture(Identifier resource) {
       texture = resource;
       return this;
    }

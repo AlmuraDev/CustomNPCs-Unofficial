@@ -2,14 +2,14 @@ package noppes.npcs.client.gui.global;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -219,7 +219,7 @@ public class GuiNpcManageMarkets extends GuiNPCInterface2
                     htsAD.put(i++, totalInfo);
                     stacks.add(stack);
                     if (deal != null && deal.isCase()) {
-                        ResourceLocation objCase = deal.getCaseObjModel();
+                        Identifier objCase = deal.getCaseObjModel();
                         if (objCase != null) {
                             try {
                                 Optional<Resource> res = minecraft.getResourceManager().getResource(objCase);
@@ -236,7 +236,7 @@ public class GuiNpcManageMarkets extends GuiNPCInterface2
                         if (objCase == null) { allPrefixes.add(ResourceData.EMPTY); }
                         else {
                             ResourceData rd = new ResourceData(objCase, 0, 0, 1, 1);
-                            rd.materialTextures.put("#material", new ResourceLocation("minecraft", "entity/chest/normal"));
+                            rd.materialTextures.put("#material", Identifier.fromNamespaceAndPath("minecraft", "entity/chest/normal"));
                             rd.rotateX = -15.0f;
                             rd.rotateY = -75.0f;
                             rd.tH = -2.0f;
@@ -258,7 +258,7 @@ public class GuiNpcManageMarkets extends GuiNPCInterface2
                     marcetDeals.add(tdi.key);
                     marcetStacks.add(tdi.stack);
                     if (deal.isCase()) {
-                        ResourceLocation objCase = deal.getCaseObjModel();
+                        Identifier objCase = deal.getCaseObjModel();
                         if (objCase != null) {
                             try {
                                 Optional<Resource> res = minecraft.getResourceManager().getResource(objCase);
@@ -275,7 +275,7 @@ public class GuiNpcManageMarkets extends GuiNPCInterface2
                         if (objCase == null) { marcetPrefixes.add(ResourceData.EMPTY); }
                         else {
                             ResourceData rd = new ResourceData(objCase, 0, 0, 1, 1);
-                            rd.materialTextures.put("#material", new ResourceLocation("minecraft", "entity/chest/normal"));
+                            rd.materialTextures.put("#material", Identifier.fromNamespaceAndPath("minecraft", "entity/chest/normal"));
                             rd.rotateX = -15.0f;
                             rd.rotateY = -75.0f;
                             rd.tH = -2.0f;
@@ -319,30 +319,30 @@ public class GuiNpcManageMarkets extends GuiNPCInterface2
         int bw = (w - 2) / 3;
         // add market
         addButton(0, x0, y, "gui.add")
-                .setSize(bw, 20)
+                .setSizes(bw, 20)
                 .setHoverTexts("market.hover.market.add");
         // del market
         addButton(1, x0 + 2 + bw, y, "gui.remove")
-                .setSize(bw, 20)
+                .setSizes(bw, 20)
                 .setIsEnabled(marcetId > 0 && selectedMarcet != null && mData.markets.size() > 1)
                 .setHoverTexts("market.hover.market.del");
         // edit market
         addButton(2, x0 + (2 + bw) * 2, y, "selectServer.edit")
-                .setSize(bw, 20)
+                .setSizes(bw, 20)
                 .setIsEnabled(selectedMarcet != null)
                 .setHoverTexts("market.hover.market.settings");
         // add deal
         addButton(3, x2, y, "gui.add")
-                .setSize(bw, 20)
+                .setSizes(bw, 20)
                 .setHoverTexts("market.hover.deal.add");
         // del deal
         addButton(4, x2 + 2 + bw, y, "gui.remove")
-                .setSize(bw, 20)
+                .setSizes(bw, 20)
                 .setIsEnabled(dealId >= 0 && selectedDeal != null && dataDeals.size() > 1)
                 .setHoverTexts("market.hover.deal.del");
         // edit deal
         addButton(5, x2 + (2 + bw) * 2, y, "selectServer.edit")
-                .setSize(bw, 20)
+                .setSizes(bw, 20)
                 .setIsEnabled(selectedDeal != null)
                 .setHoverTexts("market.hover.deal.settings");
         // market tabs
@@ -353,39 +353,39 @@ public class GuiNpcManageMarkets extends GuiNPCInterface2
             i++;
         }
         addButton(6, x1, y, true, tabSelect, tabs)
-                .setSize(w, 20)
+                .setSizes(w, 20)
                 .setHoverTexts("market.hover.section");
         // work buttons
         int x3 = x2 - 43;
         y = guiTop + 44;
         // add
         addButton(7, x3, y, "<")
-                .setSize(41, 20)
+                .setSizes(41, 20)
                 .setIsEnabled(scrollAllDeals.hasSelected())
                 .setHoverTexts("market.hover.add.deal");
         // del
         addButton(8, x3, y += 22, ">")
-                .setSize(41, 20)
+                .setSizes(41, 20)
                 .setIsEnabled(scrollDeals.hasSelected())
                 .setHoverTexts("market.hover.del.deal");
         // add all
         addButton(9, x3, y += 22, "<<")
-                .setSize(41, 20)
+                .setSizes(41, 20)
                 .setIsEnabled(!scrollAllDeals.getList().isEmpty())
                 .setHoverTexts("market.hover.add.deals");
         // del all
         addButton(10, x3, y += 22, ">>")
-                .setSize(41, 20)
+                .setSizes(41, 20)
                 .setIsEnabled(!scrollDeals.getList().isEmpty())
                 .setHoverTexts("market.hover.del.deals");
         // up
         addButton(11, x3, y += 28, Component.literal("↑ ").append(Component.translatable("gui.up")))
-                .setSize(41, 20)
+                .setSizes(41, 20)
                 .setIsEnabled(scrollDeals.getSelectedIndex() > 0)
                 .setHoverTexts("hover.up");
         // down
         addButton(12, x3, y + 22, Component.literal("↓ ").append(Component.translatable("gui.down")))
-                .setSize(41, 20)
+                .setSizes(41, 20)
                 .setIsEnabled(scrollDeals.getSelectedIndex() >= 0 && scrollDeals.getSelectedIndex() < scrollDeals.getNormalList().size() - 1)
                 .setHoverTexts("hover.down");
     }
@@ -500,7 +500,7 @@ public class GuiNpcManageMarkets extends GuiNPCInterface2
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
         int u = 0;
         int v = 0;
@@ -509,7 +509,7 @@ public class GuiNpcManageMarkets extends GuiNPCInterface2
             u = (icon % 10) * 24;
             v = (int) Math.floor((float) icon / 10.0f) * 72;
         }
-        graphics.blit(GuiNPCTrader.ICONS, guiLeft + 252, guiTop + 189, u, v, 24, 24);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiNPCTrader.ICONS, guiLeft + 252, guiTop + 189, u, v, 24, 24);
     }
 
     @Override

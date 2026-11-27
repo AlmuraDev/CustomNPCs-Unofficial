@@ -14,7 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.level.Level;
@@ -70,7 +70,7 @@ public class SchematicController {
       if (player != null && pos != null && wrapper != null) {
          long ticks = 3000L + wrapper.size * SchematicController.time + (long) Math.floor((double) wrapper.size / CustomNpcs.MaxBuilderBlocks) * 1000L;
          player.sendSystemMessage(Component.translatable("schematic.info.started", wrapper.schema.getName(),
-                 "" + pos.getX(), "" + pos.getY(), "" + pos.getZ(), player.level().dimension().location().toString(),
+                 "" + pos.getX(), "" + pos.getY(), "" + pos.getZ(), player.level().dimension().identifier().toString(),
                  Util.instance.ticksToElapsedTime(ticks, true, true, false)));
          SchematicController.Instance.build(wrapper, player.createCommandSourceStack());
       }
@@ -178,7 +178,7 @@ public class SchematicController {
    public SchematicWrapper load(String name) {
       InputStream stream = null;
       if (included.contains(name)) {
-         ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "schematics/" + name);
+         Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "schematics/" + name);
          Resource ir = CustomNpcs.Server.getServerResources().resourceManager().getResource(resource).orElse(null);
          if (ir != null) {
             try { stream = ir.open(); }
@@ -192,7 +192,7 @@ public class SchematicController {
          catch (FileNotFoundException var7) { return null; }
       }
       try {
-         CompoundTag compound = NbtIo.readCompressed(stream);
+         CompoundTag compound = noppes.npcs.util.Compat.readCompressed(stream);
          stream.close();
          if (name.toLowerCase().endsWith(".schem")) {
             SpongeSchem bp = new SpongeSchem(name);
@@ -235,7 +235,7 @@ public class SchematicController {
          CommonUtil.NotifyOPs(Component.literal("Schematic " + name + " successfully created").withStyle(ChatFormatting.GRAY), false);
          try {
             if (schema != null) {
-               NbtIo.writeCompressed(schema.getNBT(), Files.newOutputStream(file.toPath()));
+               noppes.npcs.util.Compat.writeCompressed(schema.getNBT(), Files.newOutputStream(file.toPath()));
             }
          } catch (Exception e) { LogWriter.error(e); }
       }

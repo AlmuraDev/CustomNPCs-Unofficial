@@ -7,12 +7,12 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
@@ -157,7 +157,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             Block block = switch (i) {
                 case 1 -> Blocks.STONE_STAIRS;
                 case 2 -> Blocks.STONE_SLAB;
-                case 3 -> Blocks.WHITE_CARPET;
+                case 3 -> Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.WHITE);
                 default -> Blocks.STONE;
             };
             blockNames[i + 2] = new ItemStack(block).getDisplayName();
@@ -200,7 +200,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             } // select frame
             case 4: {
                 if (anim == null) { return; }
-                if (Screen.hasShiftDown()) { // Shift pressed
+                if (net.minecraft.client.Minecraft.getInstance().hasShiftDown()) { // Shift pressed
                     SubGuiEditText subgui = new SubGuiEditText(0, "" + anim.frames.size());
                     subgui.numbersOnly = new int[] { 0, anim.frames.size(), anim.frames.size() };
                     setSubGui(subgui);
@@ -235,7 +235,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 if (frame!= null) {
                     ConfirmScreen guiYesNo = new ConfirmScreen((agree) -> {
                         if (agree) {
-                            if (Screen.hasShiftDown()) {
+                            if (net.minecraft.client.Minecraft.getInstance().hasShiftDown()) {
                                 if (anim != null) {
                                     for (AnimationFrameConfig f : anim.frames.values()) {
                                         for (PartConfig p : f.parts.values()) { p.clear(); }
@@ -309,7 +309,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 if (part != null) {
                     ConfirmScreen guiYesNo = new ConfirmScreen((agree) -> {
                         if (agree) {
-                            if (Screen.hasShiftDown()) {
+                            if (net.minecraft.client.Minecraft.getInstance().hasShiftDown()) {
                                 if (anim != null && part != null) {
                                     for (AnimationFrameConfig f : anim.frames.values()) { f.parts.get(part.id).clear(); }
                                     init();
@@ -333,7 +333,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             case 10: {
                 if (anim == null || part == null) { return; }
                 part.setDisable(((GuiCheckBoxNop) button).selected());
-                if (Screen.hasShiftDown()) {
+                if (net.minecraft.client.Minecraft.getInstance().hasShiftDown()) {
                     for (AnimationFrameConfig f : anim.frames.values()) { f.parts.get(part.id).setDisable(part.isDisable()); }
                 }
                 button.setHoverTexts(Component.translatable("animation.hover.part.disabled." + !part.isDisable())
@@ -344,7 +344,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             case 11: {
                 if (anim == null || frame == null) { return; }
                 frame.setSmooth(((GuiCheckBoxNop) button).selected());
-                if (Screen.hasShiftDown()) { // Shift pressed
+                if (net.minecraft.client.Minecraft.getInstance().hasShiftDown()) { // Shift pressed
                     for (AnimationFrameConfig f : anim.frames.values()) { f.setSmooth(frame.isSmooth()); }
                 }
                 button.setHoverTexts("animation.hover.smooth." + frame.isSmooth());
@@ -427,7 +427,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             case 22: {
                 if (anim == null || part == null) { return; }
                 part.setShow(((GuiCheckBoxNop) button).selected());
-                if (Screen.hasShiftDown()) { // Shift pressed
+                if (net.minecraft.client.Minecraft.getInstance().hasShiftDown()) { // Shift pressed
                     for (AnimationFrameConfig f : anim.frames.values()) { f.parts.get(part.id).setShow(part.isShow()); }
                 }
                 button.setHoverTexts(Component.translatable("animation.hover.part.show." + part.isShow())
@@ -709,7 +709,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         /*
         if (hasSubGui()) {
             getSubGui().render(graphics, mouseX, mouseY, partialTicks);
@@ -785,7 +785,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         else { mousePressId = -1; }
         hovered = isMouseHover(mouseX, mouseY, workU + 1, workV + 1, workS - 2, workS - 2);
         // back place
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(0.0f, 0.0f, -300.0f);
         int color = new Color(0xFFC6C6C6).getRGB();
@@ -819,7 +819,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         if (hoverRight) {
             graphics.fill(1, 1, 17, 17, new Color(0x80FFFFFF).getRGB());
             if (stack != null && !stack.isEmpty()) {
-                List<Component> list = stack.getMCItemStack().getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                List<Component> list = stack.getMCItemStack().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                 if (!list.isEmpty()) { setHoverText(list); }
             }
         }
@@ -846,7 +846,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         if (hoverLeft) {
             graphics.fill(1, 1, 17, 17, new Color(0x80FFFFFF).getRGB());
             if (stack != null && !stack.isEmpty()) {
-                List<Component> list = stack.getMCItemStack().getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+                List<Component> list = stack.getMCItemStack().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
                 if (!list.isEmpty()) { setHoverText(list); }
             }
         }
@@ -895,8 +895,8 @@ public class SubGuiEditAnimation extends GuiNPCInterface
 
         if (!hasSubGui()) {
             matrixStack.pushPose();
-            graphics.enableScissor(workU + 1, workV + 1, workU + workS - 2, workV + workS - 2);
-            graphics.enableScissor(guiLeft + imageWidth + 2, guiTop + 30, guiLeft + imageWidth + 78, guiTop + 106);
+            noppes.npcs.client.util.GuiDraw.scissor(graphics, workU + 1, workV + 1, workU + workS - 2, workV + workS - 2);
+            noppes.npcs.client.util.GuiDraw.scissor(graphics, guiLeft + imageWidth + 2, guiTop + 30, guiLeft + imageWidth + 78, guiTop + 106);
             drawWork(graphics, partialTicks);
             graphics.disableScissor();
             matrixStack.popPose();
@@ -1043,11 +1043,11 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         // type
         addLabel(lId++, x, (y += 26) - 10, "animation.place");
         addButton(0, x, y, true, blockType, blockNames)
-                .setSize(105, 10)
+                .setSizes(105, 10)
                 .setHoverTexts("animation.hover.block.type");
         // size
         addButton(1, x + 107, y, false, blockSize, blockSizes)
-                .setSize(17, 10)
+                .setSizes(17, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1055,7 +1055,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.block.size");
         // back color
         addButton(2, workU + 2, workV + 23, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(GuiNpcAnimation.backColor == 0xFF000000 ? new Color(0xFF00FFFF).getRGB() : new Color(0xFF008080).getRGB())
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1063,7 +1063,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setUV(0, 96, 0, 0)
                 .setHoverTexts("animation.hover.color");
         addButton(26, workU + 2, workV + 31, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(ModelNpcAlt.editAnimDataSelect.showArmor ? new Color(0xFFFF7200).getRGB() : new Color(0xFF6F3200).getRGB())
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1071,7 +1071,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setUV(0, 96, 0, 0)
                 .setHoverTexts("animation.hover.show.armor");
         addButton(46, workU + 2, workV + 39, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(ModelNpcAlt.editAnimDataSelect.alpha >= 1.0f ? new Color(0xFFFFFEBF).getRGB() : new Color(0xFF787758).getRGB())
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1079,7 +1079,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setUV(0, 96, 0, 0)
                 .setHoverTexts("animation.hover.show.alpha");
         addButton(47, workU + 2, workV + 47, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(baseRotation == 0.0f || baseRotation == npcAnim.getYRot() ? new Color(0xFF96FFC0).getRGB() : new Color(0xFF426C53).getRGB())
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1091,11 +1091,11 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         Object[] lFrames = new Object[anim.frames.size()];
         for (int i = 0; i < anim.frames.size(); i++) { lFrames[i] = i + "/" + (anim.frames.size() - 1); }
         addButton(3, x, y, true, frame.id, lFrames)
-                .setSize(60, 10)
+                .setSizes(60, 10)
                 .setHoverTexts("animation.hover.frame", "" + (frame.id + 1));
         // add frame
         addButton(4, x + 106, y - 10, "")
-                .setSize(10, 10)
+                .setSizes(10, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1103,7 +1103,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.frame.add");
         // del frame
         addButton(5, x + 116, y - 10, "")
-                .setSize(10, 10)
+                .setSizes(10, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1112,11 +1112,11 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.frame.del");
         // frame smooth animated
         addCheckBox(11, x + 62, y - 2, "gui.smooth", "gui.linearly", frame.isSmooth())
-                .setSize(74, 12)
+                .setSizes(74, 12)
                 .setHoverTexts("animation.hover.smooth." + frame.isSmooth());
         // clear frame
         addButton(6, x + 126, y - 10, "")
-                .setSize(10, 10)
+                .setSizes(10, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1146,7 +1146,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         if (anim.type == AnimationKind.ATTACKING) {
             hasExtend = true;
             addCheckBox(36, x, y += 14, "animation.now.attack", "animation.notyet.attack", frame.isNowDamage())
-                    .setSize(136, 12)
+                    .setSizes(136, 12)
                     .setHoverTexts("animation.hover.now.attack");
         }
         // show stack in right hand
@@ -1157,7 +1157,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         addButton(37, x + 20, y += 9, true, frame.getHoldRightStackType(),
                 "animation.stack.type.0", "animation.stack.type.1", "animation.stack.type.3", "animation.stack.type.4",
                 "animation.stack.type.5", "animation.stack.type.6", "animation.stack.type.7", "animation.stack.type.8")
-                .setSize(116, 10)
+                .setSizes(116, 10)
                 .setHoverTexts("animation.hover.stack.type."+type);
         // show stack in left hand
         addLabel(lId++, x + 20, y += 10, "animation.hold.left");
@@ -1166,13 +1166,13 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         addButton(38, x + 20, y += 9, true, frame.getHoldLeftStackType(),
                 "animation.stack.type.0", "animation.stack.type.1", "animation.stack.type.3", "animation.stack.type.4",
                 "animation.stack.type.5", "animation.stack.type.6", "animation.stack.type.7", "animation.stack.type.8")
-                .setSize(116, 10)
+                .setSizes(116, 10)
                 .setHoverTexts("animation.hover.stack.type."+type);
         // Part
         addLabel(lId++, x, y += 13, isMotion ? "animation.motion" :  isHitbox ? "animation.hitbox" : "animation.parts");
         // show part names
         addButton(29, workU + 2, y, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(CustomNpcs.colorAnimHoverPart + 0xFF000000)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1183,7 +1183,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         // show hitbox names
         if (anim.type == AnimationKind.ATTACKING) {
             addButton(45, workU + 2, y + 12, "")
-                    .setSize(8, 8)
+                    .setSizes(8, 8)
                     .setColor(0xFFFAF700)
                     .setTexture(ANIMATION_BUTTONS)
                     .setDefBack(false)
@@ -1206,7 +1206,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         if (isHitbox && toolType == 0) { toolType = 1; }
         // add part / hitbox
         addButton(7, x + 106, y, "")
-                .setSize(10, 10)
+                .setSizes(10, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1214,7 +1214,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts(isHitbox ? "animation.hover.hitbox.add" : isMotion ? "animation.hover.not.in.motion" : "animation.hover.part.add");
         // del part / hitbox
         addButton(8, x + 116, y, "")
-                .setSize(10, 10)
+                .setSizes(10, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1222,7 +1222,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts(isHitbox ? "animation.hover.hitbox.add" : isMotion ? "animation.hover.not.in.motion" : "animation.hover.part.del");
         // clear part
         addButton(9, x + 126, y, "")
-                .setSize(10, 10)
+                .setSizes(10, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1232,13 +1232,13 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                         .append(Component.translatable("animation.hover.shift.0")));
         // used part in frame
         addCheckBox(10, x, y += 10, "gui.disabled", "gui.enabled", part.isDisable())
-                .setSize(67, 14)
+                .setSizes(67, 14)
                 .setIsEnabled(!isMotion && !isHitbox)
                 .setHoverTexts(Component.translatable("animation.hover.part.disabled." + !part.isDisable())
                         .append(Component.translatable("animation.hover.shift.1")));
         // show part in frame
         addCheckBox(22, x + 69, y, "gui.show", "gui.noshow", part.isShow())
-                .setSize(67, 14)
+                .setSizes(67, 14)
                 .setIsEnabled(!isMotion && !isHitbox)
                 .setHoverTexts(Component.translatable("animation.hover.part.show." + part.isShow())
                         .append(Component.translatable("animation.hover.shift.1")));
@@ -1246,7 +1246,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         StringBuilder color = new StringBuilder(Integer.toHexString(CustomNpcs.colorAnimHoverPart));
         while (color.length() < 6) { color.insert(0, "0"); }
         addButton(12, x, y += 15, color.toString())
-                .setSize(67, 10)
+                .setSizes(67, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1267,7 +1267,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         addTextField(3, x, y + 10, 135, 12, frame.getStartSound())
                 .setHoverTexts("animation.hover.sound");
         addButton(27, x + 135 - 17, y, "S")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1276,7 +1276,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.select.sound")
                 .setShowShadow(false);
         addButton(28, x + 135 - 8, y, "X")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1293,7 +1293,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         // show equipment mainhand
         addLabel(lId, x, y += 26, "animation.show.stacks");
         addButton(39, x + 2, y += 10, "")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setTexture(ANIMATION_BUTTONS_SLOTS)
                 .setDefBack(false)
                 .setUV(0, frame.showMainHand ? 0 : 96, 24, 24)
@@ -1302,7 +1302,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setShowShadow(false);
         // show equipment offhand
         addButton(40, x + 16, y, "")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setTexture(ANIMATION_BUTTONS_SLOTS)
                 .setDefBack(false)
                 .setUV(24, frame.showOffHand ? 0 : 96, 24, 24)
@@ -1311,7 +1311,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setShowShadow(false);
         // show equipment helmet
         addButton(41, x + 30, y, "")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setTexture(ANIMATION_BUTTONS_SLOTS)
                 .setDefBack(false)
                 .setUV(48, frame.showHelmet ? 0 : 96, 24, 24)
@@ -1320,7 +1320,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setShowShadow(false);
         // show equipment body
         addButton(42, x + 44, y, "")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setTexture(ANIMATION_BUTTONS_SLOTS)
                 .setDefBack(false)
                 .setUV(72, frame.showBody ? 0 : 96, 24, 24)
@@ -1329,7 +1329,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setShowShadow(false);
         // show equipment legs
         addButton(43, x + 58, y, "")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setTexture(ANIMATION_BUTTONS_SLOTS)
                 .setDefBack(false)
                 .setUV(96, frame.showLegs ? 0 : 96, 24, 24)
@@ -1338,7 +1338,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setShowShadow(false);
         // show equipment feet's
         addButton(44, x + 72, y, "")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setTexture(ANIMATION_BUTTONS_SLOTS)
                 .setDefBack(false)
                 .setUV(120, frame.showFeets ? 0 : 96, 24, 24)
@@ -1347,7 +1347,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setShowShadow(false);
         // exit
         addButton(66, x, winV + winH - 12, "gui.back")
-                .setSize(50, 10)
+                .setSizes(50, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1357,7 +1357,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         Component hAgain= Component.translatable("animation.hover.again");
         // simple mesh
         addButton(13, workU + 25, workV + 2, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(meshType == 0 ? 0xFFD93070 : 0xFF360C1C)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1366,7 +1366,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts(Component.translatable("animation.hover.mesh.0").append(hAgain));
         // xz mesh
         addButton(14, workU + 34, workV + 2, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(meshType == 1 ? 0xFF6830D9 : 0xFF1A0C36)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1375,7 +1375,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts(Component.translatable("animation.hover.mesh.1").append(hAgain));
         // xy mesh
         addButton(15, workU + 43, workV + 2, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(meshType == 2 ? 0xFF30D980 : 0xFF0C3620)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1384,7 +1384,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts(Component.translatable("animation.hover.mesh.2").append(hAgain));
         // zy mesh
         addButton(16, workU + 52, workV + 2, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(meshType == 3 ? 0xFFD7D930 : 0xFF35360C)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1393,7 +1393,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts(Component.translatable("animation.hover.mesh.3").append(hAgain));
         // show hit box
         addButton(17, workU + 61, workV + 2, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(showHitBox ? 0 : 0xFF808080)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1402,7 +1402,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts(Component.translatable("animation.hover.hitbox").append(hAgain));
         // align xy
         addButton(49, workU + 79, workV + 2, "x")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(0xFF8555BA)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1411,7 +1411,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.align.xy");
         // align zy
         addButton(50, workU + 79, workV + 11, "z")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(0xFF8555BA)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1420,7 +1420,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.align.zy");
         // align xz
         addButton(51, workU + 88, workV + 2, "y")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(0xFF8555BA)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1429,7 +1429,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.align.xz");
         // align revers
         addButton(52, workU + 97, workV + 11, "r")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(0xFF557DBA)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1438,7 +1438,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.align.revers");
         // reset scale
         addButton(18, workU + workS - 10, workV + 2, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1446,7 +1446,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.reset.scale");
         // reset pos
         addButton(19, workU + 2, workV + workS - 10, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1454,7 +1454,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.reset.pos");
         // reset rot
         addButton(20, workU + workS - 10, workV + workS - 10, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1462,7 +1462,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.reset.rot");
         // part or anim
         addButton(21, workU + workS / 2 - 11, workV + workS - 12, "")
-                .setSize(18, 10)
+                .setSizes(18, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1477,12 +1477,12 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setColor(GuiNpcAnimation.backColor == 0xFF000000 ? 0xFFFFFFFF : 0xFF000000);
         // set animation part tick
         addButton(53, workU + workS / 2 - 56, workV + workS - 24, true, 0, "")
-                .setSize(108, 10)
+                .setSizes(108, 10)
                 .setHoverTexts("animation.hover.part.all.ticks")
                 .setIsVisible(onlyCurrentPart);
         // show tools
         addButton(35, workU + 5, y, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -1491,7 +1491,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.show.tools");
         // tool pos
         addButton(23, workU + 2, y += 10, "")
-                .setSize(14, 14)
+                .setSizes(14, 14)
                 .setColor(toolType == 1 ? new Color(0xFFFF4040).getRGB() : new Color(0xFFFFFFFF).getRGB())
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1501,7 +1501,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.tool.0");
         // tool rot
         addButton(24, workU + 2, y += 16, "")
-                .setSize(14, 14)
+                .setSizes(14, 14)
                 .setColor(toolType == 0 ? new Color(0xFF40FF40).getRGB() : new Color(0xFFFFFFFF).getRGB())
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1511,7 +1511,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 .setHoverTexts("animation.hover.tool.1");
         // tool scale
         addButton(25, workU + 2, y + 16, "")
-                .setSize(14, 14)
+                .setSizes(14, 14)
                 .setColor(toolType == 2 ? new Color(0xFF4040FF).getRGB() : new Color(0xFFFFFFFF).getRGB())
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -1625,7 +1625,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 }
             }
             tools.addSlider(i, x + 9, y + i * f, sliderValues[i])
-                    .setSize(75, 8)
+                    .setSizes(75, 8)
                     .setHoverTexts("animation.hover." + (toolType == 0 ? "rotation" : toolType == 1 ? "offset" : "scale"),
                             i == 0 ? "X" : i == 1 ? "Y" : "Z");
             double m = -180.0d, n = 180.0d;
@@ -1662,7 +1662,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                     .setHoverTexts("animation.hover." + (toolType == 0 ? "rotation" : toolType == 1 ? "offset" : "scale"),
                             i == 0 ? "X" : i == 1 ? "Y" : "Z");
             tools.addButton(30 + i, x + 130, y + i * f, "X")
-                    .setSize(8, 8)
+                    .setSizes(8, 8)
                     .setTexture(ANIMATION_BUTTONS)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -1677,13 +1677,13 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             float sliderValue = part.rotation[3] * 0.159155f + 0.5f;
             float textToFields = Math.round(part.rotation[3] * 180000.0f / Math.PI) / 1000.0f;
             tools.addSlider(3, x + 9, y, sliderValue)
-                    .setSize(75, 8)
+                    .setSizes(75, 8)
                     .setHoverTexts("animation.hover.rotation", "X 1");
             tools.addTextField(8, x + 86, y, 42, 8, "" + textToFields)
                     .setMinMaxDefault(-180.0d, 180.0d, textToFields)
                     .setHoverTexts("animation.hover.rotation", "X 1");
             tools.addButton(33, x + 130, y, "X")
-                    .setSize(8, 8)
+                    .setSizes(8, 8)
                     .setTexture(ANIMATION_BUTTONS)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -1696,13 +1696,13 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             sliderValue = part.rotation[4] * 0.318310f + 0.5f;
             textToFields = Math.round(part.rotation[4] * 180000.0f / Math.PI) / 1000.0f;
             tools.addSlider(4, x + 9, y, sliderValue)
-                    .setSize(75, 8)
+                    .setSizes(75, 8)
                     .setHoverTexts("animation.hover.rotation", "Y 1");
             tools.addTextField(9, x + 86, y, 42, 8, "" + textToFields)
                     .setMinMaxDefault(-90.0d, 90.0d, textToFields)
                     .setHoverTexts("animation.hover.rotation", "Y 1");
             tools.addButton(34, x + 130, y, "X")
-                    .setSize(8, 8)
+                    .setSizes(8, 8)
                     .setTexture(ANIMATION_BUTTONS)
                     .setDefBack(false)
                     .setIsAnim(true)
@@ -1770,7 +1770,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
     private boolean isPressAndKey(int type, int id) {
         if (waitKey > 0 && waitKeyID == id) { return false; }
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        boolean isPress = type == 0 ? hasAltDown() : type == 1 ? hasControlDown() : hasShiftDown() && InputConstants.isKeyDown(minecraft.getWindow().getWindow(), id);
+        boolean isPress = type == 0 ? net.minecraft.client.Minecraft.getInstance().hasAltDown() : type == 1 ? net.minecraft.client.Minecraft.getInstance().hasControlDown() : net.minecraft.client.Minecraft.getInstance().hasShiftDown() && InputConstants.isKeyDown(id);
         if (isPress) {
             waitKey = 30;
             waitKeyID = id;
@@ -2034,8 +2034,8 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             Entity le = null;
             if (e instanceof EntityNPCInterface) { le = Util.instance.copyToGUI((EntityNPCInterface) e, player.level(), true); }
             else {
-                e.save(nbt);
-                Optional<Entity> entityO = EntityType.create(nbt, npc.level());
+                noppes.npcs.util.Compat.saveEntity(e, nbt);
+                Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(nbt, npc.level()));
                 if (entityO.isPresent()) { le = entityO.get(); }
             }
             if (le != null) {
@@ -2395,16 +2395,16 @@ public class SubGuiEditAnimation extends GuiNPCInterface
     }
 
     @SuppressWarnings("unused")
-    private void drawCRect(GuiGraphics graphics, int left, int top, int right, int bottom, int color) {
-        RenderSystem.enableBlend();
+    private void drawCRect(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom, int color) {
+        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
         graphics.fill(left, top, right, bottom, color);
     }
 
     /**
      * @param type 0:X; 1:Y; 2:Z
      */
-    private void drawLine(GuiGraphics graphics, float x, float y, float z, double dist, int type, float red, float green, float blue) {
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(RenderType.LINES);
+    private void drawLine(GuiGraphicsExtractor graphics, float x, float y, float z, double dist, int type, float red, float green, float blue) {
+        VertexConsumer consumer = noppes.npcs.client.util.GuiDraw.guiLines(graphics);
 
         Vec3 begin = new Vec3(x, y, z);
         Vec3 end = switch (type) {
@@ -2413,104 +2413,104 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             case 2 -> begin.add(0, 0, dist); // Z
             default -> begin.add(dist, dist, dist);
         };
-        Matrix4f matrix =  graphics.pose().last().pose();
+        Matrix4f matrix =  new org.joml.Matrix4f();
 
-        consumer.vertex(matrix, (float)begin.x(), (float)begin.y(), (float)begin.z())
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(matrix, (float)end.x(), (float)end.y(), (float)end.z())
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
+        consumer.addVertex(matrix, (float)begin.x(), (float)begin.y(), (float)begin.z())
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
+        consumer.addVertex(matrix, (float)end.x(), (float)end.y(), (float)end.z())
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
     }
 
-    private void drawSizeLine(GuiGraphics graphics, float x0, float z0, float x1, float y1, float z1, float red, float green, float blue) {
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(RenderType.LINES);
+    private void drawSizeLine(GuiGraphicsExtractor graphics, float x0, float z0, float x1, float y1, float z1, float red, float green, float blue) {
+        VertexConsumer consumer = noppes.npcs.client.util.GuiDraw.guiLines(graphics);
 
-        Matrix4f matrix =  graphics.pose().last().pose();
-        consumer.vertex(matrix, x0, 0.f, z0)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(matrix, x1, y1, z1)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
+        Matrix4f matrix =  new org.joml.Matrix4f();
+        consumer.addVertex(matrix, x0, 0.f, z0)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
+        consumer.addVertex(matrix, x1, y1, z1)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
     }
 
-    private void drawCircle(GuiGraphics graphics, double radius, float red, float green, float blue) {
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(RenderType.LINES);
-        Matrix4f matrix =  graphics.pose().last().pose();
+    private void drawCircle(GuiGraphicsExtractor graphics, double radius, float red, float green, float blue) {
+        VertexConsumer consumer = noppes.npcs.client.util.GuiDraw.guiLines(graphics);
+        Matrix4f matrix =  new org.joml.Matrix4f();
         for (int i = 0; i <= 32; ++i) {
             double angle = (double) i / 32.0d * Math.PI * 2;
             double x = Math.cos(angle) * radius;
             double z = Math.sin(angle) * radius;
-            consumer.vertex(matrix, (float)x, 0.0f, (float)z)
-                    .color(red, green, blue, 1.0f)
-                    .normal(0, 1, 0)
-                    .endVertex();
+            consumer.addVertex(matrix, (float)x, 0.0f, (float)z)
+                    .setColor(red, green, blue, 1.0f)
+                    .setNormal(0, 1, 0)
+                    ;
         }
-        consumer.vertex(matrix, (float)(radius), 0.0f, 0.0f)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
+        consumer.addVertex(matrix, (float)(radius), 0.0f, 0.0f)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
     }
 
-    private void drawArrow(GuiGraphics graphics, float radius, float red, float green, float blue) {
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(RenderType.LINES);
-        Matrix4f matrix =  graphics.pose().last().pose();
+    private void drawArrow(GuiGraphicsExtractor graphics, float radius, float red, float green, float blue) {
+        VertexConsumer consumer = noppes.npcs.client.util.GuiDraw.guiLines(graphics);
+        Matrix4f matrix =  new org.joml.Matrix4f();
 
-        consumer.vertex(matrix, 0.0f, 0.0f, 0.0f)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(matrix, 0.0f, 0.0f, radius)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
+        consumer.addVertex(matrix, 0.0f, 0.0f, 0.0f)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
+        consumer.addVertex(matrix, 0.0f, 0.0f, radius)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
 
-        consumer.vertex(matrix, 0.0f, 0.0f, radius)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(matrix, radius * 0.05f, 0.0f, radius * 0.75f)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
+        consumer.addVertex(matrix, 0.0f, 0.0f, radius)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
+        consumer.addVertex(matrix, radius * 0.05f, 0.0f, radius * 0.75f)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
 
-        consumer.vertex(matrix, 0.0f, 0.0f, radius)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(matrix, radius * -0.05f, 0.0f, radius * 0.75f)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
+        consumer.addVertex(matrix, 0.0f, 0.0f, radius)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
+        consumer.addVertex(matrix, radius * -0.05f, 0.0f, radius * 0.75f)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
 
-        consumer.vertex(matrix, 0.0f, 0.0f, radius)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(matrix, 0.0f, radius * 0.05f, radius * 0.75f)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
+        consumer.addVertex(matrix, 0.0f, 0.0f, radius)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
+        consumer.addVertex(matrix, 0.0f, radius * 0.05f, radius * 0.75f)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
 
-        consumer.vertex(matrix, 0.0f, 0.0f, radius)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(matrix, 0.0f, radius * -0.05f, radius * 0.75f)
-                .color(red, green, blue, 1.0f)
-                .normal(0, 1, 0)
-                .endVertex();
+        consumer.addVertex(matrix, 0.0f, 0.0f, radius)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
+        consumer.addVertex(matrix, 0.0f, radius * -0.05f, radius * 0.75f)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(0, 1, 0)
+                ;
     }
 
     @SuppressWarnings("unused")
-    private void drawWork(GuiGraphics graphics, float partialTicks) {
+    private void drawWork(GuiGraphicsExtractor graphics, float partialTicks) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         // work place
         matrixStack.pushPose();
         matrixStack.translate(0.0f, 0.0f, -300.0f);
@@ -2524,12 +2524,12 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             case 1 -> Blocks.AIR.defaultBlockState();
             case 3 -> Blocks.STONE_STAIRS.defaultBlockState();
             case 4 -> Blocks.STONE_SLAB.defaultBlockState();
-            case 5 -> Blocks.WHITE_CARPET.defaultBlockState();
+            case 5 -> Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.WHITE).defaultBlockState();
             default -> Blocks.STONE.defaultBlockState();
         };
         float ytr = offsetY;
         matrixStack.translate(-8.0f * winScale, ytr * winScale, 8.0f * winScale);
-        matrixStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+        matrixStack.rotate(Axis.YP.rotationDegrees(180.0F));
         matrixStack.scale(-16.0f, -16.0f, -16.0f);
         matrixStack.scale(winScale, winScale, winScale);
         int yH = blockType == 0 ? blockSize : 0;
@@ -2549,7 +2549,7 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                         } else if (blockType == 5) {
                             matrixStack.translate(0.0f, 0.9375f, 0.0f);
                         }
-                        ClientEventHandler.renderBlock(minecraft.level, state, pos, matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, partialTicks);
+                        ClientEventHandler.renderBlock(minecraft.level, state, pos, noppes.npcs.client.util.GuiPose.of(graphics), noppes.npcs.client.util.GuiPip.buffers(graphics), net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, partialTicks); noppes.npcs.client.util.GuiPip.flush(graphics);
                         matrixStack.popPose();
                     }
                 }
@@ -2587,11 +2587,11 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                 drawLine(graphics, 0.0f, i, 0.0f, 11.0d, 2, 1.0f, 1.0f, 1.0f);
             }
         }
-        RenderSystem.disableBlend();
+        // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
         matrixStack.popPose();
 
         // npc
-        RenderSystem.enableBlend();
+        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
         matrixStack.translate(0.5f, 0.0f, -0.5f);
         EntityNPCInterface showNPC = getDisplayNpc();
         if (npc.ais.bodyOffsetX != 5.0f) {
@@ -2605,8 +2605,8 @@ public class SubGuiEditAnimation extends GuiNPCInterface
         }
         if (showHitBox) {
             AABB col= npc.getBoundingBox();
-            LevelRenderer.renderLineBox(matrixStack, graphics.bufferSource().getBuffer(RenderType.lines()),
-                    col, 1.0f, 1.0f, 1.0f, 1.0f);
+            noppes.npcs.client.util.RenderUtil.renderLineBox(noppes.npcs.client.util.GuiPose.of(graphics), noppes.npcs.client.util.GuiPip.buffers(graphics).getBuffer(RenderTypes.lines()),
+                    col, 1.0f, 1.0f, 1.0f, 1.0f); noppes.npcs.client.util.GuiPip.flush(graphics);
         }
 
         // Damage hitboxes
@@ -2628,8 +2628,8 @@ public class SubGuiEditAnimation extends GuiNPCInterface
                     b = 0.875f;
                 }
                 aabb = aabb.move(-showNPC.getX(), -showNPC.getY(), -showNPC.getZ());
-                LevelRenderer.renderLineBox(matrixStack, graphics.bufferSource().getBuffer(RenderType.lines()),
-                        aabb, r, g, b, 1.0f);
+                noppes.npcs.client.util.RenderUtil.renderLineBox(noppes.npcs.client.util.GuiPose.of(graphics), noppes.npcs.client.util.GuiPip.buffers(graphics).getBuffer(RenderTypes.lines()),
+                        aabb, r, g, b, 1.0f); noppes.npcs.client.util.GuiPip.flush(graphics);
 
                 Vec3 center = aabb.getCenter();
                 for (int j = 0; j < 3; j++) {
@@ -2728,8 +2728,8 @@ public class SubGuiEditAnimation extends GuiNPCInterface
             float radius = (float) Math.sqrt(Math.pow(x, 2.0d) + Math.pow(y, 2.0d) + Math.pow(z, 2.0d));
 
             matrixStack.pushPose();
-            matrixStack.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(-radYaw)));
-            matrixStack.mulPose(Axis.XP.rotationDegrees((float) Math.toDegrees(-Math.atan2(frame.motions[1], frame.motions[0]))));
+            matrixStack.rotate(Axis.YP.rotationDegrees((float) Math.toDegrees(-radYaw)));
+            matrixStack.rotate(Axis.XP.rotationDegrees((float) Math.toDegrees(-Math.atan2(frame.motions[1], frame.motions[0]))));
             drawArrow(graphics, radius, r, g, b);
 
             matrixStack.popPose();
@@ -2769,9 +2769,9 @@ public class SubGuiEditAnimation extends GuiNPCInterface
     private void postRender(PoseStack matrixStack) {
         matrixStack.translate(workU + workS / 2.0f, workV + workS / 2.0f, 100.0f * dispScale); // center
         matrixStack.translate(dispPos[0], dispPos[1], 0.0f);
-        matrixStack.mulPose(Axis.YP.rotationDegrees(dispRot[0]));
-        matrixStack.mulPose(Axis.XP.rotationDegrees(dispRot[1]));
-        matrixStack.mulPose(Axis.ZP.rotationDegrees(dispRot[2]));
+        matrixStack.rotate(Axis.YP.rotationDegrees(dispRot[0]));
+        matrixStack.rotate(Axis.XP.rotationDegrees(dispRot[1]));
+        matrixStack.rotate(Axis.ZP.rotationDegrees(dispRot[2]));
         matrixStack.scale(dispScale, dispScale, dispScale);
         matrixStack.translate(0.0f, 25.0f, 0.0f);
     }

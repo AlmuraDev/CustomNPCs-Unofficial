@@ -1,9 +1,10 @@
 package noppes.npcs.packets.client;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.controllers.*;
 import noppes.npcs.controllers.data.*;
@@ -37,7 +38,6 @@ public class PacketSyncUpdate extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       switch (type) {
@@ -49,7 +49,7 @@ public class PacketSyncUpdate extends PacketBasic {
          } // faction
          case 2: {
             QuestController qData = QuestController.instance;
-            Quest quest = qData.get(data.getInt("Id"));
+            Quest quest = qData.get(data.getIntOr("Id", 0));
             if (quest != null) { quest.load(data); }
             else {
                QuestCategory category = QuestController.instance.categories.get(id);
@@ -75,7 +75,7 @@ public class PacketSyncUpdate extends PacketBasic {
          } // quest category
          case 4: {
             DialogController dData = DialogController.instance;
-            Dialog dialog = dData.get(data.getInt("DialogId"));
+            Dialog dialog = dData.get(data.getIntOr("DialogId", 0));
             if (dialog != null) { dialog.load(data); }
             else {
                DialogCategory category = DialogController.instance.categories.get(id);
@@ -99,7 +99,7 @@ public class PacketSyncUpdate extends PacketBasic {
          case 7: {
             BuilderData builder;
             if (SyncController.dataBuilder.containsKey(id)) { builder = SyncController.dataBuilder.get(id); }
-            else { builder = new BuilderData(id, data.getInt("BuilderType")); }
+            else { builder = new BuilderData(id, data.getIntOr("BuilderType", 0)); }
             builder.read(data);
             break;
          } // builder data
@@ -121,17 +121,17 @@ public class PacketSyncUpdate extends PacketBasic {
             break;
          } // dialog gui settings
          case 12: {
-            if (data.contains("MailData", 9)) { PlayerData.get(player).mailData.load(data); }
-            if (data.contains("LettersBeDeleted", 3)) { CustomNpcs.MailTimeWhenLettersWillBeDeleted = data.getInt("LettersBeDeleted"); }
-            if (data.contains("LettersBeReceived", 11)) {
-               int[] vs = data.getIntArray("LettersBeReceived");
+            if (NBTTags.has(data, "MailData", 9)) { PlayerData.get(player).mailData.load(data); }
+            if (NBTTags.has(data, "LettersBeDeleted", 3)) { CustomNpcs.MailTimeWhenLettersWillBeDeleted = data.getIntOr("LettersBeDeleted", 0); }
+            if (NBTTags.has(data, "LettersBeReceived", 11)) {
+               int[] vs = data.getIntArray("LettersBeReceived").orElse(new int[0]);
                System.arraycopy(vs, 0, CustomNpcs.MailTimeWhenLettersWillBeReceived, 0, vs.length);
             }
-            if (data.contains("CostSendingLetter", 11)) {
-               int[] vs = data.getIntArray("CostSendingLetter");
+            if (NBTTags.has(data, "CostSendingLetter", 11)) {
+               int[] vs = data.getIntArray("CostSendingLetter").orElse(new int[0]);
                System.arraycopy(vs, 0, CustomNpcs.MailCostSendingLetter, 0, vs.length);
             }
-            if (data.contains("SendToYourself", 1)) { CustomNpcs.MailSendToYourself = data.getBoolean("SendToYourself"); }
+            if (NBTTags.has(data, "SendToYourself", 1)) { CustomNpcs.MailSendToYourself = data.getBooleanOr("SendToYourself", false); }
             break;
          } // new mail info on screen
          case 13: {

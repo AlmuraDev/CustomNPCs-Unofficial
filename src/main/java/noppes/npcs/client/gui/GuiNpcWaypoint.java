@@ -41,7 +41,7 @@ public class GuiNpcWaypoint extends GuiNPCInterface implements IGuiData, ITextfi
                  .setMinMaxDefault(2, 60, 10);
          // exit
          addButton(0, guiLeft + 40, guiTop + 190,"gui.done")
-                 .setSize(120, 20)
+                 .setSizes(120, 20)
                  .setHoverTexts("hover.exit");
       }
    }
@@ -52,11 +52,11 @@ public class GuiNpcWaypoint extends GuiNPCInterface implements IGuiData, ITextfi
    }
 
    @Override
-   public void save() { Packets.sendServer(new SPacketTileEntitySave(tile.saveWithFullMetadata())); }
+   public void save() { Packets.sendServer(new SPacketTileEntitySave(noppes.npcs.util.Compat.saveBlockEntity(tile))); }
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      tile.load(compound);
+      noppes.npcs.util.Compat.loadBlockEntity(tile, compound);
       init();
    }
 

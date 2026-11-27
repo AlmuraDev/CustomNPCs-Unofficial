@@ -3,11 +3,13 @@ package noppes.npcs.client.model.blocks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import noppes.npcs.shared.client.model.NopModelPart;
 import org.jetbrains.annotations.NotNull;
 
-public class ModelCarpentryBench extends Model {
+/** A 1.20 block model drawn straight into a buffer (26.3 Models need a baked root part). */
+public class ModelCarpentryBench {
 
    NopModelPart Leg1 = new NopModelPart(128, 64, 0, 0);
    NopModelPart Leg2;
@@ -25,7 +27,6 @@ public class ModelCarpentryBench extends Model {
    NopModelPart Blueprint;
 
    public ModelCarpentryBench() {
-      super(RenderType::entityCutoutNoCull);
       this.Leg1.addBox(0.0F, 0.0F, 0.0F, 2.0F, 14.0F, 2.0F);
       this.Leg1.setPos(6.0F, 10.0F, 5.0F);
       this.Leg2 = new NopModelPart(128, 64, 0, 0);

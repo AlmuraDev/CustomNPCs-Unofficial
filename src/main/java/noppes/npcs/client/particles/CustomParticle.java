@@ -1,15 +1,16 @@
 package noppes.npcs.client.particles;
 
+import noppes.npcs.NBTTags;
+
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.NoppesUtilServer;
@@ -32,11 +33,12 @@ import javax.annotation.Nullable;
 import java.util.Objects;
 
 //net.minecraft.client.particle.CritParticle
-public class CustomParticle extends TextureSheetParticle implements ICustomElement, ICustomParticle {
+/** A custom_particles.js particle: 26.3 single quad particle drawn with its own texture (not the particle atlas). */
+public class CustomParticle extends SingleQuadParticle implements ICustomElement, ICustomParticle {
 
     public final @Nonnull CompoundTag nbtData;
-    public @Nonnull ResourceLocation texture;
-    public @Nullable ResourceLocation obj;
+    public @Nonnull Identifier texture;
+    public @Nullable Identifier obj;
     public ParameterizedModel objModel;
 
     protected float rollX;
@@ -44,14 +46,14 @@ public class CustomParticle extends TextureSheetParticle implements ICustomEleme
     protected float oRollX;
     protected float oRollZ;
 
-    public CustomParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, @Nonnull CompoundTag nbtParticle) {
-        super(level, x, y, z, 0.0D, 0.0D, 0.0D);
+    public CustomParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, @Nonnull CompoundTag nbtParticle, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
+        super(level, x, y, z, 0.0D, 0.0D, 0.0D, sprite);
         nbtData = nbtParticle;
 
-        String name = NoppesUtilServer.validPath(nbtParticle.contains("Texture", 8) ?
-                nbtParticle.getString("Texture") :
-                nbtParticle.getString("RegistryName"));
-        texture = new ResourceLocation(CustomNpcs.MODID, "textures/particle/" + name + ".png");
+        String name = NoppesUtilServer.validPath(NBTTags.has(nbtParticle, "Texture", 8) ?
+                nbtParticle.getStringOr("Texture", "") :
+                nbtParticle.getStringOr("RegistryName", ""));
+        texture = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/particle/" + name + ".png");
 
         friction = 0.7F;
         gravity = 0.25F;
@@ -73,41 +75,29 @@ public class CustomParticle extends TextureSheetParticle implements ICustomEleme
         EventHooks.onEvent(ScriptController.Instance.clientScripts, event.name, event);
     }
 
+    /** 1.20 render(): the script render event, then the camera-facing quad (26.3 extracts it). */
     @Override
-    public void render(@Nonnull VertexConsumer consumer, @Nonnull Camera camera, float partialTicks) {
-        CustomParticleEvent.RenderEvent event = new CustomParticleEvent.RenderEvent(this, consumer, camera, partialTicks);
+    public void extract(@Nonnull net.minecraft.client.renderer.state.level.QuadParticleRenderState state, @Nonnull Camera camera, float partialTicks) {
+        CustomParticleEvent.RenderEvent event = new CustomParticleEvent.RenderEvent(this, null, camera, partialTicks);
         EventHooks.onEvent(ScriptController.Instance.clientScripts, "customParticleRenderEvent", event);
-        consumer = event.consumer;
-        camera = event.camera;
-        partialTicks = event.partialTicks;
-        if (!event.isCanceled()) {
-            Vec3 cameraPos = camera.getPosition();
-            float f = (float)(Mth.lerp(partialTicks, xo, x) - cameraPos.x());
-            float f1 = (float)(Mth.lerp(partialTicks, yo, y) - cameraPos.y());
-            float f2 = (float)(Mth.lerp(partialTicks, zo, z) - cameraPos.z());
-            Quaternionf quaternionf;
-            if (roll == 0.0F) { quaternionf = camera.rotation(); }
-            else {
-                quaternionf = new Quaternionf(camera.rotation());
-                quaternionf.rotateZ(Mth.lerp(partialTicks, oRoll, roll));
-            }
-            Vector3f[] avector3f = new Vector3f[] { new Vector3f(-1.0F, -1.0F, 0.0F),
-                    new Vector3f(-1.0F, 1.0F, 0.0F),
-                    new Vector3f(1.0F, 1.0F, 0.0F),
-                    new Vector3f(1.0F, -1.0F, 0.0F) };
-            for(int i = 0; i < 4; ++i) {
-                Vector3f vector3f = avector3f[i];
-                vector3f.rotate(quaternionf);
-                vector3f.mul(getQuadSize(partialTicks));
-                vector3f.add(f, f1, f2);
-            }
-            int lightColor = getLightColor(partialTicks);
-            consumer.vertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).uv(1.0f, 1.0f).color(rCol, gCol, bCol, alpha).uv2(lightColor).endVertex();
-            consumer.vertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).uv(1.0f, 0.0f).color(rCol, gCol, bCol, alpha).uv2(lightColor).endVertex();
-            consumer.vertex(avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).uv(0.0f, 0.0f).color(rCol, gCol, bCol, alpha).uv2(lightColor).endVertex();
-            consumer.vertex(avector3f[3].x(), avector3f[3].y(), avector3f[3].z()).uv(0.0f, 1.0f).color(rCol, gCol, bCol, alpha).uv2(lightColor).endVertex();
-        }
+        if (!event.isCanceled()) { super.extract(state, event.camera, event.partialTicks); }
     }
+
+    @Override
+    protected @Nonnull Layer getLayer() { return new Layer(true, texture, net.minecraft.client.renderer.RenderPipelines.TRANSLUCENT_PARTICLE); }
+
+    // the particle's own texture is used whole
+    @Override
+    protected float getU0() { return 0.0F; }
+
+    @Override
+    protected float getU1() { return 1.0F; }
+
+    @Override
+    protected float getV0() { return 0.0F; }
+
+    @Override
+    protected float getV1() { return 1.0F; }
 
     @Override
     public float getQuadSize(float partialTicks) {
@@ -123,7 +113,7 @@ public class CustomParticle extends TextureSheetParticle implements ICustomEleme
         oRollZ = rollZ;
         if (age++ >= lifetime) { remove(); }
         else {
-            CustomParticleEvent event = new CustomParticleEvent.UpdateEvent(this);
+            CustomParticleEvent.UpdateEvent event = new CustomParticleEvent.UpdateEvent(this);
             EventHooks.onEvent(ScriptController.Instance.clientScripts, event.name, event);
             if (!event.isCanceled()) {
                 yd -= 0.04D * (double)gravity;
@@ -146,7 +136,7 @@ public class CustomParticle extends TextureSheetParticle implements ICustomEleme
     }
 
     @Override
-    public @Nonnull ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
+    public @Nonnull ParticleRenderType getGroup() { return ParticleRenderType.SINGLE_QUADS; }
 
     @Override
     public boolean canCollide() { return ((IParticleMixin) this).getStoppedByCollision(); }
@@ -224,7 +214,7 @@ public class CustomParticle extends TextureSheetParticle implements ICustomEleme
     @Override
     public void setObj(String objPath) {
         if (objPath == null) { obj = null; }
-        else { obj = new ResourceLocation(objPath); }
+        else { obj = Identifier.parse(objPath); }
         objModel = null;
     }
 
@@ -240,8 +230,8 @@ public class CustomParticle extends TextureSheetParticle implements ICustomEleme
 
     @Override
     public void setTexture(String textureIn) {
-        if (textureIn == null) { texture = new ResourceLocation(CustomNpcs.MODID, "textures/particle/" + nbtData.getString("Texture") + ".png"); }
-        else { texture = new ResourceLocation(textureIn); }
+        if (textureIn == null) { texture = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/particle/" + nbtData.getStringOr("Texture", "") + ".png"); }
+        else { texture = Identifier.parse(textureIn); }
     }
 
     @Override
@@ -249,25 +239,26 @@ public class CustomParticle extends TextureSheetParticle implements ICustomEleme
 
 
     @Override
-    public String getCustomName() { return nbtData.getString("RegistryName").toLowerCase(); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", "").toLowerCase(); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
-    public int getElementType() { return nbtData.contains("OBJModel", 8) && !nbtData.getString("OBJModel").isEmpty() ? 1 : 0; }
+    public int getElementType() { return NBTTags.has(nbtData, "OBJModel", 8) && !nbtData.getStringOr("OBJModel", "").isEmpty() ? 1 : 0; }
 
     @Override
     public boolean showInCreative() { return false; }
 
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<CustomParticleType> {
 
-        public Provider(SpriteSet ignored) {}
-
+        @Override
         public CustomParticle createParticle(@Nonnull CustomParticleType particleType, @Nonnull ClientLevel level,
-                                       double x, double y, double z, double dx, double dy, double dz) {
-            return new CustomParticle(level, x, y, z, dx, dy, dz, particleType.nbtData);
+                                       double x, double y, double z, double dx, double dy, double dz, @Nonnull net.minecraft.util.RandomSource random) {
+            // the particle draws its own texture; the quad still needs a sprite
+            net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance().getAtlasManager()
+                    .getAtlasOrThrow(net.minecraft.data.AtlasIds.PARTICLES).missingSprite();
+            return new CustomParticle(level, x, y, z, dx, dy, dz, particleType.nbtData, sprite);
         }
     }
 

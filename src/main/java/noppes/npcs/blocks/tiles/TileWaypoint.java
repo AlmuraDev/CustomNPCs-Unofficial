@@ -41,16 +41,17 @@ public class TileWaypoint extends TileNpcEntity {
    }
 
    @Override
-   public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) { handleUpdateTag(Objects.requireNonNull(pkt.getTag())); }
+   public void onDataPacket(Connection net, net.minecraft.world.level.storage.ValueInput pktInput) { handleUpdateTag(pktInput); }
 
    @Override
-   public void handleUpdateTag(CompoundTag compound) { range = compound.getInt("range"); }
+   public void handleUpdateTag(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput updateInput) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(updateInput); range = compound.getIntOr("range", 0); }
 
    @Override
    public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
    @Override
-   public @Nonnull CompoundTag getUpdateTag() {
+   public @Nonnull CompoundTag getUpdateTag(@javax.annotation.Nonnull net.minecraft.core.HolderLookup.Provider registries) {
       CompoundTag compound = new CompoundTag();
       compound.putInt("x", worldPosition.getX());
       compound.putInt("y", worldPosition.getY());
@@ -60,7 +61,7 @@ public class TileWaypoint extends TileNpcEntity {
    }
 
    public static void tick(Level level, BlockPos ignoredPos, BlockState ignoredState, TileWaypoint tile) {
-      if (level.isClientSide || tile.name.isEmpty()) { return; }
+      if (level.isClientSide() || tile.name.isEmpty()) { return; }
       --tile.ticks;
       if (tile.ticks > 0) { return; }
       tile.ticks = 10;
@@ -82,7 +83,7 @@ public class TileWaypoint extends TileNpcEntity {
                for (QuestObjective questObjective : data.quest.getObjectives(player)) {
                   if (data.quest.step == 1 && !bo) { break; }
                   // dimension
-                  if (!questObjective.dimension.toString().equals("minecraft:any") && !player.level().dimension().location().equals(questObjective.dimension)) { continue; }
+                  if (!questObjective.dimension.toString().equals("minecraft:any") && !player.level().dimension().identifier().equals(questObjective.dimension)) { continue; }
                   bo = questObjective.isCompleted();
                   if (questObjective.getEnumType() != EnumQuestTask.LOCATION || !questObjective.getTargetName().equals(tile.name)) { continue; }
 
@@ -111,21 +112,26 @@ public class TileWaypoint extends TileNpcEntity {
 
    private List<Player> getPlayerList(int x, int y, int z) {
       if (level == null) { return Collections.emptyList(); }
-      return level.getEntitiesOfClass(Player.class, (new AABB(this.worldPosition, this.worldPosition.offset(1, 1, 1))).inflate(x, y, z));
+      return level.getEntitiesOfClass(Player.class, new AABB(this.worldPosition).inflate(x, y, z));
    }
 
    @Override
-   public void load(@Nonnull CompoundTag compound) {
-      super.load(compound);
-      name = compound.getString("LocationName");
-      range = Math.max(2, compound.getInt("LocationRange"));
+   protected void loadAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput input) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(input);
+      super.loadAdditional(input);
+      name = compound.getStringOr("LocationName", "");
+      range = Math.max(2, compound.getIntOr("LocationRange", 0));
    }
 
    @Override
-   public void saveAdditional(@Nonnull CompoundTag compound) {
+   protected void saveAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueOutput output) {
+      CompoundTag compound = new CompoundTag();
+      try {
       if (!name.isEmpty()) { compound.putString("LocationName", name); }
       compound.putInt("LocationRange", range);
-      super.saveAdditional(compound);
+      super.saveAdditional(output);
+   }
+      finally { noppes.npcs.util.Compat.writeAll(output, compound); }
    }
 
 }

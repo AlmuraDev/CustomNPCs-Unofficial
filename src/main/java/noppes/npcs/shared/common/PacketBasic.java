@@ -1,31 +1,18 @@
 package noppes.npcs.shared.common;
 
-import java.util.function.Supplier;
-import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent.Context;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public abstract class PacketBasic {
 
    public Player player;
-   public Supplier<Context> ctx;
+   public IPayloadContext ctx;
 
-   public static <MSG> void handle(MSG msg, Supplier<Context> ctx) {
-      ctx.get().enqueueWork(() -> {
-         PacketBasic parent = (PacketBasic) msg;
-         parent.ctx = ctx;
-         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> parent::handleClient);
-      });
-      ctx.get().setPacketHandled(true);
-   }
-
-   @OnlyIn(Dist.CLIENT)
-   private void handleClient() {
-      player = Minecraft.getInstance().player;
-      handle();
+   /** Client-bound packets: NeoForge runs payload handlers on the main thread. */
+   public static void handle(PacketBasic msg, IPayloadContext ctx) {
+      msg.ctx = ctx;
+      msg.player = ctx.player();
+      msg.handle();
    }
 
    public abstract int getChannelId();

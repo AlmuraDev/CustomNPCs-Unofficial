@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -89,7 +89,7 @@ public class SPacketToolMobSpawner extends PacketServerBasic {
       }
       else {
          compound = clone;
-         nbtData.putString("Name", compound.getString("Name"));
+         nbtData.putString("Name", compound.getStringOr("Name", ""));
          nbtData.putBoolean("isServerClone", false);
       }
       if (compound != null && !compound.isEmpty()) {
@@ -100,8 +100,8 @@ public class SPacketToolMobSpawner extends PacketServerBasic {
             ItemStack stack = player.getMainHandItem();
             CompoundTag nbt = null;
             if (stack.getItem() == CustomItems.cloner) {
-               nbt = stack.getTag();
-               if (nbt == null) { stack.setTag(nbt = new CompoundTag()); }
+               nbt = noppes.npcs.util.Compat.getTag(stack);
+               if (nbt == null) { noppes.npcs.util.Compat.setTag(stack, nbt = new CompoundTag()); }
             }
             if (entity == null) {
                if (nbt != null && nbt.contains("Settings")) {
@@ -112,7 +112,7 @@ public class SPacketToolMobSpawner extends PacketServerBasic {
             }
             else {
                if (nbt != null) {
-                  if (!nbtData.contains("Name", 8) || nbtData.getString("Name").isEmpty()) {
+                  if (!NBTTags.has(nbtData, "Name", 8) || nbtData.getStringOr("Name", "").isEmpty()) {
                      nbtData.putString("Name", entity.getName().getString());
                   }
                   nbt.put("Settings", nbtData);
@@ -132,12 +132,12 @@ public class SPacketToolMobSpawner extends PacketServerBasic {
       if (compound == null) {
          LogWriter.error("Clone summoning Error: Missing NBT Tags: "
                  + "null or Level: "
-                 + level.dimension().location());
+                 + level.dimension().identifier());
          return null;
       }
       ServerCloneController.Instance.cleanTags(compound);
       compound.put("Pos", NBTTags.nbtDoubleList(x, y, z));
-      Optional<Entity> type = EntityType.create(compound, level);
+      Optional<Entity> type = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, level));
       if (type.isEmpty()) {
          LogWriter.error("Clone summoning error: Failed to create an entity based on the passed NBT tags: " + compound);
          return null;
@@ -148,8 +148,8 @@ public class SPacketToolMobSpawner extends PacketServerBasic {
          npc.homeDimensionId = level.dimension();
          npc.ais.setStartPos(pos);
       }
-      else if (entity instanceof Mob mob) { mob.restrictTo(pos, (int) mob.getRestrictRadius()); }
-      entity.load(compound);
+      else if (entity instanceof Mob mob) { mob.setHomeTo(pos, (int) mob.getHomeRadius()); }
+      noppes.npcs.util.Compat.loadEntity(entity, compound);
       entity.setPos(x, y, z);
       level.addFreshEntity(entity);
       return entity;
@@ -157,7 +157,7 @@ public class SPacketToolMobSpawner extends PacketServerBasic {
 
    public static void createMobSpawner(BlockPos pos, CompoundTag comp, Player player) {
       ServerCloneController.Instance.cleanTags(comp);
-      if (comp.getString("id").equalsIgnoreCase("entityhorse")) {
+      if (comp.getStringOr("id", "").equalsIgnoreCase("entityhorse")) {
          player.sendSystemMessage(Component.translatable("message.error.create.mob.spawner"));
       }
       else {
@@ -165,9 +165,9 @@ public class SPacketToolMobSpawner extends PacketServerBasic {
          SpawnerBlockEntity tile = (SpawnerBlockEntity)player.level().getBlockEntity(pos);
          if (tile != null) {
             BaseSpawner logic = tile.getSpawner();
-            if (!comp.contains("id", 8)) { comp.putString("id", "Pig"); }
+            if (!NBTTags.has(comp, "id", 8)) { comp.putString("id", "minecraft:pig"); }
             comp.putIntArray("StartPosNew", new int[]{pos.getX(), pos.getY(), pos.getZ()});
-            ((IBaseSpawnerMixin) logic).callSetNextSpawnData(player.level(), pos, new SpawnData(comp, Optional.empty()));
+            ((IBaseSpawnerMixin) logic).callSetNextSpawnData(player.level(), pos, new SpawnData(comp, Optional.empty(), Optional.empty()));
          }
       }
    }

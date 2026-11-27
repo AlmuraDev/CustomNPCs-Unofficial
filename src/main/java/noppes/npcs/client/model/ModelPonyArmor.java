@@ -8,7 +8,7 @@ import noppes.npcs.entity.EntityNpcPony;
 import noppes.npcs.shared.client.model.NopModelPart;
 import org.jetbrains.annotations.NotNull;
 
-public class ModelPonyArmor<T extends EntityNpcPony> extends EntityModel<T> {
+public class ModelPonyArmor<T extends EntityNpcPony> extends LegacyModel<T> {
 
     public NopModelPart head;
    public NopModelPart Body;

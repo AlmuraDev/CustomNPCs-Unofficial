@@ -4,8 +4,8 @@ import java.io.File;
 import java.util.*;
 import java.util.List;
 
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -95,17 +95,17 @@ public class GuiScriptInterface
          add(new GuiButtonNop(this, 99, showFunctions ? "script.hideFunctions" : "script.show.functions", x, y, (button) -> {
             showFunctions = !showFunctions;
             init();
-         }).setSize(121, 20));
+         }).setSizes(121, 20));
          if (!showFunctions) {
             boolean hasCode = container != null && !container.script.isEmpty();
             addButton(102, x, y += 22, "gui.clear")
-                    .setSize(60, 20)
+                    .setSizes(60, 20)
                     .setIsEnabled(hasCode);
             addButton(101, x + 61, y, "gui.paste")
-                    .setSize(60, 20)
+                    .setSizes(60, 20)
                     .setIsEnabled(!NoppesStringUtils.getClipboardContents().isEmpty());
             addButton(100, x, y + 21, "gui.copy")
-                    .setSize(60, 20)
+                    .setSizes(60, 20)
                     .setIsEnabled(hasCode);
             addButton(105, x + 61, y + 21, "gui.remove")
                     .setSize(60, 20);
@@ -113,7 +113,7 @@ public class GuiScriptInterface
                     .setSize(60, 20);
             Map<String, Long> map = languages.get(noppes.npcs.util.Util.instance.deleteColor(handler.getLanguage()));
             addButton(107, x + 61, y + 43, "script.loadscript")
-                    .setSize(60, 20)
+                    .setSizes(60, 20)
                     .setIsEnabled(map != null && !map.isEmpty());
             GuiCustomScrollNop scroll = addScroll(0).setPos(x, y = guiTop + 93)
                     .setUnselectable()
@@ -121,7 +121,7 @@ public class GuiScriptInterface
                     .setSize(120, imageHeight - 120);
             if (container != null) { scroll.setList(container.scripts); }
             addButton(118, x, y + 2 + scroll.height, "gui.encrypt")
-                    .setSize(80, 20)
+                    .setSizes(80, 20)
                     .setIsEnabled(!(this instanceof GuiScriptClient) && container != null && container.canEncryptCode())
                     .setHoverTexts("encrypt.hover.encrypt");
          } // scripts
@@ -146,11 +146,11 @@ public class GuiScriptInterface
          int x = guiLeft + 7 + ta.getWidth();
          addButton(100, x, guiTop + 125, map.size() < 2 ? Component.translatable("gui.copy") :
                  Component.translatable("gui.copy").append(" ").append(Component.translatable("gui.all")))
-                 .setSize(80, 20)
+                 .setSizes(80, 20)
                  .setHoverTexts("script.hover.log.copy.all");
          addButton(102, x, guiTop + 146, map.size() < 2 ? Component.translatable("gui.clear") :
                  Component.translatable("gui.clear").append(" ").append(Component.translatable("gui.all")))
-                 .setSize(80, 20)
+                 .setSizes(80, 20)
                  .setHoverTexts("script.hover.log.clear.all");
          if (map.size() > 1) {
             List<String> selects = new ArrayList<>();
@@ -168,17 +168,17 @@ public class GuiScriptInterface
             getButton(100).setX(x + 82);
             getButton(102).setX(x + 82);
             addButton(120, x, guiTop + 125, "gui.copy")
-                    .setSize(80, 20)
+                    .setSizes(80, 20)
                     .setHoverTexts("script.hover.log.copy");
             addButton(121, x, guiTop + 146, "gui.clear")
-                    .setSize(80, 20)
+                    .setSizes(80, 20)
                     .setHoverTexts("script.hover.log.clear");
          }
          addLabel(1, x, guiTop + 15, "script.language");
          Object[] codeNames = languages.keySet().toArray(new Object[0]);
          GuiButtonNop button = addButton(103, x + 60, guiTop + 10, languages.size() > 1, getScriptIndex(), codeNames)
                  .setIsEnabled(languages.size() > 1)
-                 .setSize(80, 20);
+                 .setSizes(80, 20);
          String[] data = getLanguageData(noppes.npcs.util.Util.instance.deleteColor(button.getMessage().getString()));
          button.setHoverTexts(Component.translatable("script.hover.info." + data[0]).
                  append(Component.translatable("script.hover.info.dir", data[1], data[2])));
@@ -187,7 +187,7 @@ public class GuiScriptInterface
          addLabel(2, x, guiTop + 36, "gui.enabled");
          addYesNo(104, x + 60, guiTop + 31, handler.getEnabled())
                  .setSize(50, 20);
-         if (player.getServer() != null) {
+         if (noppes.npcs.util.Compat.getServer(player) != null) {
             addButton(106, x, guiTop + 55, "script.openfolder")
                     .setSize(150, 20);
          }
@@ -307,30 +307,30 @@ public class GuiScriptInterface
             } // set script to tab
             case 109: {
                setScreen(new ConfirmLinkScreen((bo) -> {
-                  if (bo) { Util.getPlatform().openUri(web_site); }
+                  if (bo) { com.mojang.blaze3d.Blaze3D.openUri(java.net.URI.create(web_site)); }
                   setScreen(this);
-               }, web_site, true));
+               }, java.net.URI.create(web_site), true));
                break;
             } // web site
             case 110: {
                setScreen(new ConfirmLinkScreen((bo) -> {
-                  if (bo) { Util.getPlatform().openUri(api_doc_site); }
+                  if (bo) { com.mojang.blaze3d.Blaze3D.openUri(java.net.URI.create(api_doc_site)); }
                   setScreen(this);
-               }, api_doc_site, true));
+               }, java.net.URI.create(api_doc_site), true));
                break;
             } // api doc site
             case 111: {
                setScreen(new ConfirmLinkScreen((bo) -> {
-                  if (bo) { Util.getPlatform().openUri(api_site); }
+                  if (bo) { com.mojang.blaze3d.Blaze3D.openUri(java.net.URI.create(api_site)); }
                   setScreen(this);
-               }, api_site, true));
+               }, java.net.URI.create(api_site), true));
                break;
             } // api site
             case 112: {
                setScreen(new ConfirmLinkScreen((bo) -> {
-                  if (bo) { Util.getPlatform().openUri(dis_site); }
+                  if (bo) { com.mojang.blaze3d.Blaze3D.openUri(java.net.URI.create(dis_site)); }
                   setScreen(this);
-               }, dis_site, true));
+               }, java.net.URI.create(dis_site), true));
                break;
             } // discord site
             case 115: {
@@ -378,23 +378,23 @@ public class GuiScriptInterface
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      ListTag languagesList = compound.getList("Languages", 10);
+      ListTag languagesList = compound.getListOrEmpty("Languages");
       Map<String, Map<String, Long>> newLanguages = new HashMap<>();
       for(int i = 0; i < languagesList.size(); ++i) {
-         CompoundTag comp = languagesList.getCompound(i);
+         CompoundTag comp = languagesList.getCompoundOrEmpty(i);
          Map<String, Long> scripts = new TreeMap<>();
-         ListTag list = comp.getList("Scripts", 8);
+         ListTag list = comp.getListOrEmpty("Scripts");
          long[] ld = new long[list.size()];
-         if (comp.contains("sizes", 12)) { ld = comp.getLongArray("sizes"); }
-         for (int j = 0; j < list.size(); ++j) { scripts.put(list.getString(j), ld[j]); }
-         newLanguages.put(comp.getString("Language"), scripts);
-         if (noppes.npcs.util.Util.instance.equalsDeleteColor(comp.getString("Language"), handler.getLanguage(), false)) {
-            ext = comp.getString("FileSfx");
+         if (NBTTags.has(comp, "sizes", 12)) { ld = comp.getLongArray("sizes").orElse(new long[0]); }
+         for (int j = 0; j < list.size(); ++j) { scripts.put(list.getStringOr(j, ""), ld[j]); }
+         newLanguages.put(comp.getStringOr("Language", ""), scripts);
+         if (noppes.npcs.util.Util.instance.equalsDeleteColor(comp.getStringOr("Language", ""), handler.getLanguage(), false)) {
+            ext = comp.getStringOr("FileSfx", "");
          }
       }
       languages = newLanguages;
-      path = compound.getString("DirPath") + "/" + handler.getLanguage().toLowerCase();
-      methods = NBTTags.getStringList(compound.getList("Methods", 10));
+      path = compound.getStringOr("DirPath", "") + "/" + handler.getLanguage().toLowerCase();
+      methods = NBTTags.getStringList(compound.getListOrEmpty("Methods"));
       init();
    }
 
@@ -439,7 +439,7 @@ public class GuiScriptInterface
 
    // New from Unofficial (BetaZavr)
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (player.level().getGameTime() % 5 == 0) {
          if (activeTab > 0) {
             ScriptContainer container = handler.getScripts().get(activeTab - 1);
@@ -494,7 +494,7 @@ public class GuiScriptInterface
          save();
          CompoundTag nbt = new CompoundTag();
          nbt.putString("Name", gui.getTextField(0).getValue() + gui.ext);
-         String p = path.replaceAll("\\\\", "/") + "/" + nbt.getString("Name");
+         String p = path.replaceAll("\\\\", "/") + "/" + nbt.getStringOr("Name", "");
          if (p.contains("/scripts")) { p = p.substring(p.indexOf("/scripts") + 8); }
          nbt.putString("Path", p);
          nbt.putInt("Tab", activeTab - 1);
@@ -554,30 +554,30 @@ public class GuiScriptInterface
       // collect and clear scripts and consoles
       Map<Integer, List<String>> mapScripts = new TreeMap<>();
       Map<Integer, Map<Long, List<String>>> mapConsoles = new TreeMap<>();
-      ListTag scripts = compound.getList("Scripts", 10);
+      ListTag scripts = compound.getListOrEmpty("Scripts");
       for (int i = 0; i < scripts.size(); i++) {
-         CompoundTag scriptNbt = scripts.getCompound(i);
+         CompoundTag scriptNbt = scripts.getCompoundOrEmpty(i);
          // Script
-         if (scriptNbt.contains("Script", 8)) { mapScripts.put(i, noppes.npcs.util.Util.instance.getStringData(scriptNbt.getString("Script"))); }
+         if (NBTTags.has(scriptNbt, "Script", 8)) { mapScripts.put(i, noppes.npcs.util.Util.instance.getStringData(scriptNbt.getStringOr("Script", ""))); }
          else {
             mapScripts.put(i, new ArrayList<>());
-            ListTag list = scriptNbt.getList("Script", 8);
-            for (int k = 0; k < list.size(); k++) { mapScripts.get(i).add(list.getString(k)); }
+            ListTag list = scriptNbt.getListOrEmpty("Script");
+            for (int k = 0; k < list.size(); k++) { mapScripts.get(i).add(list.getStringOr(k, "")); }
          }
          scriptNbt.put("Script", new ListTag());
          // Console
-         ListTag consoles = scriptNbt.getList("Console", 10);
+         ListTag consoles = scriptNbt.getListOrEmpty("Console");
          for (int j = 0; j < consoles.size(); j++) {
             if (!mapConsoles.containsKey(i)) { mapConsoles.put(i, new LinkedHashMap<>()); }
-            CompoundTag errorNbt = consoles.getCompound(j);
-            long time = errorNbt.getLong("Long");
-            if (errorNbt.contains("String", 8)) {
-               mapConsoles.get(i).put(time, noppes.npcs.util.Util.instance.getStringData(errorNbt.getString("String")));
+            CompoundTag errorNbt = consoles.getCompoundOrEmpty(j);
+            long time = errorNbt.getLongOr("Long", 0L);
+            if (NBTTags.has(errorNbt, "String", 8)) {
+               mapConsoles.get(i).put(time, noppes.npcs.util.Util.instance.getStringData(errorNbt.getStringOr("String", "")));
             }
             else {
                mapConsoles.get(i).put(time, new ArrayList<>());
-               ListTag list = errorNbt.getList("String", 8);
-               for (int k = 0; k < list.size(); k++) { mapConsoles.get(i).get(time).add(list.getString(k)); }
+               ListTag list = errorNbt.getListOrEmpty("String");
+               for (int k = 0; k < list.size(); k++) { mapConsoles.get(i).get(time).add(list.getStringOr(k, "")); }
             }
             errorNbt.put("String", new ListTag());
          }

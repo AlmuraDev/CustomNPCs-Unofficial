@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.common.PacketServerBasic;
 import noppes.npcs.packets.Packets;
@@ -41,7 +41,7 @@ public class SPacketTileEntityGet extends PacketServerBasic {
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       BlockEntity tile = player.level().getBlockEntity(pos);
-      if (tile != null) { Packets.send(player, new PacketGuiData(tile.serializeNBT())); }
+      if (tile != null) { Packets.send(player, new PacketGuiData(noppes.npcs.util.Compat.saveBlockEntity(tile))); }
       CustomNpcs.debugData.end("Packets");
    }
 

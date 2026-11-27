@@ -6,8 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.player.GuiDialogInteract;
 import noppes.npcs.client.gui.player.moderngui.GuiDialogModern;
@@ -38,7 +37,6 @@ public class PacketDialog extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       ClientLevel level = Minecraft.getInstance().level;
@@ -52,7 +50,7 @@ public class PacketDialog extends PacketBasic {
    }
 
    public static void openDialog(Dialog dialog, EntityNPCInterface npc, Player player) {
-      Screen gui = Minecraft.getInstance().screen;
+      Screen gui = Minecraft.getInstance().gui.screen();
       if (gui instanceof GuiDialogInteract dia) { dia.appendDialog(dialog); }
       else if (CustomNpcs.EnableNewDialogSystem) {
          if (!(gui instanceof GuiQuestModern) && dialog.hasQuest()) { CustomNpcs.proxy.openGui(player, new GuiQuestModern(npc, dialog.getQuest(), dialog, -2)); }

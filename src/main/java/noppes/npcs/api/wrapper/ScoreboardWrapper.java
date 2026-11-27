@@ -67,7 +67,7 @@ public class ScoreboardWrapper implements IScoreboard {
       if (icriteria == null) {
          throw new CustomNPCsException("Unknown score criteria: %s", criteria);
       } else if (!objective.isEmpty() && objective.length() <= 16) {
-         Objective obj = this.board.addObjective(objective, icriteria, Component.translatable(objective), RenderType.INTEGER);
+         Objective obj = this.board.addObjective(objective, icriteria, Component.translatable(objective), RenderType.INTEGER, false, null);
          return new ScoreboardObjectiveWrapper(this.board, obj);
       } else {
          throw new CustomNPCsException("Score objective must be between 1-16 characters: %s", objective);
@@ -77,8 +77,7 @@ public class ScoreboardWrapper implements IScoreboard {
    public void setPlayerScore(String player, String objective, int score) {
       Objective objec = this.getObjectiveWithException(objective);
       if (!objec.getCriteria().isReadOnly()) {
-         Score sco = this.board.getOrCreatePlayerScore(player, objec);
-         sco.setScore(score);
+         this.board.getOrCreatePlayerScore(net.minecraft.world.scores.ScoreHolder.forNameOnly(player), objec).set(score);
       }
    }
 
@@ -93,17 +92,19 @@ public class ScoreboardWrapper implements IScoreboard {
 
    public int getPlayerScore(String player, String objective) {
       Objective objec = this.getObjectiveWithException(objective);
-      return objec.getCriteria().isReadOnly() ? 0 : this.board.getOrCreatePlayerScore(player, objec).getScore();
+      return objec.getCriteria().isReadOnly() ? 0 : this.board.getOrCreatePlayerScore(net.minecraft.world.scores.ScoreHolder.forNameOnly(player), objec).get();
    }
 
    public boolean hasPlayerObjective(String player, String objective) {
       Objective objec = this.getObjectiveWithException(objective);
-      return this.board.getPlayerScores(player).get(objec) != null;
+      return this.board.getPlayerScoreInfo(net.minecraft.world.scores.ScoreHolder.forNameOnly(player), objec) != null;
    }
 
    public void deletePlayerScore(String player, String objective) {
       Objective objec = this.getObjectiveWithException(objective);
-      if (this.board.getPlayerScores(player).remove(objec) != null) {
+      net.minecraft.world.scores.ScoreHolder holder = net.minecraft.world.scores.ScoreHolder.forNameOnly(player);
+      if (this.board.getPlayerScoreInfo(holder, objec) != null) {
+         this.board.resetSinglePlayerScore(holder, objec);
          this.board.removePlayerFromTeam(player);
       }
 

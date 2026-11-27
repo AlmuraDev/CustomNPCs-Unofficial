@@ -13,7 +13,9 @@ public class EntityEnderFX extends PortalParticle {
     private final double zStart;
 
     public EntityEnderFX(EntityCustomNpc npc, double par2, double par4, double par6, double par8, double par10, double par12, ModelPartData data) {
-        super((ClientLevel) npc.level(), par2, par4, par6, par8, par10, par12);
+        super((ClientLevel) npc.level(), par2, par4, par6, par8, par10, par12,
+                net.minecraft.client.Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.PARTICLES)
+                        .getSprite(net.minecraft.resources.Identifier.withDefaultNamespace("generic_" + npc.getRandom().nextInt(8))));
         move = true;
         quadSize = random.nextFloat() * 0.2f + 0.5f;
         rCol = (data.color >> 16 & 0xFF) / 255.0f;

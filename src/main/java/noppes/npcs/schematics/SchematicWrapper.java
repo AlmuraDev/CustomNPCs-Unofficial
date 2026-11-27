@@ -1,5 +1,9 @@
 package noppes.npcs.schematics;
 
+import net.minecraft.world.entity.EntityTypes;
+
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 
 import net.minecraft.commands.CommandSourceStack;
@@ -15,7 +19,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -23,7 +27,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.AABB;
 import noppes.npcs.CustomNpcs;
@@ -52,15 +56,16 @@ public class SchematicWrapper {
       };
       if (state.getBlock() instanceof VineBlock ||
               state.getBlock() instanceof BannerBlock) {
-         return state.getBlock().rotate(state, rot);
+         return state.rotate(rot);
       }
       if (state.getBlock() instanceof RotatedPillarBlock) { return RotatedPillarBlock.rotatePillar(state, rot); }
       for (Property<?> property : state.getProperties()) {
-         if (property instanceof DirectionProperty) {
-            Direction direction = state.getValue((DirectionProperty) property);
+         if (property instanceof EnumProperty<?> && property.getValueClass() == Direction.class) {
+            @SuppressWarnings("unchecked") EnumProperty<Direction> dirProperty = (EnumProperty<Direction>) property;
+            Direction direction = state.getValue(dirProperty);
             if (direction != Direction.UP && direction != Direction.DOWN) {
                for (int i = 0; i < rotation; ++i) { direction = direction.getClockWise(); }
-               return state.setValue((DirectionProperty) property, direction);
+               return state.setValue(dirProperty, direction);
             }
          }
       }
@@ -123,7 +128,7 @@ public class SchematicWrapper {
       }
       entity.setYRot((entity.getYRot() + (float) rotation * 90.0f) % 360.0f);
       entity.setPos(x + pos.getX() + 0.5d, y + pos.getY(), z + pos.getZ() + 0.5d);
-      if (entity instanceof PathfinderMob mob) { mob.restrictTo(entity.getOnPos(), (int) mob.getRestrictRadius()); }
+      if (entity instanceof PathfinderMob mob) { mob.setHomeTo(entity.getOnPos(), (int) mob.getHomeRadius()); }
       if (entity instanceof EntityNPCInterface npc) { npc.ais.orientation = (npc.ais.orientation + rotation * 90) % 360; }
       return entity;
    }
@@ -132,32 +137,8 @@ public class SchematicWrapper {
       Direction direction = parent.getDirection().getClockWise();
       Validate.notNull(direction);
       Validate.isTrue(direction.getAxis().isHorizontal());
-      ((IHangingEntityMixin) parent).setDirection(direction);
-      parent.setYRot((float) (direction.get2DDataValue() * 90));
+      ((IHangingEntityMixin) parent).npcs$setDirection(direction);
       parent.yRotO = parent.getYRot();
-      BlockPos pos = ((IHangingEntityMixin) parent).getPos();
-      double d0 = (double) pos.getX() + 0.5D;
-      double d1 = (double) pos.getY() + 0.5D;
-      double d2 = (double) pos.getZ() + 0.5D;
-      double d3 = 0.46875D;
-      double d4 = parent.getWidth() % 32 == 0 ? 0.5D : 0.0D;
-      double d5 = parent.getHeight() % 32 == 0 ? 0.5D : 0.0D;
-      d0 -= (double) direction.getStepX() * d3;
-      d2 -= (double) direction.getStepZ() * d3;
-      d1 += d5;
-      Direction clockWiseDirection = direction.getCounterClockWise();
-      d0 += d4 * (double) clockWiseDirection.getStepX();
-      d2 += d4 * (double) clockWiseDirection.getStepZ();
-      parent.setPosRaw(d0, d1, d2);
-      double d6 = parent.getWidth();
-      double d7 = parent.getHeight();
-      double d8 = parent.getWidth();
-      if (direction.getAxis() == Direction.Axis.Z) { d8 = 1.0D; }
-      else { d6 = 1.0D; }
-      d6 /= 32.0D;
-      d7 /= 32.0D;
-      d8 /= 32.0D;
-      parent.setBoundingBox(new AABB(d0 - d6, d1 - d7, d2 - d8, d0 + d6, d1 + d7, d2 + d8));
    }
 
    protected final TreeMap<Integer, HashMap<ChunkPos, CompoundTag>> tileEntities = new TreeMap<>();
@@ -185,9 +166,9 @@ public class SchematicWrapper {
       size = schematic.getWidth() * schematic.getHeight() * schematic.getLength();
       for(int i = 0; i < schematic.getBlockEntityDimensions(); ++i) {
          CompoundTag teTag = schematic.getBlockEntity(i);
-         int x = teTag.getInt("x");
-         int y = teTag.getInt("y");
-         int z = teTag.getInt("z");
+         int x = teTag.getIntOr("x", 0);
+         int y = teTag.getIntOr("y", 0);
+         int z = teTag.getIntOr("z", 0);
          if (!tileEntities.containsKey(y)) { tileEntities.put(y, new HashMap<>()); }
          tileEntities.get(y).put(new ChunkPos(x, z), teTag);
       }
@@ -238,7 +219,7 @@ public class SchematicWrapper {
                case 1: {
                   if (schema.hasEntitys()) {
                      ListTag list = schema.getEntitys();
-                     for (int i = 0; i < list.size(); i++) { spawn(list.getCompound(i)); }
+                     for (int i = 0; i < list.size(); i++) { spawn(list.getCompoundOrEmpty(i)); }
                   }
                   layer = 2;
                   SchematicController.time = time / ((long) schema.getHeight() * schema.getLength() * schema.getWidth());
@@ -326,7 +307,7 @@ public class SchematicWrapper {
       if (builder != null) {
          if (state.getBlock() == Blocks.AIR && !builder.addAir) { return null; } // not place air
          if (sbd.state != null) {
-            if (!builder.replaceAir && (sbd.state.getBlock() != Blocks.AIR || sbd.state.isValidSpawn(level, pos, EntityType.PLAYER))) { return null; } // not place air
+            if (!builder.replaceAir && (sbd.state.getBlock() != Blocks.AIR || sbd.state.isValidSpawn(level, pos, EntityTypes.PLAYER))) { return null; } // not place air
             if (state.canBeReplaced() && builder.isSolid) { return null; } // not solid place
          }
       }
@@ -336,13 +317,13 @@ public class SchematicWrapper {
          if (tile != null) {
             CompoundTag comp = getBlockEntity(x, y, z, pos);
             if (comp != null) {
-               if (rot != 0 && state.getBlock() instanceof SkullBlock && comp.contains("Rot", 1)) {
-                  byte d = comp.getByte("Rot");
+               if (rot != 0 && state.getBlock() instanceof SkullBlock && NBTTags.has(comp, "Rot", 1)) {
+                  byte d = comp.getByteOr("Rot", (byte) 0);
                   for (int i = 0; i < rot; ++i) { d += (byte) 4; }
                   d %= (byte) 16;
                   comp.putByte("Rot", d);
                }
-               tile.load(comp);
+               noppes.npcs.util.Compat.loadBlockEntity(tile, comp);
             }
          }
       }
@@ -372,8 +353,8 @@ public class SchematicWrapper {
 
    @SuppressWarnings("ConstantConditions")
    public void spawn(CompoundTag entityNbt) {
-      entityNbt.putString("id", NoppesUtilServer.validLocation(entityNbt.getString("id")));
-      Entity entity = EntityType.create(entityNbt, level).orElse(null);
+      entityNbt.putString("id", NoppesUtilServer.validLocation(entityNbt.getStringOr("id", "")));
+      Entity entity = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(entityNbt, level)).orElse(null);
       if (entity != null) {
          UUID uuid = entity.getUUID();
          List<Entity> entities = WorldWrapper.createNew(level).getEntities(Entity.class, EntitySelector.NO_CREATIVE_OR_SPECTATOR);

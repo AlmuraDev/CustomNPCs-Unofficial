@@ -6,7 +6,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.common.PacketServerBasic;
 
@@ -43,10 +43,10 @@ public class SPacketTileEntitySave extends PacketServerBasic {
    }
 
    public static BlockEntity saveTileEntity(ServerPlayer player, CompoundTag compound) {
-      BlockPos pos = new BlockPos(compound.getInt("x"), compound.getInt("y"), compound.getInt("z"));
+      BlockPos pos = new BlockPos(compound.getIntOr("x", 0), compound.getIntOr("y", 0), compound.getIntOr("z", 0));
       BlockEntity tile = player.level().getBlockEntity(pos);
       if (tile != null) {
-         tile.load(compound);
+         noppes.npcs.util.Compat.loadBlockEntity(tile, compound);
          tile.setChanged();
       }
       return tile;

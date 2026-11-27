@@ -1,7 +1,7 @@
 package noppes.npcs.client.gui;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import noppes.npcs.client.gui.util.GuiTooltipUtils;
 import noppes.npcs.shared.client.gui.GuiBasic;
@@ -31,15 +31,15 @@ public class SubGuiEditIngredients extends GuiBasic {
     public void buttonEvent(@Nonnull GuiButtonNop button) { if (button.id == 66) { onClose(); } }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
         hover = -1;
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
 
         matrixStack.pushPose();
         matrixStack.translate(guiLeft + 7.0f, guiTop + 16.0f, 0.0f);
         for (int i = 0; i < 2; i++) {
-            for (int j = 0; j < 9; j++) { graphics.blit(RESOURCE_SLOT, j * 18, i * 18, 0, 0, 18, 18); }
+            for (int j = 0; j < 9; j++) { noppes.npcs.client.util.GuiDraw.blit(graphics, RESOURCE_SLOT, j * 18, i * 18, 0, 0, 18, 18); }
         }
         matrixStack.popPose();
 
@@ -61,7 +61,7 @@ public class SubGuiEditIngredients extends GuiBasic {
         addLabel(0, guiLeft + 8, guiTop + 5, "gui.recipe.del")
                 .setSize(imageWidth - 16, 10);
         addButton(66, guiLeft + 57, guiTop + 54, "gui.done")
-                .setSize(60, 20)
+                .setSizes(60, 20)
                 .setHoverTexts("hover.back");
     }
 

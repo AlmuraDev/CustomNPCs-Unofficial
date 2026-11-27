@@ -5,10 +5,10 @@ import java.util.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import noppes.npcs.CustomNpcs;
@@ -31,7 +31,7 @@ import javax.annotation.Nonnull;
 public class GuiTransportSelection extends GuiNPCInterface
         implements IScrollData, ICustomScrollListener {
 
-   protected final ResourceLocation resource = getResource("smallbg.png");
+   protected final Identifier resource = getResource("smallbg.png");
    protected GuiCustomScrollNop scroll;
 
    // New from Unofficial (BetaZavr)
@@ -113,9 +113,9 @@ public class GuiTransportSelection extends GuiNPCInterface
    }
 
    @Override
-   public void renderBackground(@Nonnull GuiGraphics graphics) {
+   public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
       super.renderBackground(graphics);
-      graphics.blit(resource, guiLeft, guiTop, 0, 0, 176, 222);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, resource, guiLeft, guiTop, 0, 0, 176, 222);
       barterItems = null;
       if (data.containsKey(scroll.getNormalSelected())) {
          TransportLocation select = TransportController.getInstance().getTransport(data.get(scroll.getNormalSelected()));
@@ -126,15 +126,15 @@ public class GuiTransportSelection extends GuiNPCInterface
                int h = bySize + 18;
                int x = guiLeft + 176;
                int y = guiTop + 14;
-               graphics.blit(resource, x, y, 176 - w, 0, w, h);
-               graphics.blit(resource, x, y + h, 176 - w, 218, w, 4);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, resource, x, y, 176 - w, 0, w, h);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, resource, x, y + h, 176 - w, 218, w, 4);
                x += 5;
                y += 4;
                if (!select.inventory.isEmpty()) {
-                  graphics.drawString(font, Component.translatable("market.barter"), x, y, CustomNpcs.LableColor.getRGB(), false);
+                  graphics.text(font, Component.translatable("market.barter"), x, y, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.LableColor.getRGB()), false);
                }
                if (select.money > 0L) {
-                  graphics.drawString(font, Util.instance.getTextReducedNumber(select.money, true, true, false)
+                  graphics.text(font, Util.instance.getTextReducedNumber(select.money, true, true, false)
                           + CustomNpcs.displayCurrencies, x, y + 32, CustomNpcs.LableColor.getRGB(), false);
                }
             }
@@ -142,7 +142,7 @@ public class GuiTransportSelection extends GuiNPCInterface
             bxSize = 0;
             bySize = 0;
             if (!select.inventory.isEmpty()) {
-               PoseStack matrixStack = graphics.pose();
+               com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
                matrixStack.pushPose();
                barterItems = Util.instance.getInventoryItemCount(player, select.inventory);
                int slot = 0;
@@ -150,7 +150,7 @@ public class GuiTransportSelection extends GuiNPCInterface
                for (ItemStack stack : barterItems.keySet()) {
                   int u = guiLeft + imageWidth + 5 + (slot % 3) * 18;
                   int v = guiTop + 30 + (slot / 3) * 18;
-                  graphics.blit(RESOURCE_SLOT, u, v, 0, 0, 18, 18);
+                  noppes.npcs.client.util.GuiDraw.blit(graphics, RESOURCE_SLOT, u, v, 0, 0, 18, 18);
                   if (canTransport) { canTransport = barterItems.get(stack); }
                   if (getButton(0) != null && getButton(0).isHoveredOrFocused()) {
                      graphics.fill(u + 1, v + 1, u + 17, v + 17, barterItems.get(stack) ? 0x8000FF00 : player.isCreative() ? 0x80FF6E00 : 0x80FF0000);
@@ -168,7 +168,7 @@ public class GuiTransportSelection extends GuiNPCInterface
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       renderBackground(graphics);
       if (data.containsKey(scroll.getNormalSelected())) {
          TransportLocation select = TransportController.getInstance().getTransport(data.get(scroll.getNormalSelected()));
@@ -180,7 +180,7 @@ public class GuiTransportSelection extends GuiNPCInterface
                int v = guiTop + 31 + (slot / 3) * 18;
                renderStackInGUI(graphics, stack, u + 1, v + 1, 50.0f, 1.0f, null);
                if (isMouseHover(mouseX, mouseY, u, v, 18, 18)) {
-                  setHoverText(stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL));
+                  setHoverText(stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL));
                }
                slot++;
             }

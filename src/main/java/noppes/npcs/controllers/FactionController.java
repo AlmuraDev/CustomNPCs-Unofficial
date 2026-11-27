@@ -12,7 +12,7 @@ import java.util.zip.GZIPInputStream;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.api.handler.IFactionHandler;
@@ -65,14 +65,14 @@ public class FactionController implements IFactionHandler {
       }
       if (!factions.containsKey(1)) {
          Faction neutral = new Faction(1, "faction.name.neutral", 0xF2DD00, 1000);
-         neutral.flag = new ResourceLocation(CustomNpcs.MODID + ":textures/cloak/baconcape.png");
+         neutral.flag = Identifier.parse(CustomNpcs.MODID + ":textures/cloak/baconcape.png");
          factions.put(1, neutral);
       }
       if (!factions.containsKey(2)) {
          Faction aggressive = new Faction(2, "faction.name.aggressive", 0xDD0000, 0);
          aggressive.attackFactions.add(0);
          aggressive.attackFactions.add(1);
-         aggressive.flag = new ResourceLocation(CustomNpcs.MODID + ":textures/cloak/enderdragoncape.png");
+         aggressive.flag = Identifier.parse(CustomNpcs.MODID + ":textures/cloak/enderdragoncape.png");
          factions.put(2, aggressive);
       }
    }
@@ -84,12 +84,12 @@ public class FactionController implements IFactionHandler {
    }
 
    public void loadFactions(DataInputStream stream) throws IOException {
-      CompoundTag compound = NbtIo.read(stream);
-      lastUsedID = compound.getInt("lastID");
-      ListTag list = compound.getList("NPCFactions", 10);
+      CompoundTag compound = noppes.npcs.util.Compat.readNbt(stream);
+      lastUsedID = compound.getIntOr("lastID", 0);
+      ListTag list = compound.getListOrEmpty("NPCFactions");
       factions.clear();
       for (int i = 0; i < list.size(); ++i) {
-         CompoundTag nbtFaction = list.getCompound(i);
+         CompoundTag nbtFaction = list.getCompoundOrEmpty(i);
          Faction faction = new Faction();
          faction.load(nbtFaction);
          factions.put(faction.id, faction);
@@ -116,7 +116,7 @@ public class FactionController implements IFactionHandler {
          File file = new File(saveDir, "factions.dat_new");
          File file1 = new File(saveDir, "factions.dat_old");
          File file2 = new File(saveDir, "factions.dat");
-         NbtIo.writeCompressed(getNBT(), new FileOutputStream(file));
+         noppes.npcs.util.Compat.writeCompressed(getNBT(), new FileOutputStream(file));
          if (file1.exists() && !file1.delete()) { LogWriter.debug("Error delete \"" + file1.getName() + "\" file"); }
          if (!file2.renameTo(file1) || (file2.exists() && !file2.delete())) { LogWriter.debug("Error delete or rename \"" + file2.getName() + "\" file"); }
          if (!file.renameTo(file2) || (file.exists() && !file.delete())) { LogWriter.debug("Error delete or rename \"" + file.getName() + "\" file"); }

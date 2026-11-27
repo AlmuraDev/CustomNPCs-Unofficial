@@ -3,8 +3,7 @@ package noppes.npcs.packets.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.controllers.MarcetController;
 import noppes.npcs.controllers.data.Deal;
@@ -33,15 +32,14 @@ public class PacketDealUpdate extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         Marcet marcet = MarcetController.getInstance().getMarcet(marcetID);
         if (marcet != null) {
-            Deal deal = marcet.getDeal(dealData.getInt("DealID"));
+            Deal deal = marcet.getDeal(dealData.getIntOr("DealID", 0));
             if (deal != null) { deal.loadData(dealData); }
         }
-        if (Minecraft.getInstance().screen instanceof IGuiData gui) { gui.setGuiData(new CompoundTag()); }
+        if (Minecraft.getInstance().gui.screen() instanceof IGuiData gui) { gui.setGuiData(new CompoundTag()); }
         CustomNpcs.debugData.end("Packets");
     }
 

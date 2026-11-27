@@ -19,14 +19,6 @@ public interface ILivingEntityMixin {
 
    @Accessor void setUseItemRemaining(int newItemRemaining);
 
-   @Accessor float getAnimStep();
-
-   @Accessor void setAnimStep(float newAnimStep);
-
-   @Accessor float getAnimStepO();
-
-   @Accessor void setAnimStepO(float newAnimStep0);
-
    @Accessor float getSwimAmount();
 
    @Accessor void setSwimAmount(float newSwimAmount);
@@ -35,9 +27,9 @@ public interface ILivingEntityMixin {
 
    @Accessor void setSwimAmountO(float newSwimAmount0);
 
-   @Accessor int getLastHurtByPlayerTime();
+   @Accessor("lastHurtByPlayerMemoryTime") int getLastHurtByPlayerTime();
 
-   @Accessor void setLastHurtByPlayerTime(int newLastHurtByPlayerTime);
+   @Accessor("lastHurtByPlayerMemoryTime") void setLastHurtByPlayerTime(int newLastHurtByPlayerTime);
 
    @Accessor float getLastHurt();
 

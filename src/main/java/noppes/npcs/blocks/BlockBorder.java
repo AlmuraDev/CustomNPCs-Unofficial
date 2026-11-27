@@ -38,7 +38,7 @@ public class BlockBorder extends BlockInterface {
    public static final IntegerProperty ROTATION = IntegerProperty.create("rotation", 0, 3);
 
    public BlockBorder() {
-      super(Properties.copy(Blocks.BARRIER).sound(SoundType.STONE));
+      super(noppes.npcs.util.Reg.blockPropsFrom(Blocks.BARRIER).sound(SoundType.STONE));
    }
 
    protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
@@ -47,10 +47,10 @@ public class BlockBorder extends BlockInterface {
 
    @Override
    @SuppressWarnings("deprecation")
-   public @Nonnull InteractionResult use(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, Player player,
-                                         @Nonnull InteractionHand hand, @Nonnull BlockHitResult ray) {
-      ItemStack currentItem = player.getInventory().getSelected();
-      if (!level.isClientSide && currentItem.getItem() == CustomItems.wand) {
+   protected @Nonnull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult ray) {
+      InteractionHand hand = InteractionHand.MAIN_HAND;
+      ItemStack currentItem = player.getInventory().getSelectedItem();
+      if (!level.isClientSide() && currentItem.getItem() == CustomItems.wand) {
          SPacketGuiOpen.sendOpenGui((ServerPlayer) player, EnumGuiType.Border, null, pos);
          return InteractionResult.SUCCESS;
       }
@@ -109,15 +109,15 @@ public class BlockBorder extends BlockInterface {
          borderTile.rotation = state.getValue(ROTATION);
 
          CompoundTag nbt = new CompoundTag();
-         borderTile.saveAdditional(nbt);
+         nbt = noppes.npcs.util.Compat.saveBlockEntity(borderTile);
          level.setBlock(pos, state.setValue(ROTATION, borderTile.rotation), 3);
          BlockEntity newTile = level.getBlockEntity(pos);
          if (newTile instanceof TileBorder) {
-            newTile.load(nbt);
+            noppes.npcs.util.Compat.loadBlockEntity(newTile, nbt);
             newTile.setChanged();
          }
 
-         if (!level.isClientSide && entity instanceof ServerPlayer player) {
+         if (!level.isClientSide() && entity instanceof ServerPlayer player) {
             if (adjacent == null) { SPacketGuiOpen.sendOpenGui(player, EnumGuiType.Border, null, pos); }
             else {
                player.sendSystemMessage(Component.translatable("copy.settings.adjacent.block",

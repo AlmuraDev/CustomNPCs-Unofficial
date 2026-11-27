@@ -1,5 +1,7 @@
 package noppes.npcs.blocks.custom;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
@@ -20,33 +22,33 @@ public class CustomBlockStairs extends StairBlock implements ICustomElement {
     protected final @Nonnull CompoundTag nbtData;
 
     public CustomBlockStairs(@Nonnull BlockState statePlanks, @Nonnull Properties properties, @Nonnull CompoundTag nbtBlock) {
-        super(() -> statePlanks, properties);
+        super(statePlanks, properties);
         nbtData = nbtBlock;
     }
 
     @Override
     public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
-        return nbtData.contains("IsLadder", 1) ? nbtData.getBoolean("IsLadder") : super.isLadder(state, level, pos, entity);
+        return NBTTags.has(nbtData, "IsLadder", 1) ? nbtData.getBooleanOr("IsLadder", false) : super.isLadder(state, level, pos, entity);
+    }
+
+    
+    public boolean isValidSpawn(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.SpawnPlacementType type, @javax.annotation.Nullable EntityType<?> entityType) {
+        return NBTTags.has(nbtData, "IsValidSpawn", 1) ? nbtData.getBooleanOr("IsValidSpawn", false) : true;
     }
 
     @Override
-    public boolean isValidSpawn(BlockState state, BlockGetter level, BlockPos pos, SpawnPlacements.Type type, @javax.annotation.Nullable EntityType<?> entityType) {
-        return nbtData.contains("IsValidSpawn", 1) ? nbtData.getBoolean("IsValidSpawn") : super.isValidSpawn(state, level, pos, type, entityType);
-    }
-
-    @Override
-    public String getCustomName() { return nbtData.getString("RegistryName"); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", ""); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
     public int getElementType() {
-        if (nbtData.contains("BlockType", 1)) { return nbtData.getByte("BlockType"); }
+        if (NBTTags.has(nbtData, "BlockType", 1)) { return nbtData.getByteOr("BlockType", (byte) 0); }
         return 3;
     }
 
     @Override
-    public boolean showInCreative() { return !nbtData.contains("ShowInCreative", 1) || nbtData.getBoolean("ShowInCreative"); }
+    public boolean showInCreative() { return !NBTTags.has(nbtData, "ShowInCreative", 1) || nbtData.getBooleanOr("ShowInCreative", false); }
 
 }

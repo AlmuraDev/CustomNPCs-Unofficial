@@ -3,8 +3,7 @@ package noppes.npcs.packets.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.script.GuiScriptInterface;
 import noppes.npcs.controllers.scripts.ScriptContainer;
@@ -48,7 +47,6 @@ public class PacketScriptText extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         if (!data.containsKey(tab)) { data.put(tab, new String[maxIDs]); }
@@ -63,7 +61,7 @@ public class PacketScriptText extends PacketBasic {
             total.append(str);
         }
         if (done) {
-            if (Minecraft.getInstance().screen instanceof GuiScriptInterface gui) {
+            if (Minecraft.getInstance().gui.screen() instanceof GuiScriptInterface gui) {
                 gui.setTabScript(tab, total.toString());
             }
             if (isSetClient) {

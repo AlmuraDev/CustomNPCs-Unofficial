@@ -1,10 +1,12 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import noppes.npcs.api.entity.data.IMiniMapData;
@@ -34,7 +36,7 @@ public class PlayerMiniMapData implements IPlayerData, IPlayerMiniMap {
         if (modName.equals("non")) { return new MiniMapData(); }
         MiniMapData mmd = new MiniMapData();
         mmd.dimIDs.clear();
-        mmd.dimIDs.add(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(dimensionId)));
+        mmd.dimIDs.add(ResourceKey.create(Registries.DIMENSION, Identifier.parse(dimensionId)));
         mmd.id = points.size();
         if (modName.equals("voxelmap")) { mmd.icon = ""; }
         points.add(mmd);
@@ -81,7 +83,7 @@ public class PlayerMiniMapData implements IPlayerData, IPlayerMiniMap {
         List<MiniMapData> list = new ArrayList<>();
         for (MiniMapData mmd : points) {
             for (ResourceKey<Level> id : mmd.dimIDs) {
-                if (id.location().toString().equals(dimensionId)) {
+                if (id.identifier().toString().equals(dimensionId)) {
                     list.add(mmd);
                     break;
                 }
@@ -96,7 +98,7 @@ public class PlayerMiniMapData implements IPlayerData, IPlayerMiniMap {
             if (mmd.isQuestTask(questId, taskId)) { return mmd; }
             if (mmd.name.equals(questName)) {
                 for (ResourceKey<Level> id : mmd.dimIDs) {
-                    if (id.location().toString().equals(dimensionId)) { return mmd; }
+                    if (id.identifier().toString().equals(dimensionId)) { return mmd; }
                 }
             }
         }
@@ -115,17 +117,17 @@ public class PlayerMiniMapData implements IPlayerData, IPlayerMiniMap {
 
     public void load(CompoundTag compound) {
         if (!compound.contains(dataName)) { return; }
-        CompoundTag nbt = compound.getCompound(dataName);
-        modName = nbt.getString("ModName");
+        CompoundTag nbt = compound.getCompoundOrEmpty(dataName);
+        modName = nbt.getStringOr("ModName", "");
         points.clear();
-        ListTag list = nbt.getList("Data", 10);
+        ListTag list = nbt.getListOrEmpty("Data");
         if (!list.isEmpty()) {
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag nbtList = list.getCompound(i);
-                if (nbtList.contains("Points", 9) || nbtList.contains("DimensionID", 3)) { // OLD
-                    for (int j = 0; j < nbtList.getList("Points", 10).size(); j++) {
+                CompoundTag nbtList = list.getCompoundOrEmpty(i);
+                if (NBTTags.has(nbtList, "Points", 9) || NBTTags.has(nbtList, "DimensionID", 3)) { // OLD
+                    for (int j = 0; j < nbtList.getListOrEmpty("Points").size(); j++) {
                         MiniMapData mmd = new MiniMapData();
-                        mmd.load(nbtList.getList("Points", 10).getCompound(j));
+                        mmd.load(nbtList.getListOrEmpty("Points").getCompoundOrEmpty(j));
                         points.add(mmd);
                     }
                 } else {
@@ -183,7 +185,7 @@ public class PlayerMiniMapData implements IPlayerData, IPlayerMiniMap {
         List<MiniMapData> tempList = new ArrayList<>(points);
         for (MiniMapData mmd : tempList) {
             for (ResourceKey<Level> id : mmd.dimIDs) {
-                if (id.location().toString().equals(dimensionId)) {
+                if (id.identifier().toString().equals(dimensionId)) {
                     remove = true;
                     break;
                 }
@@ -221,7 +223,7 @@ public class PlayerMiniMapData implements IPlayerData, IPlayerMiniMap {
                 int eq = 0;
                 for (ResourceKey<Level> idp : mmp.dimIDs) {
                     for (ResourceKey<Level> idd : mmd.dimIDs) {
-                        if (idp.location().equals(idd.location())) { eq++; break; }
+                        if (idp.identifier().equals(idd.identifier())) { eq++; break; }
                     }
                 }
                 equalDimIDs = mmp.dimIDs.size() == eq;

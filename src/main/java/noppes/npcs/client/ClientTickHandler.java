@@ -8,14 +8,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.event.TickEvent.ClientTickEvent;
-import net.minecraftforge.event.TickEvent.Phase;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.api.NpcAPI;
@@ -82,8 +81,7 @@ public class ClientTickHandler {
    }
 
    @SubscribeEvent(priority = EventPriority.LOWEST)
-   public void cnpcClientTick(ClientTickEvent event) {
-      if (event.phase == Phase.END) { return; }
+   public void cnpcClientTick(ClientTickEvent.Pre event) {
       CustomNpcs.debugData.start("Mod");
       Minecraft mc = Minecraft.getInstance();
       PlayerData data = PlayerData.get(mc.player);
@@ -160,7 +158,7 @@ public class ClientTickHandler {
          loadFiles();
          // hand distance
          if (mc.player != null) {
-            double reachDistance = mc.player.getBlockReach();
+            double reachDistance = mc.player.blockInteractionRange();
             if (reachDistance != data.game.blockReachDistance) {
                data.game.blockReachDistance = reachDistance;
                data.game.updateClient = true;
@@ -200,9 +198,9 @@ public class ClientTickHandler {
          checkMails = false;
       }
       // clear keys in gui
-      if (mc.screen != null) {
+      if (mc.gui.screen() != null) {
          if (!data.overlay.keyPress.isEmpty()) {
-            Packets.sendServer(new SPacketPlayerKeyPressed(-1, false, false, false, false, false, mc.screen.getClass().getSimpleName()));
+            Packets.sendServer(new SPacketPlayerKeyPressed(-1, false, false, false, false, false, mc.gui.screen().getClass().getSimpleName()));
             data.overlay.keyPress.clear();
          }
       }
@@ -221,13 +219,13 @@ public class ClientTickHandler {
             if (ClientProxy.SceneReset.isDown()) { Packets.sendServer(new SPacketSceneReset()); }
          }
          if (ClientProxy.QuestLog.isDown()) {
-            if (mc.screen == null) { NoppesUtil.openGUI(mc.player, new GuiLog(0)); }
-            else if (mc.screen instanceof GuiLog) { mc.mouseHandler.grabMouse(); }
+            if (mc.gui.screen() == null) { NoppesUtil.openGUI(mc.player, new GuiLog(0)); }
+            else if (mc.gui.screen() instanceof GuiLog) { mc.mouseHandler.grabMouse(); }
          }
          if (event.getAction() == 1 || event.getAction() == 0) {
             int key = event.getKey();
             if (event.getAction() == 1) {
-               if (mc.screen instanceof ConfirmScreen gui) {
+               if (mc.gui.screen() instanceof ConfirmScreen gui) {
                   if (key == InputConstants.KEY_ESCAPE) {
                      ((IConfirmScreenMixin) gui).getCallback().accept(false);
                   } // ESC
@@ -236,14 +234,14 @@ public class ClientTickHandler {
                   } // Enter
                }
             }
-            long winID = mc.getWindow().getWindow();
-            boolean isCtrlPressed = InputConstants.isKeyDown(winID, InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(winID, InputConstants.KEY_RCONTROL);
-            boolean isShiftPressed = InputConstants.isKeyDown(winID, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(winID, InputConstants.KEY_RSHIFT);
-            boolean isAltPressed = InputConstants.isKeyDown(winID, InputConstants.KEY_LALT) || InputConstants.isKeyDown(winID, InputConstants.KEY_RALT);
-            boolean isMetaPressed = InputConstants.isKeyDown(winID, InputConstants.KEY_LWIN) || InputConstants.isKeyDown(winID, InputConstants.KEY_RWIN);
-            String openGui = mc.screen == null ? "" : mc.screen.getClass().getName();
+            long winID = mc.getWindow().handle();
+            boolean isCtrlPressed = InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
+            boolean isShiftPressed = InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+            boolean isAltPressed = InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT);
+            boolean isMetaPressed = InputConstants.isKeyDown(InputConstants.KEY_LGUI) || InputConstants.isKeyDown(InputConstants.KEY_RGUI);
+            String openGui = mc.gui.screen() == null ? "" : mc.gui.screen().getClass().getName();
             Packets.sendServer(new SPacketPlayerKeyPressed(key, isCtrlPressed, isShiftPressed, isAltPressed, isMetaPressed, event.getAction() == 1, openGui));
-            if (mc.screen == null) {
+            if (mc.gui.screen() == null) {
                PlayerData data = PlayerData.get(mc.player);
                if (event.getAction() == 1) { data.overlay.keyPress.add(key); }
                else { data.overlay.keyPress.remove(key); }
@@ -277,19 +275,19 @@ public class ClientTickHandler {
    @SubscribeEvent
    public void cnpcScreenMouseScrolled(ScreenEvent.MouseScrolled.Pre event) {
       MouseHandler mh = Minecraft.getInstance().mouseHandler;
-      cnpcMouseInput(-1, event.getMouseX(), event.getMouseY(), mh.getXVelocity(), mh.getYVelocity(), event.getScrollDelta(), false);
+      cnpcMouseInput(-1, event.getMouseX(), event.getMouseY(), mh.getXVelocity(), mh.getYVelocity(), event.getScrollDeltaY(), false);
    }
 
    @SubscribeEvent
    public void cnpcScreenMouseInput(ScreenEvent.MouseButtonPressed.Pre event) {
       MouseHandler mh = Minecraft.getInstance().mouseHandler;
-      cnpcMouseInput(event.getButton(), event.getMouseX(), event.getMouseY(), mh.getXVelocity(), mh.getYVelocity(), 0.0d, false);
+      cnpcMouseInput(noppes.npcs.client.util.InputCompat.legacyButton(event.getButton()), event.getMouseX(), event.getMouseY(), mh.getXVelocity(), mh.getYVelocity(), 0.0d, false);
    }
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
-   public void cnpcMouseInput(InputEvent.MouseButton event) {
+   public void cnpcMouseInput(InputEvent.MouseButton.Post event) { // 26.3: listen to a concrete subclass
       MouseHandler mh = Minecraft.getInstance().mouseHandler;
-      cnpcMouseInput(event.getButton(), mh.xpos(), mh.ypos(),
+      cnpcMouseInput(noppes.npcs.client.util.InputCompat.legacyButton(event.getButton()), mh.xpos(), mh.ypos(),
               mh.getXVelocity(), mh.getYVelocity(),
               0.0d, event.getAction() == 1);
    }
@@ -297,13 +295,13 @@ public class ClientTickHandler {
    public void cnpcMouseInput(int key, double x, double y, double dx, double dy, double scrolled, boolean isDown) {
       CustomNpcs.debugData.start(null);
       Minecraft mc = Minecraft.getInstance();
-      long winID = mc.getWindow().getWindow();
-      boolean isCtrlPressed = InputConstants.isKeyDown(winID, InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(winID, InputConstants.KEY_RCONTROL);
-      boolean isShiftPressed = InputConstants.isKeyDown(winID, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(winID, InputConstants.KEY_RSHIFT);
-      boolean isAltPressed = InputConstants.isKeyDown(winID, InputConstants.KEY_LALT) || InputConstants.isKeyDown(winID, InputConstants.KEY_RALT);
-      boolean isMetaPressed = InputConstants.isKeyDown(winID, InputConstants.KEY_LWIN) || InputConstants.isKeyDown(winID, InputConstants.KEY_RWIN);
+      long winID = mc.getWindow().handle();
+      boolean isCtrlPressed = InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
+      boolean isShiftPressed = InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+      boolean isAltPressed = InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT);
+      boolean isMetaPressed = InputConstants.isKeyDown(InputConstants.KEY_LGUI) || InputConstants.isKeyDown(InputConstants.KEY_RGUI);
       IPlayer<?> iPlayer = (IPlayer<?>) Objects.requireNonNull(NpcAPI.Instance()).getIEntity(mc.player);
-      String openGui = mc.screen == null ? "" : mc.screen.getClass().getName();
+      String openGui = mc.gui.screen() == null ? "" : mc.gui.screen().getClass().getName();
       if (key < 0) {
          Event event = new PlayerEvent.MouseMoveEvent(iPlayer, x, y, dx, dy, scrolled, isCtrlPressed, isShiftPressed, isAltPressed, isMetaPressed);
          EventHooks.onEvent(ScriptController.Instance.clientScripts, EnumScriptType.MOUSE_MOVE, event);

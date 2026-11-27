@@ -8,7 +8,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.NoppesUtilServer;
@@ -87,7 +87,7 @@ public class SPacketTraderMarketBuy extends PacketServerBasic {
         boolean notGiveItem = !deal.availability.isAvailable(player) ||
                 dm.buyMoney > data.game.getMoney() || // has money
                 dm.buyDonat > data.game.getDonat() || // has donal
-                !Util.instance.canRemoveItems(player.getInventory().items, dm.buyItems, dm.ignoreDamage, dm.ignoreNBT); // has items
+                !Util.instance.canRemoveItems(player.getInventory().getNonEquipmentItems(), dm.buyItems, dm.ignoreDamage, dm.ignoreNBT); // has items
         if (marcet.isLimited) {
             boolean notBuy = false;
             Map<ItemStack, Integer> mainItem = new LinkedHashMap<>();

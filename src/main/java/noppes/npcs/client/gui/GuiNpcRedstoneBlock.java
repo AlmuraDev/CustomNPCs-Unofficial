@@ -86,7 +86,7 @@ public class GuiNpcRedstoneBlock extends GuiNPCInterface implements IGuiData, IT
                  .setMinMaxDefault(minRange, maxRange, 10);
       }
       addButton(66, guiLeft + 40, guiTop + 190, "gui.done")
-              .setSize(120, 20)
+              .setSizes(120, 20)
               .setHoverTexts("hover.exit");
    }
 
@@ -102,7 +102,7 @@ public class GuiNpcRedstoneBlock extends GuiNPCInterface implements IGuiData, IT
    @Override
    public void save() {
       if (tile != null) {
-         CompoundTag compound = tile.saveWithFullMetadata();
+         CompoundTag compound = noppes.npcs.util.Compat.saveBlockEntity(tile);
          compound.remove("BlockActivated");
          Packets.sendServer(new SPacketTileEntitySave(compound));
       }
@@ -110,7 +110,7 @@ public class GuiNpcRedstoneBlock extends GuiNPCInterface implements IGuiData, IT
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      tile.load(compound);
+      noppes.npcs.util.Compat.loadBlockEntity(tile, compound);
       init();
    }
 

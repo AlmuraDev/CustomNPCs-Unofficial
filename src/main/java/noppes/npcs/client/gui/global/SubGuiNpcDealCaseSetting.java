@@ -2,7 +2,7 @@ package noppes.npcs.client.gui.global;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.api.entity.data.ICustomDrop;
 import noppes.npcs.client.gui.util.GuiNPCInterface;
 import noppes.npcs.controllers.data.Deal;
@@ -58,9 +58,9 @@ public class SubGuiNpcDealCaseSetting extends GuiNPCInterface implements ITextfi
         // texture
         addLabel(lId++, x, y += 14, Component.translatable("gui.texture").append(":"))
                 .setSize(166, 12);
-        ResourceLocation texture = deal.getCaseTexture();
+        Identifier texture = deal.getCaseTexture();
         addTextField(2, x, y += 12, 166, 12, texture)
-                .setSize(166, 12)
+                .setSizes(166, 12)
                 .setHoverTexts("market.hover.case.texture");
         // sound
         addLabel(lId++, x, y += 14, "market.case.sound")
@@ -83,7 +83,7 @@ public class SubGuiNpcDealCaseSetting extends GuiNPCInterface implements ITextfi
                 .setSize(166, 12);
         // exit
         addButton(66, x, guiTop + imageHeight - 20, "gui.back")
-                .setSize(80, 16)
+                .setSizes(80, 16)
                 .setHoverTexts("hover.back");
     }
 
@@ -91,9 +91,9 @@ public class SubGuiNpcDealCaseSetting extends GuiNPCInterface implements ITextfi
     public void unFocused(GuiTextFieldNop textField) {
         switch (textField.id) {
             case 0: deal.setCaseName(textField.getValue()); break;
-            case 1: deal.setCaseObjModel(textField.getValue().isEmpty() ? null : new ResourceLocation(textField.getValue())); break;
-            case 2: deal.setCaseTexture(textField.getValue().isEmpty() ? null : new ResourceLocation(textField.getValue())); break;
-            case 3: deal.setCaseSound(textField.getValue().isEmpty() ? null : new ResourceLocation(textField.getValue())); break;
+            case 1: deal.setCaseObjModel(textField.getValue().isEmpty() ? null : Identifier.parse(textField.getValue())); break;
+            case 2: deal.setCaseTexture(textField.getValue().isEmpty() ? null : Identifier.parse(textField.getValue())); break;
+            case 3: deal.setCaseSound(textField.getValue().isEmpty() ? null : Identifier.parse(textField.getValue())); break;
             case 4: deal.setCaseCommand(textField.getValue()); break;
             case 5: deal.setCaseCount(textField.getInteger()); break;
         }

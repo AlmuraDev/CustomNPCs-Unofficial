@@ -1,7 +1,9 @@
 package noppes.npcs.blocks.custom;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -17,29 +19,29 @@ import java.util.function.Supplier;
 // WaterFluid or LavaFluid
 public class CustomBlockLiquid extends LiquidBlock implements ICustomElement {
 
-    public static final HashMap<String, GameRules.Key<GameRules.BooleanValue>> gameRules = new HashMap<>();
+    public static final HashMap<String, net.minecraft.world.level.gamerules.GameRule<Boolean>> gameRules = new HashMap<>();
     protected final @Nonnull CompoundTag nbtData;
-    public final @Nonnull ResourceLocation name;
+    public final @Nonnull Identifier name;
 
-    public CustomBlockLiquid(@Nonnull ResourceLocation nameIn, @Nonnull Supplier<? extends CustomFluid> supplier, @Nonnull BlockBehaviour.Properties property, @Nonnull CompoundTag nbtBlock) {
-        super(supplier, property);
+    public CustomBlockLiquid(@Nonnull Identifier nameIn, @Nonnull Supplier<? extends CustomFluid> supplier, @Nonnull BlockBehaviour.Properties property, @Nonnull CompoundTag nbtBlock) {
+        super(supplier.get(), property);
         nbtData = nbtBlock;
         name = nameIn;
     }
 
     @Override
-    public String getCustomName() { return nbtData.getString("RegistryName"); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", ""); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
     public int getElementType() {
-        if (nbtData.contains("BlockType", 1)) { return nbtData.getByte("BlockType"); }
+        if (NBTTags.has(nbtData, "BlockType", 1)) { return nbtData.getByteOr("BlockType", (byte) 0); }
         return 1;
     }
 
     @Override
-    public boolean showInCreative() { return !nbtData.contains("ShowInCreative", 1) || nbtData.getBoolean("ShowInCreative"); }
+    public boolean showInCreative() { return !NBTTags.has(nbtData, "ShowInCreative", 1) || nbtData.getBooleanOr("ShowInCreative", false); }
 
 }

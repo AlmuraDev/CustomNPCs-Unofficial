@@ -7,8 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.client.gui.GuiNpcDimension;
@@ -47,17 +46,16 @@ public class PacketSync extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       Minecraft mc = Minecraft.getInstance();
       PlayerData pd = PlayerData.get(player);
       switch (type) {
          case 1: {
-            ListTag list = data.getList("Data", 10);
+            ListTag list = data.getListOrEmpty("Data");
             for(int i = 0; i < list.size(); ++i) {
                Faction faction = new Faction();
-               faction.load(list.getCompound(i));
+               faction.load(list.getCompoundOrEmpty(i));
                FactionController.instance.factionsSync.put(faction.id, faction);
             }
             if (syncEnd) {
@@ -74,8 +72,8 @@ public class PacketSync extends PacketBasic {
          case 3: {
             if (!data.isEmpty()) {
                QuestCategory category;
-               if (QuestController.instance.categoriesSync.containsKey(data.getInt("Slot"))) {
-                  category = QuestController.instance.categoriesSync.get(data.getInt("Slot"));
+               if (QuestController.instance.categoriesSync.containsKey(data.getIntOr("Slot", 0))) {
+                  category = QuestController.instance.categoriesSync.get(data.getIntOr("Slot", 0));
                }
                else { category = new QuestCategory(); }
                category.load(data);
@@ -92,7 +90,7 @@ public class PacketSync extends PacketBasic {
                QuestController.instance.quests.putAll(map);
                QuestController.instance.categoriesSync.clear();
             }
-            if (mc.screen instanceof GuiNpcManageQuest gui) { gui.init(); }
+            if (mc.gui.screen() instanceof GuiNpcManageQuest gui) { gui.init(); }
             break;
          } // quests
          case 4: {
@@ -102,8 +100,8 @@ public class PacketSync extends PacketBasic {
          case 5: {
             if (!data.isEmpty()) {
                DialogCategory category;
-               if (DialogController.instance.categoriesSync.containsKey(data.getInt("Slot"))) {
-                  category = DialogController.instance.categoriesSync.get(data.getInt("Slot"));
+               if (DialogController.instance.categoriesSync.containsKey(data.getIntOr("Slot", 0))) {
+                  category = DialogController.instance.categoriesSync.get(data.getIntOr("Slot", 0));
                }
                else { category = new DialogCategory(); }
                category.load(data);
@@ -120,7 +118,7 @@ public class PacketSync extends PacketBasic {
                DialogController.instance.dialogs.putAll(map);
                DialogController.instance.categoriesSync.clear();
             }
-            if (mc.screen instanceof GuiBasic gui) { gui.init(); }
+            if (mc.gui.screen() instanceof GuiBasic gui) { gui.init(); }
             break;
          } // dialogs
          case 6: {
@@ -137,7 +135,7 @@ public class PacketSync extends PacketBasic {
          } // playerData
          case 9: {
             DimensionController.load(data);
-            if (mc.screen instanceof GuiNpcDimension gui) { gui.setGuiData(data); }
+            if (mc.gui.screen() instanceof GuiNpcDimension gui) { gui.setGuiData(data); }
             break;
          } // dimensions
          case 10: {
@@ -170,7 +168,7 @@ public class PacketSync extends PacketBasic {
          } // mod data
          case 14: {
             CustomNpcsPermissions.set(data);
-            if (mc.screen instanceof GuiPermissionsEdit) { mc.screen.init(mc, mc.screen.width, mc.screen.height); }
+            if (mc.gui.screen() instanceof GuiPermissionsEdit) { mc.gui.screen().init(mc.gui.screen().width, mc.gui.screen().height); }
             break;
          } // permissions
          case 15: {
@@ -185,7 +183,7 @@ public class PacketSync extends PacketBasic {
          } // custom keys
          case 18: {
             CustomNpcs.proxy.syncRecipeManager();
-            if (mc.screen instanceof GuiNpcManageRecipes gui) {
+            if (mc.gui.screen() instanceof GuiNpcManageRecipes gui) {
                gui.resetData();
                gui.init();
             }

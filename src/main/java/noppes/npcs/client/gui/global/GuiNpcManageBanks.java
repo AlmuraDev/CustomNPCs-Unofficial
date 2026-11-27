@@ -1,11 +1,13 @@
 package noppes.npcs.client.gui.global;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -93,11 +95,11 @@ public class GuiNpcManageBanks
       // add bank
       y += scroll.height + 24;
       addButton(6, x, y, "gui.add")
-              .setSize(50, 20)
+              .setSizes(50, 20)
               .setHoverTexts("bank.hover.add");
       // del bank
       addButton(7, x + scroll.width - 50, y, "gui.remove")
-              .setSize(50, 20)
+              .setSizes(50, 20)
               .setIsEnabled(!selected.getString().isEmpty() && data.size() > 1)
               .setHoverTexts(Component.translatable("bank.hover.del")
                       .append(change));
@@ -107,7 +109,7 @@ public class GuiNpcManageBanks
       y = guiTop + 6;
       int lId = 0;
       addLabel(lId++, x0, y + 4, Component.translatable("gui.name").append(":"))
-              .setSize(68, 10)
+              .setSizes(68, 10)
               .setIsVisible(!selected.getString().isEmpty());
       addTextField(0, x, y, 202, 18, bank.name)
               .setIsVisible(!selected.getString().isEmpty())
@@ -117,22 +119,22 @@ public class GuiNpcManageBanks
       // cells
       y += 22;
       addLabel(lId++, x0, y + 4, Component.translatable("gui.ceil", ":"))
-              .setSize(68, 10)
+              .setSizes(68, 10)
               .setIsVisible(!selected.getString().isEmpty());
       List<String> csIds = new ArrayList<>();
       for (int i = 0; i < bank.ceilSettings.size(); i++) { csIds.add("" + (i + 1)); }
       addButton(0, x, y, true, ceil, csIds.toArray(new Object[0]))
-              .setSize(66, 20)
+              .setSizes(66, 20)
               .setIsVisible(!selected.getString().isEmpty())
               .setHoverTexts(Component.translatable("bank.hover.ceil", "" + bank.ceilSettings.size()));
       // add ceil
       addButton(1, x + 68, y, "gui.add")
-              .setSize(66, 20)
+              .setSizes(66, 20)
               .setIsVisible(!selected.getString().isEmpty())
               .setHoverTexts(Component.translatable("bank.hover.ceil.add").append(change));
       // del ceil
       addButton(2, x + 137, y, "gui.remove")
-              .setSize(66, 20)
+              .setSizes(66, 20)
               .setIsVisible(!selected.getString().isEmpty())
               .setIsEnabled(ceil > 0)
               .setHoverTexts(Component.translatable("bank.hover.ceil.add").append(change));
@@ -143,7 +145,7 @@ public class GuiNpcManageBanks
       int mc = cs.maxCells;
       // min
       addLabel(lId++, x0, y + 4, Component.translatable("gui.start").append(":"))
-              .setSize(68, 10)
+              .setSizes(68, 10)
               .setIsVisible(!selected.getString().isEmpty());
       addTextField(1, x + 1, y + 1, 64, 18, "" + sc)
               .setIsVisible(!selected.getString().isEmpty())
@@ -151,7 +153,7 @@ public class GuiNpcManageBanks
               .setHoverTexts(Component.translatable("bank.hover.slots.min").append(change));
       // max
       addLabel(lId++, x + 68, y + 4, Component.translatable("gui.max").append(":"))
-              .setSize(48, 10)
+              .setSizes(48, 10)
               .setIsVisible(!selected.getString().isEmpty());
       addTextField(2, x + 138, y + 1, 64, 18, "" + mc)
               .setIsVisible(!selected.getString().isEmpty())
@@ -159,7 +161,7 @@ public class GuiNpcManageBanks
               .setHoverTexts(Component.translatable("bank.hover.slots.max").append(change));
       // is public
       addCheckBox(3, x0, (y += 22), "bank.public.true", "bank.public.false", bank.isPublic)
-              .setSize(180, 16)
+              .setSizes(180, 16)
               .setIsVisible(!selected.getString().isEmpty())
               .setHoverTexts("bank.hover.public");
       // setting names
@@ -172,14 +174,13 @@ public class GuiNpcManageBanks
       }
       // lock settings
       addButton(8, x0 + 182, y, "")
-              .setTexture(AbstractWidget.WIDGETS_LOCATION) // lock
-              .setUV(bank.owner.isEmpty() ? 20 : 0, 146, 20, 20)
-              .setSize(20, 20)
+              .setSprite(net.minecraft.resources.Identifier.withDefaultNamespace(bank.owner.isEmpty() ? "widget/unlocked_button" : "widget/locked_button")) // lock
+              .setSizes(20, 20)
               .setIsVisible(!selected.getString().isEmpty() && bank.isPublic)
               .setHoverTexts(hoverOwner);
       // is free
       addCheckBox(4, x0, y + 22, "bank.free.true", "bank.free.false", cs.isFree)
-              .setSize(180, 16)
+              .setSizes(180, 16)
               .setIsVisible(!selected.getString().isEmpty())
               .setHoverTexts("bank.hover.free");
 
@@ -187,7 +188,7 @@ public class GuiNpcManageBanks
       x = guiLeft + 201;
       y = guiTop + 95;
       addLabel(lId++, x - 22, y, Component.translatable("bank.tab.cost").append(":"))
-              .setSize(68, 10)
+              .setSizes(68, 10)
               .setIsVisible(!selected.getString().isEmpty());
       addTextField(3, x, y += 31, 51, 12, "" + cs.openMoney)
               .setIsVisible(!selected.getString().isEmpty())
@@ -199,7 +200,7 @@ public class GuiNpcManageBanks
               .setHoverTexts("bank.hover.open.donat");
       // upgrade money
       addLabel(lId, x - 22, y += 14, Component.translatable("bank.upg.cost").append(":"))
-              .setSize(68, 10)
+              .setSizes(68, 10)
               .setIsVisible(!selected.getString().isEmpty());
       addTextField(4, x, y += 31, 51, 12, "" + cs.upgradeMoney)
               .setIsVisible(!selected.getString().isEmpty())
@@ -283,34 +284,34 @@ public class GuiNpcManageBanks
    }
 
    @Override
-   protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+   protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
       super.renderBg(graphics, partialTicks, mouseX, mouseY);
       if (isWait || hasSubGui()) { return; }
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       for (int slotId = 0; slotId < 2; ++slotId) {
          Slot slot = container.getSlot(slotId);
          int x = guiLeft + slot.x;
          int y = guiTop + slot.y;
-         graphics.blit(GuiBasic.RESOURCE_SLOT, x - 1, y - 1, 0, 0, 18, 18);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.RESOURCE_SLOT, x - 1, y - 1, 0, 0, 18, 18);
          matrixStack.pushPose();
          matrixStack.translate(x + 2, y + 15, 0.0f);
          float s = 16.0f / 250.f;
          matrixStack.scale(s, s, s);
-         graphics.blit(GuiBasic.MONEY, 0, 0, 0, 0, 256, 256);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.MONEY, 0, 0, 0, 0, 256, 256);
          matrixStack.translate(0.0f, 256.0f, 0.0f);
-         graphics.blit(GuiBasic.DONAT, 0, 0, 0, 0, 256, 256);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.DONAT, 0, 0, 0, 0, 256, 256);
          matrixStack.popPose();
       }
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       if (isWait) {
          if (minecraft == null) { minecraft = Minecraft.getInstance(); }
          Component text = Component.translatable("gui.wait", ": " + Component.translatable("gui.wait.data").getString());
-         graphics.drawString(minecraft.font, text, guiLeft + (width - minecraft.font.width(text)) / 2, guiTop + 60, CustomNpcResourceListener.DefaultTextColor, false);
+         graphics.text(minecraft.font, text, guiLeft + (width - minecraft.font.width(text)) / 2, guiTop + 60, noppes.npcs.client.util.GuiDraw.argb(CustomNpcResourceListener.DefaultTextColor), false);
          return;
       }
       if (hasSubGui() || !CustomNpcs.ShowDescriptions || selected.getString().isEmpty()) { return; }
@@ -325,7 +326,7 @@ public class GuiNpcManageBanks
    @Override
    public void setGuiData(CompoundTag compound) {
       bank.load(compound);
-      if (compound.contains("CurrentCeil", 3)) { ceil = compound.getInt("CurrentCeil"); }
+      if (NBTTags.has(compound, "CurrentCeil", 3)) { ceil = compound.getIntOr("CurrentCeil", 0); }
       container.setBank(bank, ceil);
       selected = Component.empty()
               .append(Component.literal("ID:" + bank.id + " ").withStyle(ChatFormatting.GRAY))

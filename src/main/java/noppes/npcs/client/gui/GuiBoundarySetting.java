@@ -3,9 +3,10 @@ package noppes.npcs.client.gui;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -223,34 +224,34 @@ public class GuiBoundarySetting extends GuiNPCInterface
         init();
     }
 
-    public static void drawLine(GuiGraphics graphics, float left, float top, float right, float bottom, int color, float wLine) {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.lineWidth(wLine);
+    public static void drawLine(GuiGraphicsExtractor graphics, float left, float top, float right, float bottom, int color, float wLine) {
+        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+        // 26.3: GUI pipelines set this state: RenderSystem.defaultBlendFunc();
+        // 26.3: GUI pipelines set this state: RenderSystem.lineWidth(wLine);
 
         float red = (float) (color >> 16 & 255) / 255.0F;
         float green = (float) (color >> 8 & 255) / 255.0F;
         float blue = (float) (color & 255) / 255.0F;
         float alpha = (float) (color >> 24 & 255) / 255.0F;
 
-        Matrix4f matrix4f = graphics.pose().last().pose();
-        Matrix3f matrix3f = graphics.pose().last().normal();
-        VertexConsumer vertices = graphics.bufferSource().getBuffer(RenderType.lines());
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        Matrix4f matrix4f = new org.joml.Matrix4f();
+        Matrix3f matrix3f = new Matrix3f(); // GUI lines have no lighting
+        VertexConsumer vertices = noppes.npcs.client.util.GuiDraw.guiLines(graphics);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 
-        vertices.vertex(matrix4f, left, top, 0.0f)
-                .color(red, green, blue, alpha)
-                .normal(matrix3f, 1.0F, 1.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, right, bottom, 0.0f)
-                .color(red, green, blue, alpha)
-                .normal(matrix3f, -1.0F, -1.0F, 0.0F)
-                .endVertex();
+        vertices.addVertex(matrix4f, left, top, 0.0f)
+                .setColor(red, green, blue, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 1.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, right, bottom, 0.0f)
+                .setColor(red, green, blue, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, -1.0F, -1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, -1.0F, -1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, -1.0F, -1.0F, 0.0F))
+                ;
 
-        RenderSystem.disableBlend();
+        // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
     }
 
-    private void drawRegion(GuiGraphics graphics, int work, float mu, float mv, float su, float sv, float sy) {
+    private void drawRegion(GuiGraphicsExtractor graphics, int work, float mu, float mv, float su, float sv, float sy) {
         if (region == null) { return; }
         float u0;
         float u1;
@@ -274,7 +275,7 @@ public class GuiBoundarySetting extends GuiNPCInterface
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
         if (hasSubGui()) { return; }
         int side = 160;
@@ -284,7 +285,7 @@ public class GuiBoundarySetting extends GuiNPCInterface
         if (isMouseHover(mouseX, mouseY, wu, wv, side - 2, side)) { ht = "region.hover.work.0"; }
         else if (isMouseHover(mouseX, mouseY, wu + side - 2, wv, 12, side)) { ht = "region.hover.work.1"; }
 
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(wu, wv, 0.5f);
         int color = new Color(0xA0000000).getRGB();
@@ -304,7 +305,7 @@ public class GuiBoundarySetting extends GuiNPCInterface
         if (region.size() >= 3) { drawRegion(graphics, work, mu, mv, su, sv, sy); }
         int hx, hz;
         Point p = null;
-        if (region.dimension.equals(player.level().dimension().location())) { p = region.points.get(region.getIdNearestPoint(player.blockPosition())); }
+        if (region.dimension.equals(player.level().dimension().identifier())) { p = region.points.get(region.getIdNearestPoint(player.blockPosition())); }
         // Nearest Point Green
         if (p != null) {
             hx = (int) (((double) p.x - mu) * su);
@@ -412,7 +413,7 @@ public class GuiBoundarySetting extends GuiNPCInterface
         add(regions.setPos(guiLeft + 5, guiTop + 14));
         // regions
         addLabel(lId++, guiLeft + 6, guiTop + 4, "gui.regions")
-                .setSize(108, 12)
+                .setSizes(108, 12)
                 .setHoverTexts(Component.translatable("region.hover.regions.list", Component.translatable("item.customnpcs.npcboundary").getString()));
         if (points == null) { points = addScroll(1).setSize(imageWidth - side - 124, side / 2); }
         points.setUnsortedList(new ArrayList<>(dataPoints.values()));
@@ -420,7 +421,7 @@ public class GuiBoundarySetting extends GuiNPCInterface
         add(points.setPos(r1, guiTop + 14));
         // points
         addLabel(lId++, r1, guiTop + 4, "gui.points")
-                .setSize(imageWidth - side - 126, 12)
+                .setSizes(imageWidth - side - 126, 12)
                 .setHoverTexts(Component.translatable("region.hover.points.list", Component.translatable("item.customnpcs.npcboundary").getString()));
         // ID 0 - color
         String color = "gui.color";
@@ -430,122 +431,122 @@ public class GuiBoundarySetting extends GuiNPCInterface
             color = c.toString();
         }
         addButton(0, guiLeft + 5, guiTop + 162, color)
-                .setSize(60, 13)
+                .setSizes(60, 13)
                 .setIsEnabled(region != null)
                 .setColor(region != null ? region.color : 0)
                 .setHoverTexts("region.hover.color");
         // ID 1 - Available
         addButton(1, guiLeft + 5, guiTop + 147, "availability.available")
-                .setSize(110, 13)
+                .setSizes(110, 13)
                 .setIsEnabled(region != null)
                 .setHoverTexts("availability.hover");
         addButton(2, guiLeft + 67, guiTop + 162, "gui.remove")
-                .setSize(48, 13)
+                .setSizes(48, 13)
                 .setIsEnabled(region != null)
                 .setHoverTexts("hover.delete");
         // ID 3 - OffSet -X
         String trRegion = Component.translatable("gui.region").getString();
         addButton(3, r0 + 13, guiTop + 3, "←")
-                .setSize(13, 13)
+                .setSizes(13, 13)
                 .setIsEnabled(region != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.-x", trRegion));
         // ID 4 - OffSet +X
         addButton(4, r0 + 27, guiTop + 3, "→")
-                .setSize(13, 13)
+                .setSizes(13, 13)
                 .setIsEnabled(region != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.+x", trRegion));
         // ID 5 - OffSet -Z
         addButton(5, r0 - 1, guiTop + 18, "↑")
-                .setSize(13, 13)
+                .setSizes(13, 13)
                 .setIsEnabled(region != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.-z", trRegion));
         // ID 6 - OffSet +Z
         addButton(6, r0 - 1, guiTop + 32, "↓")
-                .setSize(13, 13)
+                .setSizes(13, 13)
                 .setIsEnabled(region != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.+z", trRegion));
         // ID 7 - OffSet -Y
         addButton(7, r0 - 1, guiTop + side - 21, "↓")
-                .setSize(13, 13)
+                .setSizes(13, 13)
                 .setIsEnabled(region != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.-y", trRegion));
         // ID 8 - OffSet +Y
         addButton(8, r0 - 1, guiTop + side - 35, "↑")
-                .setSize(13, 13)
+                .setSizes(13, 13)
                 .setIsEnabled(region != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.+y", trRegion));
         // ID 10 - Up Point Pos
         addButton(10, r1, h0, "˄")
-                .setSize(39, 13)
+                .setSizes(39, 13)
                 .setIsEnabled(region != null)
                 .setHoverTexts(Component.translatable("region.hover.point.offset.up", trRegion));
         // ID 11 - Down Point Pos
         addButton(11, r1 + 41, h0, "˅")
-                .setSize(39, 13)
+                .setSizes(39, 13)
                 .setIsEnabled(region != null && point != null)
                 .setHoverTexts(Component.translatable("region.hover.point.offset.down", trRegion));
         // ID 9 - remove point
         addButton(9, r1 + 82, h0, "X")
-                .setSize(13, 13)
+                .setSizes(13, 13)
                 .setIsEnabled(region != null && point != null && dataPoints.size() > 1 && points.hasSelected())
                 .setHoverTexts(Component.translatable("region.hover.point.remove", trRegion));
 
         // ID 12 - OffSet Point -X
         String trPoint = Component.translatable("gui.point").getString();
         addButton(12, r1, h0 + 25, "←")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setIsEnabled(region != null && point != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.-x", trPoint));
         // ID 13 - OffSet Point +X
         addButton(13, r1 + 22, h0 + 25, "→")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setIsEnabled(region != null && point != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.+x", trPoint));
         // ID 14 - OffSet Point -Z
         addButton(14, r1 + 11, h0 + 14, "↑")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setIsEnabled(region != null && point != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.-z", trPoint));
         // ID 15 - OffSet Point +Z
         addButton(15, r1 + 11, h0 + 36, "↓")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setIsEnabled(region != null && point != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.+z", trPoint));
 
         // ID 18 - Max Y Up -
         addButton(18, r1, h0 + 50, "↑")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setIsEnabled(region != null && point != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.up.-y", trPoint));
         // ID 19 - Max Y Up +
         addButton(19, r1, h0 + 62, "↓")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setIsEnabled(region != null && point != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.up.+y", trPoint));
         // ID 20 - Max Y Down -
         addButton(20, r1 + 49, h0 + 50, "↑")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setIsEnabled(region != null && point != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.down.-y", trPoint));
         // ID 21 - Max Y Down +
         addButton(21, r1 + 49, h0 + 62, "↓")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setIsEnabled(region != null && point != null)
                 .setHoverTexts(Component.translatable("region.hover.offset.down.+y", trPoint));
 
         // ID 24 - Teleport to Center
         addButton(24, r1 + 74, h0 + 23, "TP")
-                .setSize(16, 16)
+                .setSizes(16, 16)
                 .setIsEnabled(region != null && point != null)
                 .setHoverTexts("hover.teleport", trPoint);
         // ID 25 - Keep Out Type
         addCheckBox(25, guiLeft + 5, guiTop + side + 5, "region.keepout.true", "region.keepout.false" , region != null && region.keepOut)
-                .setSize(110, 10)
+                .setSizes(110, 10)
                 .setIsEnabled(region != null)
                 .setHoverTexts("region.hover.keepout");
         // ID 26 - Keep Out Type
         addCheckBox(26, guiLeft + 5, guiTop + side + 16, "region.show.in.client.true", "region.show.in.client.false", region != null && region.showInClient)
-                .setSize(110, 10)
+                .setSizes(110, 10)
                 .setIsEnabled(region != null)
                 .setHoverTexts("region.hover.show.in.client");
         // ID 27 - quest id
@@ -555,22 +556,22 @@ public class GuiBoundarySetting extends GuiNPCInterface
             q = Component.translatable("gui.quest", ": " + (quest != null ? Util.instance.getOldFormattedText(Component.translatable(quest.getName())) : ""));
         }
         addButton(27, r1, guiTop + side - 1, q)
-                .setSize(79, 14)
+                .setSizes(79, 14)
                 .setIsEnabled(region != null)
                 .setHoverTexts("region.hover.quest.id");
         // ID 28 - remove quest
         addButton(28, r1 + 81, guiTop + side - 1, "X")
-                .setSize(14, 14)
+                .setSizes(14, 14)
                 .setIsEnabled(region != null && region.questID > 0)
                 .setHoverTexts(Component.translatable("region.hover.quest.remove", trRegion));
         // ID 29 - quest when enter
         addCheckBox(29, r1, guiTop + side + 16, "region.quest.when.enter.true", "region.quest.when.enter.false", region != null && region.questWhenEnter)
-                .setSize(95, 10)
+                .setSizes(95, 10)
                 .setIsEnabled(region != null)
                 .setHoverTexts("region.hover.quest.when.enter");
         // ID 30 - message
         addButton(30, r0 + 139, guiTop + side + 11, "gui.message")
-                .setSize(46, 13)
+                .setSizes(46, 13)
                 .setIsEnabled(region != null)
                 .setHoverTexts(Component.translatable("region.hover.enter.message"),
                         region != null ? Component.literal("\"" + region.message + "\":") : null,

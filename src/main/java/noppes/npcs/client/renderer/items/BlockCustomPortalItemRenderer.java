@@ -3,14 +3,11 @@ package noppes.npcs.client.renderer.items;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.blocks.custom.CustomBlockPortal;
 import noppes.npcs.client.renderer.blocks.BlockPortalRenderer;
@@ -19,8 +16,8 @@ import org.joml.Matrix4f;
 
 import javax.annotation.Nonnull;
 
-@OnlyIn(Dist.CLIENT)
-public class BlockCustomPortalItemRenderer extends BlockEntityWithoutLevelRenderer {
+/** Portal block items: a moving slab of the portal's sky (drawn by {@link LegacyItemSpecialRenderer}). */
+public class BlockCustomPortalItemRenderer {
 
     private static final float[][] STATES = {
             {0.0f, 0.0f, 0.25f, 1.0f, 1.0f, 0.65f},
@@ -30,20 +27,15 @@ public class BlockCustomPortalItemRenderer extends BlockEntityWithoutLevelRender
     private static final long STATE_MS = 2000L;
     private static final long CYCLE_MS = 3L * STATE_MS;
 
-    public BlockCustomPortalItemRenderer() {
-        super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
-    }
-
-    @Override
     public void renderByItem(ItemStack stack, @Nonnull ItemDisplayContext displayContext, @Nonnull PoseStack pose,
-                             @Nonnull MultiBufferSource buffer, int packedLight, int packedOverlay) {
+                             @Nonnull noppes.npcs.client.util.NopBufferSource buffer, int packedLight, int packedOverlay) {
         if (!(stack.getItem() instanceof ItemNpcBlock itemBlock) ||
                 !(itemBlock.getBlock() instanceof CustomBlockPortal portal)) {
             return;
         }
 
-        ResourceLocation sky = new ResourceLocation(CustomNpcs.MODID, "textures/environment/" + portal.getCustomName() + "_sky.png");
-        ResourceLocation texture = new ResourceLocation(CustomNpcs.MODID, "textures/entity/" + portal.getCustomName() + "_portal.png");
+        Identifier sky = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/environment/" + portal.getCustomName() + "_sky.png");
+        Identifier texture = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/entity/" + portal.getCustomName() + "_portal.png");
         VertexConsumer consumer = buffer.getBuffer(BlockPortalRenderer.getRenderType(portal.getCustomName(), sky, texture));
         Matrix4f matrix = pose.last().pose();
 

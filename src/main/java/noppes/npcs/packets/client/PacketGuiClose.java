@@ -4,8 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.player.GuiMailmanWrite;
 import noppes.npcs.shared.client.gui.listeners.IGuiClose;
@@ -27,11 +26,10 @@ public class PacketGuiClose extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       Minecraft mc = Minecraft.getInstance();
-      Screen gui = mc.screen;
+      Screen gui = mc.gui.screen();
       if (gui != null) {
          if (gui instanceof IGuiClose guiClose) {
             guiClose.setClose(data);
@@ -40,7 +38,7 @@ public class PacketGuiClose extends PacketBasic {
                return;
             }
          }
-         mc.popGuiLayer();
+         mc.gui.setScreen(null);
          mc.mouseHandler.grabMouse();
       }
       CustomNpcs.debugData.end("Packets");

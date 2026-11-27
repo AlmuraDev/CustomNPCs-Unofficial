@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.api.IPos;
 import noppes.npcs.client.gui.model.GuiCreationEntities;
 import noppes.npcs.client.gui.player.GuiLog;
@@ -74,8 +74,8 @@ public class QuestInfo {
                     else {
                         String target = allObj[i].getTargetName();
                         Entity entity = null;
-                        for (EntityType<? extends Entity> entityType : ForgeRegistries.ENTITY_TYPES.getValues()) {
-                            Entity e = entityType.create(player.level());
+                        for (EntityType<? extends Entity> entityType : BuiltInRegistries.ENTITY_TYPE.stream().toList()) {
+                            Entity e = entityType.create(player.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
                             if (e instanceof LivingEntity && (e.getClass().getSimpleName().equals(target) ||
                                     e.getClass().getSimpleName().equals(allObj[i].entityClass) ||
                                     e.getName().getString().equals(target))) {
@@ -85,15 +85,15 @@ public class QuestInfo {
                         }
                         if (entity == null) {
                             IPos pos = allObj[i].getCompassPos();
-                            if (level.dimension().location().toString().equals(allObj[i].getCompassDimension())) {
+                            if (level.dimension().identifier().toString().equals(allObj[i].getCompassDimension())) {
                                 int r = allObj[i].getCompassRange();
                                 List<Entity> list = level.getEntities(null, new AABB(pos.getX() - r, pos.getY() - r, pos.getZ() - r, pos.getX() + r, pos.getY() + r, pos.getZ() + r));
                                 for (Entity en : list) {
                                     if (en.getName().getString().equals(target) ||
                                             en.getClass().getSimpleName().equals(allObj[i].entityClass)) {
                                         CompoundTag compound = new CompoundTag();
-                                        en.save(compound);
-                                        Optional<Entity> type = EntityType.create(compound, level);
+                                        noppes.npcs.util.Compat.saveEntity(en, compound);
+                                        Optional<Entity> type = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, level));
                                         if (type.isPresent() && type.get() instanceof EntityNPCInterface npcEntity) {
                                             entity = Util.instance.copyToGUI(npcEntity, level, false);
                                             break;
@@ -105,11 +105,11 @@ public class QuestInfo {
                         if (entity == null) {
                             for (Map.Entry<Component, EntityType<? extends Entity>> entry : GuiCreationEntities.getAllEntities(level, true).entrySet()) {
                                 if (entry.getKey().getString().equals(target)) {
-                                    entity = entry.getValue().create(level);
+                                    entity = entry.getValue().create(level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
                                     break;
                                 }
                                 else if (!allObj[i].entityClass.isEmpty()) {
-                                    Entity e = entry.getValue().create(level);
+                                    Entity e = entry.getValue().create(level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
                                     if (e != null && e.getClass().getSimpleName().equals(allObj[i].entityClass)) {
                                         entity = e;
                                         break;
@@ -131,7 +131,7 @@ public class QuestInfo {
                 boolean has = false;
                 if (qData.quest.rewardType == EnumRewardType.ALL) {
                     for (Quest.TempDropData tdd : listTdd) {
-                        if (ItemStack.isSameItemSameTags(ds.item, tdd.getStack())) {
+                        if (ItemStack.isSameItemSameComponents(ds.item, tdd.getStack())) {
                             tdd.add(ds);
                             has = true;
                             break;
@@ -171,7 +171,7 @@ public class QuestInfo {
             boolean has = false;
             if (qData.quest.rewardType == EnumRewardType.ALL) {
                 for (ItemStack it : rewarList) {
-                    if (ItemStack.isSameItemSameTags(stack, it)) {
+                    if (ItemStack.isSameItemSameComponents(stack, it)) {
                         has = true;
                         break;
                     }

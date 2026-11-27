@@ -1,9 +1,8 @@
 package noppes.npcs.shared.client.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.shared.client.gui.components.GuiButtonNop;
 import noppes.npcs.shared.client.gui.components.GuiLabel;
 import noppes.npcs.shared.client.gui.components.GuiTextArea;
@@ -12,7 +11,6 @@ import noppes.npcs.shared.client.gui.listeners.ITextChangeListener;
 import noppes.npcs.shared.client.gui.util.NoppesStringUtils;
 import noppes.npcs.util.Util;
 
-@OnlyIn(Dist.CLIENT)
 public class GuiTextAreaScreen extends GuiBasic implements ITextChangeListener {
 
    protected boolean highlighting = false;
@@ -80,7 +78,7 @@ public class GuiTextAreaScreen extends GuiBasic implements ITextChangeListener {
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       GuiLabel label = getLabel(0);
       if (label != null) {
          String text = textarea.getText();

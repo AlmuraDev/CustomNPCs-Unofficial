@@ -4,13 +4,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomBlocks;
 import noppes.npcs.CustomNpcs;
 import org.jetbrains.annotations.NotNull;
@@ -27,24 +27,29 @@ public class TileDoor extends TileNpcEntity {
       this.needsClientUpdate = false;
    }
 
-   public void load(@NotNull CompoundTag compound) {
-      super.load(compound);
+   protected void loadAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput input) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(input);
+      super.loadAdditional(input);
       this.setDoorNBT(compound);
    }
 
    public void setDoorNBT(CompoundTag compound) {
-      this.blockModel = ForgeRegistries.BLOCKS.getValue(ResourceLocation.tryParse(compound.getString("ScriptDoorBlockModel")));
+      this.blockModel = BuiltInRegistries.BLOCK.getValue(Identifier.tryParse(compound.getStringOr("ScriptDoorBlockModel", "")));
       if (this.blockModel == null || !(this.blockModel instanceof DoorBlock)) { blockModel = CustomBlocks.scripted_door; }
    }
 
-   public void saveAdditional(@NotNull CompoundTag compound) {
+   protected void saveAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueOutput output) {
+      CompoundTag compound = new CompoundTag();
+      try {
       this.getDoorNBT(compound);
-      super.saveAdditional(compound);
+      super.saveAdditional(output);
+   }
+      finally { noppes.npcs.util.Compat.writeAll(output, compound); }
    }
 
    public void getDoorNBT(CompoundTag compound) {
-      ResourceLocation registryName = ForgeRegistries.BLOCKS.getKey(blockModel);
-      if (registryName == null) { registryName = new ResourceLocation(CustomNpcs.MODID, "npcscripteddoortool"); }
+      Identifier registryName = BuiltInRegistries.BLOCK.getKey(blockModel);
+      if (registryName == null) { registryName = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "npcscripteddoortool"); }
       compound.putString("ScriptDoorBlockModel", registryName.toString());
    }
 
@@ -71,11 +76,12 @@ public class TileDoor extends TileNpcEntity {
 
    }
 
-   public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
-      this.handleUpdateTag(pkt.getTag());
+   public void onDataPacket(Connection net, net.minecraft.world.level.storage.ValueInput pktInput) {
+      handleUpdateTag(pktInput);
    }
 
-   public void handleUpdateTag(CompoundTag compound) {
+   public void handleUpdateTag(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput updateInput) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(updateInput);
       this.setDoorNBT(compound);
    }
 
@@ -83,7 +89,7 @@ public class TileDoor extends TileNpcEntity {
       return ClientboundBlockEntityDataPacket.create(this);
    }
 
-   public @NotNull CompoundTag getUpdateTag() {
+   public @NotNull CompoundTag getUpdateTag(@javax.annotation.Nonnull net.minecraft.core.HolderLookup.Provider registries) {
       CompoundTag compound = new CompoundTag();
       compound.putInt("x", this.worldPosition.getX());
       compound.putInt("y", this.worldPosition.getY());

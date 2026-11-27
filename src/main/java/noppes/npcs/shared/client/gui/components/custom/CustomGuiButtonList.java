@@ -1,7 +1,7 @@
 package noppes.npcs.shared.client.gui.components.custom;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import noppes.npcs.api.wrapper.gui.CustomGuiButtonListWrapper;
 import noppes.npcs.api.wrapper.gui.CustomGuiTexturedRectWrapper;
@@ -60,9 +60,9 @@ public class CustomGuiButtonList extends CustomGuiButton {
    }
 
    @Override
-   public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!visible) { return; }
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       super.renderWidget(graphics, mouseX, mouseY, partialTicks);
       matrixStack.pushPose();
       matrixStack.translate((float)getX(), (float)getY(), (float) id * 0.01F);

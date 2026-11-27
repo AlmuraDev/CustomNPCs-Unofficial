@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.api.item.INPCToolItem;
@@ -55,12 +55,12 @@ public class SPacketTeleportTo extends PacketServerBasic {
     @Override
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        if (player.getServer() != null) {
-            ServerLevel level = player.getServer().getLevel(dimension);
+        if (noppes.npcs.util.Compat.getServer(player) != null) {
+            ServerLevel level = noppes.npcs.util.Compat.getServer(player).getLevel(dimension);
             if (level == null) { level = (ServerLevel) player.level(); }
-            BlockPos coords = new BlockPos(pos);
+            BlockPos coords = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
             if (coords.equals(BlockPos.ZERO)) {
-                coords = level.getSharedSpawnPos();
+                coords = noppes.npcs.util.Compat.getSharedSpawnPos(level);
                 if (!level.isEmptyBlock(coords)) {
                     coords = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, coords);
                 }

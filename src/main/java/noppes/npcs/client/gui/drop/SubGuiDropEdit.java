@@ -2,13 +2,13 @@ package noppes.npcs.client.gui.drop;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
@@ -44,7 +44,7 @@ import java.util.*;
 public class SubGuiDropEdit extends GuiContainerNPCInterface<ContainerNPCDropSetup>
         implements ICustomScrollListener, ITextfieldListener {
 
-    protected final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "textures/gui/menubg.png");
+    protected final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/menubg.png");
 
     public static Screen parent;
     public static BlockPos parentData;
@@ -123,14 +123,14 @@ public class SubGuiDropEdit extends GuiContainerNPCInterface<ContainerNPCDropSet
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
         // Background
-        graphics.blit(background, guiLeft, guiTop, 0, 0, 252, imageHeight);
-        graphics.blit(resource, guiLeft + 252, guiTop, 256 - imageWidth + 252, 0, imageWidth - 252, imageHeight);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, background, guiLeft, guiTop, 0, 0, 252, imageHeight);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, resource, guiLeft + 252, guiTop, 256 - imageWidth + 252, 0, imageWidth - 252, imageHeight);
     }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (drop == null || (parent == null && (parentData == null || parentContainer == null))) {
             String message = "";
             if (drop == null) { message = "drop; "; }
@@ -157,13 +157,13 @@ public class SubGuiDropEdit extends GuiContainerNPCInterface<ContainerNPCDropSet
         int lId = 0;
         // slot
         addLabel(lId++, guiLeft + 171, guiTop + 137, "drop.slot")
-                .setSize(28, 12)
+                .setSizes(28, 12)
                 .setHoverTexts("drop.hover.slot");
         int x = guiLeft + 225;
         int y = guiTop + 135;
         // chance
         addLabel(lId++, x, y + 2, "drop.chance")
-                .setSize(48, 12)
+                .setSizes(48, 12)
                 .setIsVisible(!drop.item.isEmpty());
         addTextField(0, x + 50, y, 50, 16, drop.getChance())
                 .setMinMaxDefault(0.0001d, 100.0d, drop.getChance())
@@ -171,7 +171,7 @@ public class SubGuiDropEdit extends GuiContainerNPCInterface<ContainerNPCDropSet
                 .setHoverTexts("drop.hover.chance");
         // availability
         addButton(12, x + 104, y - 1, "availability.available")
-                .setSize(87, 18)
+                .setSizes(87, 18)
                 .setIsVisible(!drop.item.isEmpty())
                 .setHoverTexts("availability.hover");
         // amount
@@ -197,10 +197,10 @@ public class SubGuiDropEdit extends GuiContainerNPCInterface<ContainerNPCDropSet
         }
         if (needReAmount) { drop.setAmount(amount[0], amount[1]); }
         addLabel(lId++, x, y += 22, Component.translatable("drop.amount").append(":"))
-                .setSize(48, 12)
+                .setSizes(48, 12)
                 .setIsVisible(!drop.item.isEmpty());
         addLabel(lId++, x, (y += 16) + 2, "gui.min")
-                .setSize(48, 12)
+                .setSizes(48, 12)
                 .setIsVisible(!drop.item.isEmpty());
         addTextField(1, x + 50, y, 50, 16, "" + amount[0])
                 .setMinMaxDefault(1, drop.item.getMaxStackSize(), drop.item.getCount())
@@ -208,11 +208,11 @@ public class SubGuiDropEdit extends GuiContainerNPCInterface<ContainerNPCDropSet
                 .setHoverTexts(Component.translatable("drop.hover.amount", tied));
         // lootMode
         addButton(10, x + 104, y - 1, false, drop.lootMode, "stats.normal", "inv.auto", "inv.inventory")
-                .setSize(87, 18)
+                .setSizes(87, 18)
                 .setIsVisible(!drop.item.isEmpty() && parentContainer == EnumGuiType.MainMenuInv)
                 .setHoverTexts("drop.hover.mode");
         addLabel(lId++, x, (y += 20) + 2, "gui.max")
-                .setSize(48, 12)
+                .setSizes(48, 12)
                 .setIsVisible(!drop.item.isEmpty());
         addTextField(2, x + 50, y, 50, 16, "" + amount[1])
                 .setMinMaxDefault(1, drop.item.getMaxStackSize(), drop.item.getCount())
@@ -221,18 +221,18 @@ public class SubGuiDropEdit extends GuiContainerNPCInterface<ContainerNPCDropSet
         // tied level
         int t = (int) (3.0f + 9.0f * 17.0f / (float) CustomNpcs.MaxLv);
         addButton(11, x + 104, y - 1, false, drop.tiedToLevel ? 1 : 0, "drop.type.random", "drop.type.level")
-                .setSize(87, 18)
+                .setSizes(87, 18)
                 .setIsVisible(!drop.item.isEmpty() && (parentContainer == EnumGuiType.MainMenuInv || parent instanceof GuiNpcManageQuest))
                 .setHoverTexts(Component.translatable("drop.hover.tied", ChatFormatting.RED + "" + CustomNpcs.MaxLv, CustomNpcs.MaxLv, ChatFormatting.YELLOW + "" + t));
         // reset
         addButton(0, guiLeft + 171, guiTop + 169, "remote.reset")
-                .setSize(48, 20)
+                .setSizes(48, 20)
                 .setIsEnabled(!drop.item.isEmpty())
                 .setHoverTexts("drop.hover.reset");
         // Enchants:
         // List
         addLabel(lId++, guiLeft + 4, guiTop + 5, "drop.enchants")
-                .setSize(133, 12)
+                .setSizes(133, 12)
                 .setHoverTexts("drop.hover.enchants");
         enchantData.clear();
         for (IEnchantSet ies : drop.getEnchantSets()) { enchantData.put(((EnchantSet) ies).getKey(), (EnchantSet) ies); }
@@ -243,23 +243,23 @@ public class SubGuiDropEdit extends GuiContainerNPCInterface<ContainerNPCDropSet
         add(scrollEnchants.setPos(guiLeft + 4, guiTop + 16));
         // enchant add
         addButton(1, guiLeft + 4, guiTop + 112, "gui.add")
-                .setSize(43, 20)
+                .setSizes(43, 20)
                 .setIsEnabled(!drop.item.isEmpty() && enchantData.size() <= 16)
                 .setHoverTexts("drop.hover.enchant.add");
         // enchant del
         addButton(2, guiLeft + 4 + 45, guiTop + 112, "gui.remove")
-                .setSize(43, 20)
+                .setSizes(43, 20)
                 .setIsEnabled(scrollEnchants.hasSelected())
                 .setHoverTexts("drop.hover.enchant.del");
         // enchant edit
         addButton(3, guiLeft + 4 + 91, guiTop + 112, "selectServer.edit")
-                .setSize(43, 20)
+                .setSizes(43, 20)
                 .setIsEnabled(scrollEnchants.hasSelected())
                 .setHoverTexts("drop.hover.enchant.edit");
         // Attributes:
         // List
         addLabel(lId++, guiLeft + 143, guiTop + 5, "drop.attributes")
-                .setSize(133, 12)
+                .setSizes(133, 12)
                 .setHoverTexts("drop.hover.attributes");
         attributesData.clear();
         for (IAttributeSet ias : drop.getAttributeSets()) { attributesData.put(((AttributeSet) ias).getKey(), ((AttributeSet) ias)); }
@@ -270,23 +270,23 @@ public class SubGuiDropEdit extends GuiContainerNPCInterface<ContainerNPCDropSet
         add(scrollAttributes.setPos(guiLeft + 143, guiTop + 16));
         // attribute add
         addButton(4, guiLeft + 143, guiTop + 112, "gui.add")
-                .setSize(43, 20)
+                .setSizes(43, 20)
                 .setIsEnabled(!drop.item.isEmpty() && attributesData.size() <= 16)
                 .setHoverTexts("drop.hover.attribute.add");
         // attribute del
         addButton(5, guiLeft + 143 + 45, guiTop + 112, "gui.remove")
-                .setSize(44, 20)
+                .setSizes(44, 20)
                 .setIsEnabled(scrollAttributes.hasSelected())
                 .setHoverTexts("drop.hover.attribute.del");
         // attribute edit
         addButton(6, guiLeft + 143 + 91, guiTop + 112, "selectServer.edit")
-                .setSize(43, 20)
+                .setSizes(43, 20)
                 .setIsEnabled(scrollAttributes.hasSelected())
                 .setHoverTexts("drop.hover.attribute.edit");
         // Tags:
         // List
         addLabel(lId, guiLeft + 283, guiTop + 5, "drop.tags")
-                .setSize(133, 12)
+                .setSizes(133, 12)
                 .setHoverTexts("drop.hover.tags");
         tagsData.clear();
         for (IDropNbtSet dns : drop.getDropNbtSets()) { tagsData.put(((DropNbtSet) dns).getKey(), (DropNbtSet) dns); }
@@ -297,23 +297,23 @@ public class SubGuiDropEdit extends GuiContainerNPCInterface<ContainerNPCDropSet
         add(scrollTags.setPos(guiLeft + 283, guiTop + 16));
         // tag add
         addButton(7, guiLeft + 283, guiTop + 112, "gui.add")
-                .setSize(43, 20)
+                .setSizes(43, 20)
                 .setIsEnabled(!drop.item.isEmpty() && tagsData.size() <= 24)
                 .setHoverTexts("drop.hover.tag.add");
         // tag del
         addButton(8, guiLeft + 283 + 45, guiTop + 112, "gui.remove")
-                .setSize(43, 20)
+                .setSizes(43, 20)
                 .setIsEnabled(scrollTags.hasSelected())
                 .setHoverTexts("drop.hover.tag.del");
         // tag edit
         addButton(9, guiLeft + 283 + 91, guiTop + 112, "selectServer.edit")
-                .setSize(43, 20)
+                .setSizes(43, 20)
                 .setIsEnabled(scrollTags.hasSelected())
                 .setHoverTexts("drop.hover.tag.edit");
     }
 
     @Override
-    protected void slotClicked(@Nonnull Slot slotIn, int slotId, int mouseButton, @Nonnull ClickType type) {
+    protected void slotClicked(@Nonnull Slot slotIn, int slotId, int mouseButton, @Nonnull ContainerInput type) {
         if (hasSubGui()) { return; }
         super.slotClicked(slotIn, slotId, mouseButton, type);
         reset = 1;

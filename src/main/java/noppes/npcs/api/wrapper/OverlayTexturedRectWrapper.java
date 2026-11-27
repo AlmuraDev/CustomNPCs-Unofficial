@@ -2,7 +2,7 @@ package noppes.npcs.api.wrapper;
 
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import noppes.npcs.api.INbt;
 import noppes.npcs.api.overlay.IOverlayTexturedRect;
 import noppes.npcs.util.ValueUtil;
@@ -138,7 +138,7 @@ public class OverlayTexturedRectWrapper extends OverlayComponentWrapper implemen
    }
 
    @Override
-   public float[] getRGB() { return new float[] { FastColor.ARGB32.red(color), FastColor.ARGB32.green(color), FastColor.ARGB32.blue(color), FastColor.ARGB32.alpha(color) }; }
+   public float[] getRGB() { return new float[] { ARGB.red(color), ARGB.green(color), ARGB.blue(color), ARGB.alpha(color) }; }
 
    @Override
    public int getColor() { return color; }
@@ -162,13 +162,13 @@ public class OverlayTexturedRectWrapper extends OverlayComponentWrapper implemen
       height = iNbt.getInteger("height");
       color = 0xFFFFFFFF;
       float[] uv = new float[] { 0.0F, 0.0F, 1.0F, 1.0F };
-      if (iNbt.has("u", Tag.TAG_LIST) && iNbt.mcGetTag("u") instanceof ListTag list && list.getElementType() == Tag.TAG_FLOAT) {
-         for (int i = 0; i < 4; i++) { uv[i] = i < list.size() ? list.getFloat(i) : (i < 2 ? 0.0F : 1.0f); }
+      if (iNbt.has("u", Tag.TAG_LIST) && iNbt.mcGetTag("u") instanceof ListTag list && noppes.npcs.NBTTags.listType(list) == Tag.TAG_FLOAT) {
+         for (int i = 0; i < 4; i++) { uv[i] = i < list.size() ? list.getFloatOr(i, 0.0F) : (i < 2 ? 0.0F : 1.0f); }
       } // OLD uv
-      else if (iNbt.has("u", Tag.TAG_ANY_NUMERIC)) { setColor(iNbt.getInteger("u")); } // OLD color
+      else if (iNbt.has("u", 99)) { setColor(iNbt.getInteger("u")); } // OLD color
       setUV(uv[0], uv[1], uv[2], uv[3]);
       // normal
-      if (iNbt.has("c", Tag.TAG_ANY_NUMERIC)) { setColor(iNbt.getInteger("c")); }
+      if (iNbt.has("c", 99)) { setColor(iNbt.getInteger("c")); }
       if (iNbt.has("texPos", Tag.TAG_INT_ARRAY)) { setTextureOffset(iNbt.getIntegerArray("texPos")[0], iNbt.getIntegerArray("texPos")[1]); }
       if (iNbt.has("texPosMax", Tag.TAG_INT_ARRAY)) { setTextureMaxSize(iNbt.getIntegerArray("texPosMax")[0], iNbt.getIntegerArray("texPosMax")[1]); }
    }

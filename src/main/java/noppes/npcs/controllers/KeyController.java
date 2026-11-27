@@ -1,5 +1,7 @@
 package noppes.npcs.controllers;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
@@ -91,8 +93,8 @@ public class KeyController implements IKeyBinding {
     }
 
     public void loadKey(CompoundTag nbtKey) {
-        if (nbtKey == null || !nbtKey.contains("ID", 3) || nbtKey.getInt("ID") < 0) { return; }
-        int id = nbtKey.getInt("ID");
+        if (nbtKey == null || !NBTTags.has(nbtKey, "ID", 3) || nbtKey.getIntOr("ID", 0) < 0) { return; }
+        int id = nbtKey.getIntOr("ID", 0);
         KeyConfig ac;
         if (keybindings.containsKey(id)) {
             ((KeyConfig) keybindings.get(id)).load(nbtKey);
@@ -118,14 +120,14 @@ public class KeyController implements IKeyBinding {
         CustomNpcs.debugData.end(null);
     }
 
-    private void load(File file) throws IOException { load(NbtIo.readCompressed(file)); }
+    private void load(File file) throws IOException { load(noppes.npcs.util.Compat.readCompressed(file)); }
 
     public void load(CompoundTag compound) {
         keybindings.clear();
         if (compound != null) {
-            if (compound.contains("Data", 9)) {
-                for (int i = 0; i < compound.getList("Data", 10).size(); ++i) {
-                    loadKey(compound.getList("Data", 10).getCompound(i));
+            if (NBTTags.has(compound, "Data", 9)) {
+                for (int i = 0; i < compound.getListOrEmpty("Data").size(); ++i) {
+                    loadKey(compound.getListOrEmpty("Data").getCompoundOrEmpty(i));
                 }
             }
         }
@@ -136,7 +138,7 @@ public class KeyController implements IKeyBinding {
 
     public void save() {
         CustomNpcs.debugData.start(null);
-        try { NbtIo.writeCompressed(getNBT(), new File(CustomNpcs.Dir, "keys.dat")); }
+        try { noppes.npcs.util.Compat.writeCompressed(getNBT(), new File(CustomNpcs.Dir, "keys.dat")); }
         catch (Exception e) { LogWriter.error(e); }
         CustomNpcs.debugData.end(null);
     }

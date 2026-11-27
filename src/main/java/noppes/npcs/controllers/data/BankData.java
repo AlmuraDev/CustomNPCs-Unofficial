@@ -1,5 +1,7 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import java.io.File;
 import java.nio.file.Files;
 import java.util.*;
@@ -57,14 +59,14 @@ public class BankData {
    public UUID getUUID() { return UUID.fromString(uuid); }
 
    public void load(CompoundTag nbtBankData) {
-      bank = BankController.getInstance().getBank(nbtBankData.getInt("id"));
-      ListTag list = nbtBankData.getList("cells", 10);
+      bank = BankController.getInstance().getBank(nbtBankData.getIntOr("id", 0));
+      ListTag list = nbtBankData.getListOrEmpty("cells");
       // old type
-      if (list.isEmpty() && nbtBankData.contains("ceils", 9)) { list = nbtBankData.getList("ceils", 10); }
+      if (list.isEmpty() && NBTTags.has(nbtBankData, "ceils", 9)) { list = nbtBankData.getListOrEmpty("ceils"); }
       for (int i = 0; i < list.size(); i++) {
-         CompoundTag nbtCeil = list.getCompound(i);
-         int size = nbtCeil.getInt("slots");
-         int ceil = nbtCeil.getInt("ceil");
+         CompoundTag nbtCeil = list.getCompoundOrEmpty(i);
+         int size = nbtCeil.getIntOr("slots", 0);
+         int ceil = nbtCeil.getIntOr("ceil", 0);
          if (cells.containsKey(ceil)) { cells.get(ceil).setNewSize(size); }
          else { cells.put(ceil, new NpcMiscInventory(size)); }
          cells.get(ceil).load(nbtCeil);
@@ -82,7 +84,7 @@ public class BankData {
       else { file = CustomNpcs.getLevelSaveDirectory("playerdata/" + uuid + "/banks/" + bank.id + ".dat"); }
       try {
          if (file != null && (!file.exists() || file.delete())) {
-            NbtIo.writeCompressed(getNBT(), Files.newOutputStream(file.toPath()));
+            noppes.npcs.util.Compat.writeCompressed(getNBT(), Files.newOutputStream(file.toPath()));
             LogWriter.debug("Save bank data ID: "+bank.isPublic+"/"+bank.id+" to file: "+file);
          }
       }

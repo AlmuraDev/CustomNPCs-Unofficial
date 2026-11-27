@@ -1,8 +1,10 @@
 package noppes.npcs.entity.data;
 
+import noppes.npcs.NBTTags;
+
 import com.google.common.collect.Iterables;
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
+import net.minecraft.world.level.block.state.properties.Property;
 
 import java.awt.*;
 import java.util.Random;
@@ -10,7 +12,7 @@ import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.BossEvent.BossBarColor;
@@ -18,7 +20,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import nikedemos.markovnames.generators.MarkovGenerator;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.CustomNPCsException;
@@ -101,9 +103,7 @@ public class DataDisplay implements INPCDisplay {
       compound.putBoolean("OverlayGlowing", overlayGlowing);
       compound.putByte("UsingSkinUrl", skinType);
       if (playerProfile != null) {
-         CompoundTag nbt = new CompoundTag();
-         NbtUtils.writeGameProfile(nbt, playerProfile);
-         compound.put("SkinUsername", nbt);
+         net.minecraft.util.ExtraCodecs.STORED_GAME_PROFILE.codec().encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, playerProfile).result().ifPresent(t -> compound.put("SkinUsername", t));
       }
       compound.putInt("ShowName", showName);
       compound.putInt("SkinColor", skinColor);
@@ -127,81 +127,80 @@ public class DataDisplay implements INPCDisplay {
    }
 
    public void load(CompoundTag compound) {
-      setName(compound.getString("Name"));
-      setMarkovGeneratorId(compound.getInt("MarkovGeneratorId"));
-      setMarkovGender(compound.getInt("MarkovGender"));
-      title = compound.getString("Title");
+      setName(compound.getStringOr("Name", ""));
+      setMarkovGeneratorId(compound.getIntOr("MarkovGeneratorId", 0));
+      setMarkovGender(compound.getIntOr("MarkovGender", 0));
+      title = compound.getStringOr("Title", "");
       int prevSkinType = skinType;
       String prevTexture = texture;
       String prevUrl = url;
       String prevPlayer = getSkinPlayer();
-      url = compound.getString("SkinUrl");
-      skinType = compound.getByte("UsingSkinUrl");
-      texture = compound.getString("Texture");
-      cloakTexture = compound.getString("CloakTexture");
-      glowTexture = compound.getString("GlowTexture");
-      if (compound.contains("OverlayGlowing")) { overlayGlowing = compound.getBoolean("OverlayGlowing"); }
+      url = compound.getStringOr("SkinUrl", "");
+      skinType = compound.getByteOr("UsingSkinUrl", (byte) 0);
+      texture = compound.getStringOr("Texture", "");
+      cloakTexture = compound.getStringOr("CloakTexture", "");
+      glowTexture = compound.getStringOr("GlowTexture", "");
+      if (compound.contains("OverlayGlowing")) { overlayGlowing = compound.getBooleanOr("OverlayGlowing", false); }
       playerProfile = null;
       if (skinType == 1) {
-         if (compound.contains("SkinUsername", 10)) {
-            playerProfile = NbtUtils.readGameProfile(compound.getCompound("SkinUsername"));
-         } else if (compound.contains("SkinUsername", 8) && !StringUtil.isNullOrEmpty(compound.getString("SkinUsername"))) {
-            playerProfile = new GameProfile(null, compound.getString("SkinUsername"));
+         if (NBTTags.has(compound, "SkinUsername", 10)) {
+            playerProfile = readProfile(compound.getCompoundOrEmpty("SkinUsername"));
+         } else if (NBTTags.has(compound, "SkinUsername", 8) && !StringUtil.isNullOrEmpty(compound.getStringOr("SkinUsername", ""))) {
+            playerProfile = new GameProfile(net.minecraft.util.Util.NIL_UUID, compound.getStringOr("SkinUsername", ""));
          }
          loadProfile();
       }
-      showName = compound.getInt("ShowName");
+      showName = compound.getIntOr("ShowName", 0);
       if (compound.contains("SkinColor")) {
-         skinColor = compound.getInt("SkinColor");
+         skinColor = compound.getIntOr("SkinColor", 0);
       }
-      visible = compound.getInt("NpcVisible");
-      availability.load(compound.getCompound("VisibleAvailability"));
+      visible = compound.getIntOr("NpcVisible", 0);
+      availability.load(compound.getCompoundOrEmpty("VisibleAvailability"));
       VisibilityController.instance.trackNpc(npc);
-      disableLivingAnimation = compound.getBoolean("NoLivingAnimation");
-      hitboxState = compound.getByte("IsStatue");
-      setBossbar(compound.getByte("BossBar"));
-      setBossColor(compound.getInt("BossColor"));
+      disableLivingAnimation = compound.getBooleanOr("NoLivingAnimation", false);
+      hitboxState = compound.getByteOr("IsStatue", (byte) 0);
+      setBossbar(compound.getByteOr("BossBar", (byte) 0));
+      setBossColor(compound.getIntOr("BossColor", 0));
       if (prevSkinType != skinType || !texture.equals(prevTexture) || !url.equals(prevUrl) || !getSkinPlayer().equals(prevPlayer)) { npc.textureLocation = null; }
       npc.textureGlowLocation = null;
       npc.textureCloakLocation = null;
       npc.refreshDimensions();
 
       // New from Unofficial (GoodBird)
-      if (compound.contains("Size", Tag.TAG_ANY_NUMERIC)) {
-         modelSize = ValueUtil.onlyPositiveFloat(compound.getFloat("Size"), Float.MAX_VALUE);
+      if (NBTTags.has(compound, "Size", 99)) {
+         modelSize = ValueUtil.onlyPositiveFloat(compound.getFloatOr("Size", 0.0F), Float.MAX_VALUE);
       }
-      if (compound.contains("Size", Tag.TAG_INT_ARRAY)) { lineColors = compound.getIntArray("LineColors"); }
+      if (NBTTags.has(compound, "Size", Tag.TAG_INT_ARRAY)) { lineColors = compound.getIntArray("LineColors").orElse(new int[0]); }
 
       // New from Unofficial (BetaZavr)
-      if (compound.contains("ShadowSize", 5)) { shadowSize = ValueUtil.correctFloat(compound.getFloat("ShadowSize"), 0, 1.5f); } else { shadowSize = 1.0f; }
-      if (compound.contains("HitBoxWidth", 5)) { width = ValueUtil.correctFloat(compound.getFloat("HitBoxWidth"), 0.0f, 5.0f); }
-      if (compound.contains("HitBoxHeight", 5)) { height = ValueUtil.correctFloat(compound.getFloat("HitBoxHeight"), 0.0f, 10.0f); }
+      if (NBTTags.has(compound, "ShadowSize", 5)) { shadowSize = ValueUtil.correctFloat(compound.getFloatOr("ShadowSize", 0.0F), 0, 1.5f); } else { shadowSize = 1.0f; }
+      if (NBTTags.has(compound, "HitBoxWidth", 5)) { width = ValueUtil.correctFloat(compound.getFloatOr("HitBoxWidth", 0.0F), 0.0f, 5.0f); }
+      if (NBTTags.has(compound, "HitBoxHeight", 5)) { height = ValueUtil.correctFloat(compound.getFloatOr("HitBoxHeight", 0.0F), 0.0f, 10.0f); }
       if (hitboxState != (byte) 1 && (width != 0.0f || height != 0.0f)) {
-         boolean fixed = ((IEntityMixin) npc).getDimensions().fixed;
-         ((IEntityMixin) npc).setDimensions(new EntityDimensions(width, height, fixed));
+         boolean fixed = ((IEntityMixin) npc).getDimensions().fixed();
+         ((IEntityMixin) npc).setDimensions((fixed ? EntityDimensions.fixed(width, height) : EntityDimensions.scalable(width, height)));
       }
    }
 
+   private static @Nullable GameProfile readProfile(CompoundTag tag) {
+      GameProfile profile = net.minecraft.util.ExtraCodecs.STORED_GAME_PROFILE.codec().parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).result().orElse(null);
+      if (profile != null) { return profile; }
+      // 1.20 and older stored {Name, Id, Properties}; keep the name and resolve the rest later
+      String name = tag.getStringOr("Name", "");
+      return name.isEmpty() ? null : new GameProfile(net.minecraft.util.Util.NIL_UUID, name);
+   }
+
    public void loadProfile() {
-      if (playerProfile != null && !StringUtil.isNullOrEmpty(playerProfile.getName())) {
-         if (npc.getServer() == null) { SkullBlockEntity.updateGameprofile(playerProfile, (profile) -> playerProfile = profile); }
-         else { playerProfile = getGameprofile(npc.getServer(), playerProfile); }
+      if (playerProfile != null && !StringUtil.isNullOrEmpty(playerProfile.name())) {
+         // the client resolves skins itself; only the server fills in the profile's textures
+         if (noppes.npcs.util.Compat.getServer(npc) != null && !npc.level().isClientSide()) { playerProfile = getGameprofile(noppes.npcs.util.Compat.getServer(npc), playerProfile); }
       }
    }
 
    private static GameProfile getGameprofile(MinecraftServer server, @Nullable GameProfile profile) {
       try {
-         if (profile != null && !StringUtil.isNullOrEmpty(profile.getName()) && (!profile.isComplete() || !profile.getProperties().containsKey("textures")) && server.getProfileCache() != null) {
-            GameProfile gameprofile = server.getProfileCache().get(profile.getName()).orElse(null);
-            if (gameprofile == null) {
-               return profile;
-            } else {
-               Property property = Iterables.getFirst(gameprofile.getProperties().get("textures"), null);
-               if (property == null) {
-                  gameprofile = server.getSessionService().fillProfileProperties(gameprofile, true);
-               }
-               return gameprofile;
-            }
+         if (profile != null && !StringUtil.isNullOrEmpty(profile.name()) && !profile.properties().containsKey("textures")) {
+            return server.services().profileResolver().fetchByName(profile.name()).orElse(profile);
          } else {
             return profile;
          }
@@ -288,13 +287,13 @@ public class DataDisplay implements INPCDisplay {
 
    @Override
    public String getSkinPlayer() {
-      return playerProfile == null ? "" : playerProfile.getName();
+      return playerProfile == null ? "" : playerProfile.name();
    }
 
    @Override
    public void setSkinPlayer(String name) {
       if (name != null && !name.isEmpty()) {
-         playerProfile = new GameProfile(null, name);
+         playerProfile = new GameProfile(net.minecraft.util.Util.NIL_UUID, name);
          skinType = 1;
       } else {
          playerProfile = null;
@@ -470,8 +469,8 @@ public class DataDisplay implements INPCDisplay {
          }
          modeldata.setEntity(null);
       } else {
-         ResourceLocation resource = ResourceLocation.tryParse(id);
-         EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(resource);
+         Identifier resource = Identifier.tryParse(id);
+         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(resource);
          if (type == null) {
             throw new CustomNPCsException("Unknown entity id: " + id);
          }
@@ -531,8 +530,8 @@ public class DataDisplay implements INPCDisplay {
       width = widthIn;
       height = heightIn;
       if (hitboxState != (byte) 1 && (width != 0.0f || height != 0.0f)) {
-         boolean fixed = ((IEntityMixin) npc).getDimensions().fixed;
-         ((IEntityMixin) npc).setDimensions(new EntityDimensions(width, height, fixed));
+         boolean fixed = ((IEntityMixin) npc).getDimensions().fixed();
+         ((IEntityMixin) npc).setDimensions((fixed ? EntityDimensions.fixed(width, height) : EntityDimensions.scalable(width, height)));
       }
    }
 

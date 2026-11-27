@@ -140,19 +140,16 @@ public class EntityAIAnimation extends Goal {
                if (npc.animation.isAnimated(AnimationKind.JUMP)) { npc.animation.stopAnimation(); }
             }
             // Swing
-            if (!npc.animation.getSwing() && npc.attackAnim > 0.0f) {
+            if (!npc.animation.getSwing() && npc.isSwinging()) {
                npc.animation.setSwing(true);
                if (!npc.animation.isAnimated(AnimationKind.ATTACKING, AnimationKind.AIM, AnimationKind.SHOOT)) {
                   AnimationConfig anim = npc.animation.tryRunAnimation(AnimationKind.SWING);
                   if (anim != null) {
-                     npc.attackAnim = 0.0f;
-                     npc.swingTime = 0;
-                     npc.oAttackAnim = 0.0f;
-                     npc.swinging = false;
+                     noppes.npcs.util.Compat.stopSwing(npc);
                   }
                }
             }
-            else if (npc.animation.getSwing() && npc.swingTime == 0.0f) {
+            else if (npc.animation.getSwing() && !npc.isSwinging()) {
                npc.animation.setSwing(false);
             }
             // walking or standing

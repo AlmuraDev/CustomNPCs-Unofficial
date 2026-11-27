@@ -1,17 +1,18 @@
 package noppes.npcs.items.custom;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.api.ICustomElement;
 import noppes.npcs.api.INbt;
 import noppes.npcs.api.wrapper.NBTWrapper;
@@ -20,35 +21,35 @@ import javax.annotation.Nonnull;
 import java.util.HashMap;
 import java.util.Map;
 
-public class CustomWeapon extends SwordItem implements ICustomElement {
+public class CustomWeapon extends Item implements ICustomElement {
 
     protected final @Nonnull CompoundTag nbtData;
     protected final Map<Block, Float> collectionBlocks = new HashMap<>();
     protected final Map<TagKey<Block>, Float> collectionBlockTags = new HashMap<>();
 
-    public CustomWeapon(@Nonnull Tier tier, @Nonnull Item.Properties properties, @Nonnull CompoundTag nbtItem) {
-        super(tier, 0, nbtItem.contains("SpeedAttack", 6) ? (float) nbtItem.getDouble("SpeedAttack") : -2.4f, properties);
+    public CustomWeapon(@Nonnull ToolMaterial tier, @Nonnull Item.Properties properties, @Nonnull CompoundTag nbtItem) {
+        super(properties.sword(tier, 0.0F, NBTTags.has(nbtItem, "SpeedAttack", 6) ? (float) nbtItem.getDoubleOr("SpeedAttack", 0.0D) : -2.4f));
         nbtData = nbtItem;
 
-        if (nbtItem.contains("CollectionBlocks", 9)) {
-            ListTag list = nbtItem.getList("CollectionBlocks", 10);
+        if (NBTTags.has(nbtItem, "CollectionBlocks", 9)) {
+            ListTag list = nbtItem.getListOrEmpty("CollectionBlocks");
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag nbt = list.getCompound(i);
-                if (nbt.contains("Name", 8)) {
-                    Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(nbt.getString("Name")));
-                    if (block != null && nbt.contains("Speed", 5)) {
-                        collectionBlocks.put(block, nbt.getFloat("Speed"));
+                CompoundTag nbt = list.getCompoundOrEmpty(i);
+                if (NBTTags.has(nbt, "Name", 8)) {
+                    Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(nbt.getStringOr("Name", "")));
+                    if (block != null && NBTTags.has(nbt, "Speed", 5)) {
+                        collectionBlocks.put(block, nbt.getFloatOr("Speed", 0.0F));
                     }
                 }
             }
         }
-        if (nbtItem.contains("CollectionBlockTags", 9)) {
-            ListTag list = nbtItem.getList("CollectionBlockTags", 10);
+        if (NBTTags.has(nbtItem, "CollectionBlockTags", 9)) {
+            ListTag list = nbtItem.getListOrEmpty("CollectionBlockTags");
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag nbt = list.getCompound(i);
-                if (nbt.contains("Name", 8) && nbt.contains("Speed", 5)) {
-                    collectionBlockTags.put(TagKey.create(Registries.BLOCK, new ResourceLocation(nbt.getString("Name"))),
-                            nbt.getFloat("Speed"));
+                CompoundTag nbt = list.getCompoundOrEmpty(i);
+                if (NBTTags.has(nbt, "Name", 8) && NBTTags.has(nbt, "Speed", 5)) {
+                    collectionBlockTags.put(TagKey.create(Registries.BLOCK, Identifier.parse(nbt.getStringOr("Name", ""))),
+                            nbt.getFloatOr("Speed", 0.0F));
                 }
             }
         }
@@ -67,27 +68,27 @@ public class CustomWeapon extends SwordItem implements ICustomElement {
     }
 
     @Override
-    public boolean isCorrectToolForDrops(@Nonnull BlockState state) {
+    public boolean isCorrectToolForDrops(@Nonnull ItemStack stack, @Nonnull BlockState state) {
         for (Map.Entry<Block, Float> entry : collectionBlocks.entrySet()) {
             if (state.is(entry.getKey())) { return true; }
         }
         // vanilla
-        return super.isCorrectToolForDrops(state);
+        return super.isCorrectToolForDrops(stack, state);
     }
 
     @Override
-    public String getCustomName() { return nbtData.getString("RegistryName"); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", ""); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
     public int getElementType() {
-        if (nbtData.contains("ItemType", 1)) { return nbtData.getByte("ItemType"); }
+        if (NBTTags.has(nbtData, "ItemType", 1)) { return nbtData.getByteOr("ItemType", (byte) 0); }
         return 1;
     }
 
     @Override
-    public boolean showInCreative() { return !nbtData.contains("ShowInCreative", 1) || nbtData.getBoolean("ShowInCreative"); }
+    public boolean showInCreative() { return !NBTTags.has(nbtData, "ShowInCreative", 1) || nbtData.getBooleanOr("ShowInCreative", false); }
 
 }

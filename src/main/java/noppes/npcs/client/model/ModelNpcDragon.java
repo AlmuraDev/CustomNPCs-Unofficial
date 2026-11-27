@@ -9,7 +9,7 @@ import noppes.npcs.entity.EntityNpcDragon;
 import noppes.npcs.shared.client.model.NopModelPart;
 import org.jetbrains.annotations.NotNull;
 
-public class ModelNpcDragon<T extends EntityNpcDragon> extends EntityModel<T> {
+public class ModelNpcDragon<T extends EntityNpcDragon> extends LegacyModel<T> {
 
    private final NopModelPart head;
    private final NopModelPart neck;
@@ -143,7 +143,7 @@ public class ModelNpcDragon<T extends EntityNpcDragon> extends EntityModel<T> {
       float f7 = (float)(Math.sin(f6 * 3.1415927F * 2.0F - 1.0F) + 1.0D);
       f7 = (f7 * f7 * 1.0F + f7 * 2.0F) * 0.05F;
       mStack.translate(0.0F, f7 - 2.0F, -3.0F);
-      mStack.mulPose(Axis.XP.rotationDegrees(f7 * 2.0F));
+      mStack.rotate(Axis.XP.rotationDegrees(f7 * 2.0F));
       float f10 = 0.0F;
       float f11 = 1.5F;
       double[] ad = this.entityDragon.getMovementOffsets(6, this.field_40317_s);
@@ -179,9 +179,9 @@ public class ModelNpcDragon<T extends EntityNpcDragon> extends EntityModel<T> {
       mStack.pushPose();
       mStack.translate(0.0F, 1.0F, 0.0F);
       if (this.entityDragon.onGround()) {
-         mStack.mulPose(Axis.ZP.rotationDegrees(-f12 * f11 * 0.3F));
+         mStack.rotate(Axis.ZP.rotationDegrees(-f12 * f11 * 0.3F));
       } else {
-         mStack.mulPose(Axis.ZP.rotationDegrees(-f12 * f11 * 1.0F));
+         mStack.rotate(Axis.ZP.rotationDegrees(-f12 * f11 * 1.0F));
       }
 
       mStack.translate(0.0F, -1.18F, 0.0F);

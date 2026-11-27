@@ -50,28 +50,28 @@ public class PlayerMail implements IPlayerMail, Container {
       donat = 0;
       ransom = 0;
       timeWhenReceived = System.currentTimeMillis();
-      for (String key : message.getAllKeys()) { message.remove(key); }
+      for (String key : message.keySet()) { message.remove(key); }
    }
 
    public void load(CompoundTag compound) {
-      title = compound.getString("Subject");
-      sender = compound.getString("Sender");
-      message = compound.getCompound("Message");
-      beenRead = compound.getBoolean("BeenRead");
-      returned = compound.getBoolean("Returned");
-      timeWillCome = compound.getLong("TimeWillCome");
-      timeWhenReceived = compound.getLong("TimeWhenReceived");
-      if (compound.contains("MailQuest")) { questId = compound.getInt("MailQuest"); }
+      title = compound.getStringOr("Subject", "");
+      sender = compound.getStringOr("Sender", "");
+      message = compound.getCompoundOrEmpty("Message");
+      beenRead = compound.getBooleanOr("BeenRead", false);
+      returned = compound.getBooleanOr("Returned", false);
+      timeWillCome = compound.getLongOr("TimeWillCome", 0L);
+      timeWhenReceived = compound.getLongOr("TimeWhenReceived", 0L);
+      if (compound.contains("MailQuest")) { questId = compound.getIntOr("MailQuest", 0); }
       items.clear();
-      ListTag list = compound.getList("MailItems", 10);
+      ListTag list = compound.getListOrEmpty("MailItems");
       for (int i = 0; i < list.size(); ++i) {
-         CompoundTag nbt = list.getCompound(i);
-         int j = nbt.getByte("Slot") & 0xFF;
-         if (j < items.size()) { items.set(j, ItemStack.of(nbt)); }
+         CompoundTag nbt = list.getCompoundOrEmpty(i);
+         int j = nbt.getByteOr("Slot", (byte) 0) & 0xFF;
+         if (j < items.size()) { items.set(j, noppes.npcs.util.Compat.loadStack(nbt)); }
       }
-      money = compound.getInt("Money");
-      donat = compound.getInt("Donat");
-      ransom = compound.getInt("Ransom");
+      money = compound.getIntOr("Money", 0);
+      donat = compound.getIntOr("Donat", 0);
+      ransom = compound.getIntOr("Ransom", 0);
    }
 
    public CompoundTag save() {
@@ -90,7 +90,7 @@ public class PlayerMail implements IPlayerMail, Container {
          if (!(items.get(i)).isEmpty()) {
             CompoundTag nbt = new CompoundTag();
             nbt.putByte("Slot", (byte) i);
-            (items.get(i)).save(nbt);
+            noppes.npcs.util.Compat.saveStack((items.get(i)));
             list.add(nbt);
          }
       }
@@ -144,10 +144,12 @@ public class PlayerMail implements IPlayerMail, Container {
    public boolean stillValid(@Nonnull Player player) { return true; }
 
    @Override
-   public void startOpen(@Nonnull Player player) { }
+   public void startOpen(net.minecraft.world.entity.ContainerUser containerUser) {
+      Player player = containerUser instanceof Player containerPlayer ? containerPlayer : null; }
 
    @Override
-   public void stopOpen(@Nonnull Player player) { }
+   public void stopOpen(net.minecraft.world.entity.ContainerUser containerUser) {
+      Player player = containerUser instanceof Player containerPlayer ? containerPlayer : null; }
 
    @Override
    public boolean canPlaceItem(int slotId, @Nonnull ItemStack itemStack) { return true; }
@@ -175,8 +177,8 @@ public class PlayerMail implements IPlayerMail, Container {
    @Override
    public List<String> getText() {
       List<String> list = new ArrayList<>();
-      ListTag pages = message.getList("pages", 8);
-      for(int i = 0; i < pages.size(); ++i) { list.add(pages.getString(i)); }
+      ListTag pages = message.getListOrEmpty("pages");
+      for(int i = 0; i < pages.size(); ++i) { list.add(pages.getStringOr(i, "")); }
       return list;
    }
 

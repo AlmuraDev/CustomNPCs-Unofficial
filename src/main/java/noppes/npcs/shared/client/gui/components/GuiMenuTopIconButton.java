@@ -8,10 +8,10 @@ import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import noppes.npcs.shared.client.gui.GuiBasic;
@@ -21,7 +21,7 @@ import javax.annotation.Nonnull;
 
 public class GuiMenuTopIconButton extends GuiMenuTopButton {
 
-   private static final ResourceLocation resource = new ResourceLocation("textures/gui/container/creative_inventory/tabs.png");
+   private static final Identifier resource = Identifier.parse("textures/gui/container/creative_inventory/tabs.png");
    protected final ItemStack item;
 
    public GuiMenuTopIconButton(IGuiInterface gui, int id, Object label, int x, int y, @Nonnull ItemStack itemIn) {
@@ -31,10 +31,9 @@ public class GuiMenuTopIconButton extends GuiMenuTopButton {
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-      isHovered = false;
+   public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (visible) {
-         super.render(graphics, mouseX, mouseY, partialTicks);
+         drawButton(graphics, mouseX, mouseY, partialTicks);
          if (isHovered) {
             if (listener != null && !hoverText.isEmpty()) { listener.setHoverText(hoverText); }
             else { drawHoveringText(graphics, Collections.singletonList(getMessage()), mouseX, mouseY, Minecraft.getInstance().font); }
@@ -42,24 +41,27 @@ public class GuiMenuTopIconButton extends GuiMenuTopButton {
       }
    }
 
-   @Override
-   public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   
+   protected void drawButton(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (visible) {
          isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + getWidth() && mouseY < getY() + height;
-         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-         RenderSystem.setShaderTexture(0, resource);
-         graphics.pose().pushPose();
-         graphics.blit(resource, getX(), getY() + (active ? 2 : 0), 0, active ? 32 : 0, 28, 28);
+         // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, alpha);
+         noppes.npcs.client.util.GuiDraw.bindTexture( resource);
+         noppes.npcs.client.util.GuiPose.of(graphics).pushPose();
+         // 26.3 split 1.20's creative tabs sheet into GUI sprites (26 wide; 1.20 drew 28 of the sheet)
+         graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(active
+                 ? "container/creative_inventory/tab_top_selected_1" : "container/creative_inventory/tab_top_unselected_1"),
+                 26, 32, 0, 0, getX() + 1, getY() + (active ? 2 : 0), 26, 28);
          GuiBasic.renderStackInGUI(graphics, item, getX() + 6, getY() + 10, 100.0f, 1.0f, null);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         graphics.pose().popPose();
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiPose.of(graphics).popPose();
       }
    }
 
-   protected void drawHoveringText(GuiGraphics graphics, List<Component> list, int x, int y, Font font) {
+   protected void drawHoveringText(GuiGraphicsExtractor graphics, List<Component> list, int x, int y, Font font) {
       if (!list.isEmpty()) {
-         RenderSystem.disableDepthTest();
+         // 26.3: GUI pipelines set this state: RenderSystem.disableDepthTest();
          int k = 0;
          Iterator<Component> var7 = list.iterator();
 
@@ -74,8 +76,8 @@ public class GuiMenuTopIconButton extends GuiMenuTopButton {
          i1 = 8;
          if (list.size() > 1) { i1 += 2 + (list.size() - 1) * 10; }
 
-         graphics.pose().pushPose();
-         graphics.pose().translate(0.0F, 0.0F, 300.0F);
+         noppes.npcs.client.util.GuiPose.of(graphics).pushPose();
+         noppes.npcs.client.util.GuiPose.of(graphics).translate(0.0F, 0.0F, 300.0F);
          int j1 = -267386864;
          graphics.fillGradient(x - 3, y - 4, x + k + 3, y - 3, j1, j1);
          graphics.fillGradient(x - 3, y + i1 + 3, x + k + 3, y + i1 + 4, j1, j1);
@@ -91,13 +93,13 @@ public class GuiMenuTopIconButton extends GuiMenuTopButton {
 
          for(int i2 = 0; i2 < list.size(); ++i2) {
             Component s1 = list.get(i2);
-            graphics.drawString(font, s1, x, k2, -1);
+            graphics.text(font, s1, x, k2, noppes.npcs.client.util.GuiDraw.argb(-1));
             if (i2 == 0) { k2 += 2; }
             k2 += 10;
          }
 
-         graphics.pose().popPose();
-         RenderSystem.enableDepthTest();
+         noppes.npcs.client.util.GuiPose.of(graphics).popPose();
+         // 26.3: GUI pipelines set this state: RenderSystem.enableDepthTest();
       }
    }
 

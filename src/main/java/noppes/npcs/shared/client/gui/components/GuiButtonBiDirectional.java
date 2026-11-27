@@ -4,11 +4,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.util.GuiTooltipUtils;
@@ -19,7 +19,7 @@ import java.util.Optional;
 
 public class GuiButtonBiDirectional extends GuiButtonNop {
 
-   public static final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "textures/gui/arrowbuttons.png");
+   public static final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/arrowbuttons.png");
    protected boolean hoverL;
    protected boolean hoverR;
 
@@ -28,7 +28,7 @@ public class GuiButtonBiDirectional extends GuiButtonNop {
    }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!visible) { return; }
       if (offsetHoverX != 0 || offsetHoverY != 0) {
          mouseX -= offsetHoverX;
@@ -37,22 +37,22 @@ public class GuiButtonBiDirectional extends GuiButtonNop {
       isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
       hoverL = isHovered && mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width / 2 && mouseY < getY() + height;
       hoverR = isHovered && !hoverL;
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
 
       matrixStack.pushPose();
-      RenderSystem.setShader(GameRenderer::getPositionTexShader);
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-      RenderSystem.setShaderTexture(0, resource);
+      // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, alpha);
+      noppes.npcs.client.util.GuiDraw.bindTexture( resource);
       matrixStack.translate(getX(), getY(), 0.0f);
       float scale = (float) height / 20.0f;
       matrixStack.scale(1.0f, scale, 1.0f);
-      graphics.blit(resource, 0, 0, 0, hoverL ? 40 : 20, 11, 20);
-      graphics.blit(resource, width - 11, 0, 11, (!isHovered || hoverL) && !hoverR ? 20 : 40, 11, 20);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, 0, 0, hoverL ? 40 : 20, 11, 20);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, resource, width - 11, 0, 11, (!isHovered || hoverL) && !hoverR ? 20 : 40, 11, 20);
       matrixStack.popPose();
 
       int color = 0xFF000000;
-      graphics.hLine(getX() + 11, getX() + width - 12, getY(), color);
-      graphics.hLine(getX() + 11, getX() + width - 12, getY() + getHeight() - 1, color);
+      graphics.horizontalLine(getX() + 11, getX() + width - 12, getY(), color);
+      graphics.horizontalLine(getX() + 11, getX() + width - 12, getY() + getHeight() - 1, color);
       Component mes = getMessage();
       if (isHovered) {
          MutableComponent tempMes = MutableComponent.create(mes.getContents()).withStyle(ChatFormatting.UNDERLINE);
@@ -65,7 +65,7 @@ public class GuiButtonBiDirectional extends GuiButtonNop {
          if (listener != null) { listener.setHoverText(hoverText); }
          else { GuiTooltipUtils.renderTooltip(graphics, Minecraft.getInstance().font, hoverText, Optional.empty(), mouseX, mouseY); }
       }
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
    }
 
    @Override

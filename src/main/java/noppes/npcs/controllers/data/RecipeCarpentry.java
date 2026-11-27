@@ -2,24 +2,17 @@ package noppes.npcs.controllers.data;
 
 import java.util.*;
 
-import com.google.gson.*;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
-import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.common.crafting.CraftingHelper;
+
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NBTTags;
 import noppes.npcs.NoppesUtilPlayer;
@@ -43,7 +36,10 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
    static int MAX_WIDTH = 4;
    static int MAX_HEIGHT = 4;
 
-   public static final RecipeSerializer<RecipeCarpentry> CARPENTRY_RECIPE = new Serializer();
+   /** Never read from data packs: Custom NPCs keeps its recipes in recipes.dat, so the codecs carry its own NBT. */
+   public static final RecipeSerializer<RecipeCarpentry> CARPENTRY_RECIPE = new RecipeSerializer<>(
+           CompoundTag.CODEC.fieldOf("customnpcs").xmap(RecipeCarpentry::create, RecipeCarpentry::saveTo),
+           net.minecraft.network.codec.ByteBufCodecs.COMPOUND_TAG.map(RecipeCarpentry::create, RecipeCarpentry::saveTo).cast());
    public final Availability availability = new Availability();
    public boolean isGlobal;
    public boolean ignoreDamage = false;
@@ -51,9 +47,10 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
    public String name;
 
    // New from Unofficial (BetaZavr)
-   protected @Nonnull NonNullList<Ingredient> ingredients;
+   /** Each slot's accepted stacks (an empty array is an empty slot). */
+   protected @Nonnull NonNullList<ItemStack[]> ingredients;
    protected @Nonnull ItemStack result;
-   protected @Nonnull ResourceLocation id;
+   protected @Nonnull Identifier id;
    protected @Nonnull String group;
    protected int width;
    protected int height;
@@ -61,7 +58,7 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
    protected boolean isKnown = false;
    protected boolean showInRecipeBook = true;
 
-   public RecipeCarpentry(@Nonnull ResourceLocation idIn, @Nonnull String groupIn, int widthIn, int heightIn, boolean isGlobalIn, boolean isShapedIn, @Nonnull NonNullList<Ingredient> recipeItemsIn, @Nonnull ItemStack resultIn) {
+   public RecipeCarpentry(@Nonnull Identifier idIn, @Nonnull String groupIn, int widthIn, int heightIn, boolean isGlobalIn, boolean isShapedIn, @Nonnull NonNullList<ItemStack[]> recipeItemsIn, @Nonnull ItemStack resultIn) {
       id = idIn;
       group = groupIn;
       width = widthIn;
@@ -69,7 +66,7 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
       ingredients = recipeItemsIn;
       if (ingredients.isEmpty()) {
          ingredients = NonNullList.create();
-         ingredients.add(Ingredient.of(new ItemStack(Blocks.COBBLESTONE)));
+         ingredients.add(new ItemStack[] { new ItemStack(Blocks.COBBLESTONE) });
       }
       result = resultIn;
       if (result.isEmpty()) { result = new ItemStack(Blocks.COBBLESTONE); }
@@ -80,12 +77,12 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
    }
 
    public static RecipeCarpentry create(CompoundTag compound) {
-      RecipeCarpentry recipe = new RecipeCarpentry(new ResourceLocation(CustomNpcs.MODID, ""), "", 0, 0, true, true, NonNullList.create(), ItemStack.EMPTY);
+      RecipeCarpentry recipe = new RecipeCarpentry(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, ""), "", 0, 0, true, true, NonNullList.create(), ItemStack.EMPTY);
       recipe.loadFrom(compound);
       return recipe;
    }
 
-   public static RecipeCarpentry createRecipe(@Nonnull ResourceLocation location, String group, boolean isGlobal, boolean isShaped, ItemStack result, Object... objects) {
+   public static RecipeCarpentry createRecipe(@Nonnull Identifier location, String group, boolean isGlobal, boolean isShaped, ItemStack result, Object... objects) {
       StringBuilder lineData = new StringBuilder();
       int size = 0;
       int width = 0;
@@ -114,20 +111,37 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
          else if (objects[size + 1] instanceof ItemStack stackIn) { stack = stackIn; }
          mapData.put(character, stack);
       }
-      NonNullList<Ingredient> ingredients = NonNullList.create();
+      NonNullList<ItemStack[]> ingredients = NonNullList.create();
       for(int slotId = 0; slotId < width * height; ++slotId) {
          char c = lineData.charAt(slotId);
          if (mapData.containsKey(c)) {
-            ingredients.add(slotId, Ingredient.of(mapData.get(c).copy()));
+            ingredients.add(slotId, new ItemStack[] { mapData.get(c).copy() });
          } else {
-            ingredients.add(slotId, Ingredient.EMPTY);
+            ingredients.add(slotId, new ItemStack[0]);
          }
       }
       return new RecipeCarpentry(location, group, width, height, isGlobal, isShaped, ingredients, result);
    }
 
+   /** The 26.3 crafting input as the grid 1.20 matched against (CraftingInput is trimmed to its filled area). */
    @Override
-   public boolean matches(@Nonnull CraftingContainer inventoryCrafting, @Nullable Level world) {
+   public boolean matches(@Nonnull CraftingInput input, @Nullable Level world) { return matches(new Grid(input)); }
+
+   /** A crafting grid: width, height and slot contents. */
+   public interface IGrid {
+      int getWidth();
+      int getHeight();
+      ItemStack getItem(int slot);
+      default int getContainerSize() { return getWidth() * getHeight(); }
+   }
+
+   private record Grid(CraftingInput input) implements IGrid {
+      public int getWidth() { return input.width(); }
+      public int getHeight() { return input.height(); }
+      public ItemStack getItem(int slot) { return input.getItem(slot); }
+   }
+
+   public boolean matches(@Nonnull IGrid inventoryCrafting) {
       if (isShaped) {
          int gridWidth = inventoryCrafting.getWidth();
          int gridHeight = inventoryCrafting.getHeight();
@@ -146,39 +160,37 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
             inputs.add(stackInGrid);
          }
       }
-      return CustomRecipeMatcher.findMatches(inputs, ingredients.stream().filter(ing -> !ing.isEmpty()).toList(),
+      return CustomRecipeMatcher.findMatches(inputs, ingredients.stream().filter(ing -> ing.length > 0).toList(),
               ignoreDamage, ignoreNBT) != null;
    }
 
    @Override
-   public @Nonnull ItemStack assemble(@Nonnull CraftingContainer container, @Nonnull RegistryAccess registryAccess) { return result.copy(); }
+   public @Nonnull ItemStack assemble(@Nonnull CraftingInput input) { return result.copy(); }
 
-   @Override
    public boolean canCraftInDimensions(int widthIn, int heightIn) {
       if (isShaped) { return widthIn >= width && heightIn >= height; }
-      return widthIn * heightIn >= ingredients.stream().filter(ing -> !ing.isEmpty()).toList().size();
+      return widthIn * heightIn >= ingredients.stream().filter(ing -> ing.length > 0).toList().size();
    }
 
-   @Override
-   public @Nonnull ItemStack getResultItem(@Nonnull RegistryAccess registryAccess) {
+   public @Nonnull ItemStack getResultItem() {
       return result.isEmpty() ? ItemStack.EMPTY : result.copy();
    }
 
    @Override
-   public @Nonnull NonNullList<ItemStack> getRemainingItems(CraftingContainer inventoryCrafting) {
-      NonNullList<ItemStack> list = NonNullList.withSize(inventoryCrafting.getContainerSize(), ItemStack.EMPTY);
-      for(int i = 0; i < list.size(); ++i) {
-         ItemStack itemstack = inventoryCrafting.getItem(i);
-         list.set(i, ForgeHooks.getCraftingRemainingItem(itemstack));
-      }
-      return list;
-   }
+   public boolean showNotification() { return showInRecipeBook; }
+
+   @Override
+   public @Nonnull String group() { return group; }
+
+   /** Not placed by the recipe book: Custom NPCs matches stacks (counts, damage, data) that 26.3 ingredients can't express. */
+   @Override
+   public @Nonnull PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
 
    @Override
    public String getName() { return name; }
 
    @Override
-   public IItemStack getResult() { return Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(getResultItem(RegistryAccess.EMPTY)); }
+   public IItemStack getResult() { return Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(getResultItem()); }
 
    @Override
    public boolean isGlobal() { return isGlobal; }
@@ -258,8 +270,8 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
    public IItemStack[][] getRecipe() {
       IItemStack[][] array = new IItemStack[ingredients.size()][];
       for (int i = 0; i < ingredients.size(); i++) {
-         if (ingredients.get(i).getItems().length > 0) {
-            ItemStack[] items = ingredients.get(i).getItems();
+         if (ingredients.get(i).length > 0) {
+            ItemStack[] items = ingredients.get(i);
             array[i] = new IItemStack[items.length];
             for (int j = 0; j < items.length; j++) {
                array[i][j] = Objects.requireNonNull(NpcAPI.Instance()).getIItemStack(items[j]);
@@ -273,11 +285,10 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
    @Override
    public boolean isSpecial() { return !showInRecipeBook; }
 
-   @Override
-   public @Nonnull ResourceLocation getId() { return id; }
+   public @Nonnull Identifier getId() { return id; }
 
    @Override
-   public @Nonnull ResourceLocation getMCId() { return id; }
+   public @Nonnull Identifier getMCId() { return id; }
 
    @Override
    public INbt getNbt() { return new NBTWrapper(saveTo()); }
@@ -295,8 +306,8 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
 
    @Override
    public boolean isRecipeItemsEmpty() {
-      for (Ingredient ingredient : ingredients) {
-         for (ItemStack stack : ingredient.getItems()) {
+      for (ItemStack[] ingredient : ingredients) {
+         for (ItemStack stack : ingredient) {
             if (!stack.isEmpty()) { return false; }
          }
       }
@@ -304,18 +315,17 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
    }
 
    @Override
-   public @Nonnull RecipeSerializer<?> getSerializer() { return CARPENTRY_RECIPE; }
+   public @Nonnull RecipeSerializer<? extends CraftingRecipe> getSerializer() { return CARPENTRY_RECIPE; }
+
+   /** Each slot's accepted stacks. */
+   public @Nonnull NonNullList<ItemStack[]> getIngredients() { return ingredients; }
 
    @Override
-   public @Nonnull NonNullList<Ingredient> getIngredients() { return ingredients; }
-
-   @Override
-   public @Nonnull RecipeType<?> getType() { return RecipeType.CRAFTING; }
+   public @Nonnull RecipeType<CraftingRecipe> getType() { return RecipeType.CRAFTING; }
 
    @Override
    public @Nonnull CraftingBookCategory category() { return CraftingBookCategory.MISC; }
 
-   @Override
    public @Nonnull String getGroup() { return group; }
 
    @Override
@@ -345,7 +355,7 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
       compound.putInt("Width", width);
       compound.putInt("Height", height);
       compound.put("Materials", NBTTags.nbtIngredientList(ingredients));
-      compound.put("Item", result.save(new CompoundTag()));
+      compound.put("Item", noppes.npcs.util.Compat.saveStack(result));
       compound.put("Availability", availability.save(new CompoundTag()));
       compound.putBoolean("IgnoreDamage", ignoreDamage);
       compound.putBoolean("IgnoreNBT", ignoreNBT);
@@ -358,45 +368,45 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
    }
 
    public void loadFrom(CompoundTag compound) {
-      if (compound.contains("ID", 8)) { id = new ResourceLocation(CustomNpcs.MODID, NoppesUtilServer.validPath(compound.getString("ID"))); }
-      else { id = new ResourceLocation(NoppesUtilServer.validLocation(compound.getString("Id"))); }
-      group = compound.getString("Group");
-      width = compound.getInt("Width");
-      height = compound.getInt("Height");
-      ingredients = NBTTags.getIngredientList(compound.getList("Materials", 10));
+      if (NBTTags.has(compound, "ID", 8)) { id = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, NoppesUtilServer.validPath(compound.getStringOr("ID", ""))); }
+      else { id = Identifier.parse(NoppesUtilServer.validLocation(compound.getStringOr("Id", ""))); }
+      group = compound.getStringOr("Group", "");
+      width = compound.getIntOr("Width", 0);
+      height = compound.getIntOr("Height", 0);
+      ingredients = NBTTags.getIngredientList(compound.getListOrEmpty("Materials"));
       if (ingredients.isEmpty()) {
          ingredients = NonNullList.create();
-         ingredients.add(Ingredient.of(new ItemStack(Blocks.COBBLESTONE)));
+         ingredients.add(new ItemStack[] { new ItemStack(Blocks.COBBLESTONE) });
       }
-      result = compound.contains("Item", 10) ? ItemStack.of(compound.getCompound("Item")) : ItemStack.EMPTY;
+      result = NBTTags.has(compound, "Item", 10) ? noppes.npcs.util.Compat.loadStack(compound.getCompoundOrEmpty("Item")) : ItemStack.EMPTY;
       if (result.isEmpty()) { result = new ItemStack(Blocks.COBBLESTONE); }
-      availability.load(compound.getCompound("Availability"));
+      availability.load(compound.getCompoundOrEmpty("Availability"));
 
-      ignoreDamage = compound.getBoolean("IgnoreDamage");
-      ignoreNBT = compound.getBoolean("IgnoreNBT");
-      isGlobal = compound.getBoolean("Global");
-      isKnown = compound.getBoolean("IsKnown");
-      isShaped = compound.getBoolean("IsShaped");
-      showInRecipeBook = compound.getBoolean("ShowInRecipeBook");
-      name = compound.getString("Name");
+      ignoreDamage = compound.getBooleanOr("IgnoreDamage", false);
+      ignoreNBT = compound.getBooleanOr("IgnoreNBT", false);
+      isGlobal = compound.getBooleanOr("Global", false);
+      isKnown = compound.getBooleanOr("IsKnown", false);
+      isShaped = compound.getBooleanOr("IsShaped", false);
+      showInRecipeBook = compound.getBooleanOr("ShowInRecipeBook", false);
+      name = compound.getStringOr("Name", "");
    }
 
-   private boolean checkMatch(CraftingContainer inventoryCrafting, int x, int y, boolean isRevers) {
+   private boolean checkMatch(IGrid inventoryCrafting, int x, int y, boolean isRevers) {
       int gridWidth = inventoryCrafting.getWidth();
       int gridHeight = inventoryCrafting.getHeight();
       for(int i = 0; i < gridWidth; ++i) {
          for(int j = 0; j < gridHeight; ++j) {
             int u = i - x;
             int v = j - y;
-            Ingredient ingredient = Ingredient.EMPTY;
+            ItemStack[] ingredient = new ItemStack[0];
             if (u >= 0 && v >= 0 && u < width && v < height) {
-               if (isRevers) { ingredient = ingredients.get(width - u - 1 + v * width); }
-               else { ingredient = ingredients.get(u + v * width); }
+               int index = isRevers ? width - u - 1 + v * width : u + v * width;
+               if (index < ingredients.size()) { ingredient = ingredients.get(index); }
             }
             ItemStack stackInGrid = inventoryCrafting.getItem(i + j * inventoryCrafting.getWidth());
-            if (ingredient.getItems().length != 0) {
+            if (ingredient.length != 0) {
                if (stackInGrid.isEmpty()) { return false; }
-               ItemStack[] items = ingredient.getItems();
+               ItemStack[] items = ingredient;
                boolean found = false;
                for (int k = 0; k < items.length; k++) {
                   if (NoppesUtilPlayer.compareItems(items[0], stackInGrid, ignoreDamage, ignoreNBT) &&
@@ -442,12 +452,12 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
          if (isShaped) {
             if (x < width && y < height) {
                int ingredient = x + y * width;
-               if (ingredient < ingredients.size()) { wrapper.ingredients.put(slotId, ingredients.get(ingredient).getItems()); }
+               if (ingredient < ingredients.size()) { wrapper.ingredients.put(slotId, ingredients.get(ingredient)); }
                else { wrapper.ingredients.put(slotId, new ItemStack[0]); }
             }
             else { wrapper.ingredients.put(slotId, new ItemStack[0]); }
          } else {
-            if (slotId < ingredients.size()) { wrapper.ingredients.put(slotId, ingredients.get(slotId).getItems()); }
+            if (slotId < ingredients.size()) { wrapper.ingredients.put(slotId, ingredients.get(slotId)); }
             else { wrapper.ingredients.put(slotId, new ItemStack[0]); }
          }
       }
@@ -491,7 +501,7 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
             ItemStack[] items = new ItemStack[list.size()];
             int i = 0;
             for (IItemStack iStack : list) { items[i++] = iStack.getMCItemStack(); }
-            ingredients.add(Ingredient.of(items));
+            ingredients.add(items);
          }
          RecipeController.getInstance().updateToAll();
       }
@@ -504,110 +514,11 @@ public class RecipeCarpentry implements CraftingRecipe, INpcRecipe {
       }
    }
 
-   public void setId(ResourceLocation newId) {
+   public void setId(Identifier newId) {
       if (newId != null && !id.equals(newId) && CustomNpcs.Server != null) {
          id = newId;
          RecipeController.getInstance().updateToAll();
       }
-   }
-
-
-   public static class Serializer implements RecipeSerializer<RecipeCarpentry> {
-
-      public static CompoundTag getAsCompoundTag(JsonObject json, String key, CompoundTag defaultValue) {
-         if (json.has(key)) {
-            JsonElement element = json.get(key);
-            if (element.isJsonNull()) { return defaultValue; }
-            return parseCompoundTag(element, key);
-         }
-         return defaultValue;
-      }
-
-      private static CompoundTag parseCompoundTag(JsonElement element, String key) {
-         if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
-            String nbtString = element.getAsString();
-            try { return TagParser.parseTag(nbtString); }
-            catch (Exception e) { throw new JsonSyntaxException("Invalid NBT tag at '" + key + "': " + nbtString, e); }
-         }
-         if (element.isJsonObject()) {
-            String jsonStr = element.toString();
-            try { return TagParser.parseTag(jsonStr); }
-            catch (Exception e) { throw new JsonSyntaxException("Invalid NBT JSON at '" + key + "': " + jsonStr, e); }
-         }
-         throw new JsonSyntaxException("Expected NBT tag to be a string or object at '" + key + "'");
-      }
-
-      @Override
-      public @Nonnull RecipeCarpentry fromJson(@Nonnull ResourceLocation idIn, @Nonnull JsonObject jsonObject) {
-         NonNullList<Ingredient> ingredients = itemsFromJson(GsonHelper.getAsJsonArray(jsonObject, "ingredients"));
-         if (ingredients.isEmpty()) {
-            throw new JsonParseException("No ingredients for shapeless recipe");
-         }
-         if (ingredients.size() > MAX_WIDTH * MAX_HEIGHT) {
-            throw new JsonParseException("Too many ingredients for shapeless recipe. The maximum is " + (MAX_WIDTH * MAX_HEIGHT));
-         }
-         RecipeCarpentry npcRecipe = new RecipeCarpentry(idIn,
-                 GsonHelper.getAsString(jsonObject, "group", "npc_new"),
-                 GsonHelper.getAsInt(jsonObject, "width", 3),
-                 GsonHelper.getAsInt(jsonObject, "height", 3),
-                 GsonHelper.getAsBoolean(jsonObject, "is_global", true),
-                 GsonHelper.getAsBoolean(jsonObject, "is_shaped", true),
-                 ingredients,
-                 CraftingHelper.getItemStack(GsonHelper.getAsJsonObject(jsonObject, "result"), true, true));
-         npcRecipe.showInRecipeBook = GsonHelper.getAsBoolean(jsonObject, "show_notification", true);
-         npcRecipe.ignoreDamage = GsonHelper.getAsBoolean(jsonObject, "ignore_damage", false);
-         npcRecipe.ignoreNBT = GsonHelper.getAsBoolean(jsonObject, "ignore_nbt", false);
-         npcRecipe.isKnown = GsonHelper.getAsBoolean(jsonObject, "is_known", false);
-         npcRecipe.name = GsonHelper.getAsString(jsonObject, "name", idIn.getPath()); // name
-         CompoundTag compound = getAsCompoundTag(jsonObject, "availability", new CompoundTag());
-         npcRecipe.availability.load(compound);
-         return npcRecipe;
-      }
-
-      @Override
-      public RecipeCarpentry fromNetwork(@Nonnull ResourceLocation idIn, FriendlyByteBuf buf) {
-         int width = buf.readVarInt(); // width
-         int height = buf.readVarInt(); // height
-         String group = buf.readUtf(); // group
-         NonNullList<Ingredient> ingredients = NonNullList.withSize(width * height, Ingredient.EMPTY);
-         ingredients.replaceAll(ignored -> Ingredient.fromNetwork(buf)); // ingredients
-         ItemStack itemstack = buf.readItem(); // result
-         RecipeCarpentry npcRecipe = new RecipeCarpentry(idIn, group, width, height,
-                 buf.readBoolean(), // isGlobal
-                 buf.readBoolean(), // isShaped
-                 ingredients, itemstack);
-         npcRecipe.showInRecipeBook = buf.readBoolean(); // showInRecipeBook
-         npcRecipe.ignoreDamage = buf.readBoolean(); // ignoreDamage
-         npcRecipe.ignoreNBT = buf.readBoolean(); // ignoreNBT
-         npcRecipe.isKnown = buf.readBoolean(); // isKnown
-         npcRecipe.name = buf.readUtf(); // name
-         npcRecipe.availability.load(Objects.requireNonNull(buf.readNbt())); // availability
-         return npcRecipe;
-      }
-
-      @Override
-      public void toNetwork(FriendlyByteBuf buf, RecipeCarpentry npcRecipe) {
-         buf.writeVarInt(npcRecipe.width); // width
-         buf.writeVarInt(npcRecipe.height); // height
-         buf.writeUtf(npcRecipe.group); // group
-         for(Ingredient ingredient : npcRecipe.getIngredients()) { ingredient.toNetwork(buf); } // ingredients
-         buf.writeItem(npcRecipe.result); // result
-         buf.writeBoolean(npcRecipe.isGlobal); // isGlobal
-         buf.writeBoolean(npcRecipe.isShaped); // isShaped
-         buf.writeBoolean(npcRecipe.showInRecipeBook); // showInRecipeBook
-         buf.writeBoolean(npcRecipe.ignoreDamage); // ignoreDamage
-         buf.writeBoolean(npcRecipe.ignoreNBT); // ignoreNBT
-         buf.writeBoolean(npcRecipe.isKnown); // isKnown
-         buf.writeUtf(npcRecipe.name); // name
-         buf.writeNbt(npcRecipe.availability.save(new CompoundTag())); // availability
-      }
-
-      private static NonNullList<Ingredient> itemsFromJson(JsonArray jsonIngredients) {
-         NonNullList<Ingredient> nonnulllist = NonNullList.create();
-         for(int i = 0; i < jsonIngredients.size(); ++i) { nonnulllist.add(Ingredient.fromJson(jsonIngredients.get(i), false)); }
-         return nonnulllist;
-      }
-
    }
 
 }

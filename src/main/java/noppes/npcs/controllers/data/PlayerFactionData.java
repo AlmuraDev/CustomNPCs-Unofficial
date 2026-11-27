@@ -1,5 +1,7 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import java.util.HashMap;
 import java.util.Objects;
 
@@ -28,11 +30,11 @@ public class PlayerFactionData implements IPlayerData {
    @Override
    public void load(CompoundTag compound) {
       factionData.clear();
-      if (compound != null && compound.contains(dataName, 9)) {
-         ListTag list = compound.getList(dataName, 10);
+      if (compound != null && NBTTags.has(compound, dataName, 9)) {
+         ListTag list = compound.getListOrEmpty(dataName);
          for (int i = 0; i < list.size(); ++i) {
-            CompoundTag nbt = list.getCompound(i);
-            factionData.put(nbt.getInt("Faction"), nbt.getInt("Points"));
+            CompoundTag nbt = list.getCompoundOrEmpty(i);
+            factionData.put(nbt.getIntOr("Faction", 0), nbt.getIntOr("Points", 0));
          }
       }
    }
@@ -59,7 +61,7 @@ public class PlayerFactionData implements IPlayerData {
             PlayerWrapper<?> wrapper = (PlayerWrapper<?>) Objects.requireNonNull(NpcAPI.Instance()).getIEntity(player);
             PlayerEvent.FactionUpdateEvent event = new PlayerEvent.FactionUpdateEvent(wrapper, faction, faction.defaultPoints, true);
             EventHooks.onPlayerFactionChange(event);
-            if (!event.isCanceled() && event.faction != null) {
+            if (event.faction != null) {
                int value = ValueUtil.correctInt(event.points, 0, Integer.MAX_VALUE);
                if (value >= 0) { factionData.put(event.faction.getId(), value); }
                else { factionData.remove(event.faction.getId()); }

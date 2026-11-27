@@ -4,11 +4,11 @@ import java.util.*;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import noppes.npcs.CustomNpcs;
@@ -31,11 +31,11 @@ import noppes.npcs.util.Util;
 
 public class GuiMailbox extends GuiNPCInterface implements IGuiData, ICustomScrollListener {
 
-   protected static final ResourceLocation mBox = new ResourceLocation(CustomNpcs.MODID, "textures/gui/mail/box_empty.png");
-   protected static final ResourceLocation mDoor = new ResourceLocation(CustomNpcs.MODID, "textures/gui/mail/box_door.png");
-   protected static final ResourceLocation mList = new ResourceLocation(CustomNpcs.MODID, "textures/gui/mail/box_list.png");
-   public static final ResourceLocation icons = new ResourceLocation(CustomNpcs.MODID, "textures/gui/mail/icons.png");
-   public static final ResourceLocation buttons = new ResourceLocation(CustomNpcs.MODID, "textures/gui/mail/buttons.png");
+   protected static final Identifier mBox = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/mail/box_empty.png");
+   protected static final Identifier mDoor = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/mail/box_door.png");
+   protected static final Identifier mList = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/mail/box_list.png");
+   public static final Identifier icons = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/mail/icons.png");
+   public static final Identifier buttons = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/mail/buttons.png");
 
    protected final Map<Component, PlayerMail> scrollData = new HashMap<>();
    protected GuiCustomScrollNop scroll;
@@ -142,8 +142,8 @@ public class GuiMailbox extends GuiNPCInterface implements IGuiData, ICustomScro
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-      PoseStack matrixStack = graphics.pose();
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       // Animations
       matrixStack.pushPose();
       if (tick >= 0) {
@@ -162,7 +162,7 @@ public class GuiMailbox extends GuiNPCInterface implements IGuiData, ICustomScro
                drawMailBox(graphics, guiLeft, guiTop + (1.0f - cos) * 236.0f);
                matrixStack.pushPose();
                matrixStack.translate(guiLeft, guiTop + (1.0f - cos) * 236.0f, 2.0f);
-               graphics.blit(mDoor, 8, 44, 0, 0, 178, 158);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, 8, 44, 0, 0, 178, 158);
                matrixStack.popPose();
                if (tick == 0) {
                   step = 1;
@@ -177,7 +177,7 @@ public class GuiMailbox extends GuiNPCInterface implements IGuiData, ICustomScro
                drawMailBox(graphics, guiLeft, guiTop);
                matrixStack.pushPose();
                matrixStack.translate(guiLeft - (cos * 193.0f), guiTop, 2.0f);
-               graphics.blit(mDoor, 8, 44, 0, 0, 178, 158);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, 8, 44, 0, 0, 178, 158);
                matrixStack.popPose();
                if (tick == 0) {
                   step = 2;
@@ -191,14 +191,14 @@ public class GuiMailbox extends GuiNPCInterface implements IGuiData, ICustomScro
                matrixStack.pushPose();
                matrixStack.translate(guiLeft - 7.0f - (186.0f) * s, guiTop, 2.0f);
                matrixStack.scale(s, 1.0f, 1.0f);
-               graphics.blit(mDoor, 8, 44, 0, 0, 178, 158);
-               graphics.blit(mDoor, 183, 44, 178, 0, 3, 158);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, 8, 44, 0, 0, 178, 158);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, 183, 44, 178, 0, 3, 158);
                matrixStack.popPose();
                s = cos;
                matrixStack.pushPose();
                matrixStack.translate(guiLeft - 7.0f, guiTop, 2.0f);
                matrixStack.scale(s, 1.0f, 1.0f);
-               graphics.blit(mDoor, 0, 44, 181, 0, 7, 158);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, 0, 44, 181, 0, 7, 158);
                matrixStack.popPose();
                if (tick == 0) {
                   step = 3;
@@ -217,14 +217,14 @@ public class GuiMailbox extends GuiNPCInterface implements IGuiData, ICustomScro
                matrixStack.pushPose();
                matrixStack.translate(guiLeft - 7.0f - (186.0f) * s, guiTop, 2.0f);
                matrixStack.scale(s, 1.0f, 1.0f);
-               graphics.blit(mDoor, 8, 44, 0, 0, 178, 158);
-               graphics.blit(mDoor, 183, 44, 178, 0, 3, 158);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, 8, 44, 0, 0, 178, 158);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, 183, 44, 178, 0, 3, 158);
                matrixStack.popPose();
                s = 1.0f - cos;
                matrixStack.pushPose();
                matrixStack.translate(guiLeft - 7.0f, guiTop, 2.0f);
                matrixStack.scale(s, 1.0f, 1.0f);
-               graphics.blit(mDoor, 0, 44, 181, 0, 7, 158);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, 0, 44, 181, 0, 7, 158);
                matrixStack.popPose();
                if (tick == 0) {
                   step = 5;
@@ -236,7 +236,7 @@ public class GuiMailbox extends GuiNPCInterface implements IGuiData, ICustomScro
                drawMailBox(graphics, guiLeft, guiTop);
                matrixStack.pushPose();
                matrixStack.translate(guiLeft - ((1.0f - cos) * 193.0f), guiTop, 2.0f);
-               graphics.blit(mDoor, 8, 44, 0, 0, 178, 158);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, 8, 44, 0, 0, 178, 158);
                matrixStack.popPose();
                if (tick == 0) {
                   step = 6;
@@ -251,7 +251,7 @@ public class GuiMailbox extends GuiNPCInterface implements IGuiData, ICustomScro
                drawMailBox(graphics, guiLeft, guiTop + cos * 236.0f);
                matrixStack.pushPose();
                matrixStack.translate(guiLeft, guiTop + cos * 236.0f, 2.0f);
-               graphics.blit(mDoor, 8, 44, 0, 0, 178, 158);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, 8, 44, 0, 0, 178, 158);
                matrixStack.popPose();
                if (tick == 0) {
                   step = 0;
@@ -392,31 +392,31 @@ public class GuiMailbox extends GuiNPCInterface implements IGuiData, ICustomScro
       x = guiLeft + 8;
       int y = guiTop + 202;
       addButton(0, x, y, "mailbox.read")
-              .setSize(58, 14)
+              .setSizes(58, 14)
               .setTexture(buttons)
               .setIsEnabled(selected != null)
               .setHoverTexts("mailbox.hover.read");
       addButton(1, x + 59, y, "mailbox.write")
-              .setSize(58, 14)
+              .setSizes(58, 14)
               .setTexture(buttons)
               .setHoverTexts("mailbox.hover.write");
       addButton(2, x + 118, y, "gui.remove")
-              .setSize(58, 14)
+              .setSizes(58, 14)
               .setTexture(buttons)
               .setIsEnabled(selected != null)
               .setHoverTexts("mailbox.hover.del");
       addButton(3, x, y += 16, "gui.remove.all")
-              .setSize(58, 14)
+              .setSizes(58, 14)
               .setTexture(buttons)
               .setIsEnabled(!list.isEmpty())
               .setHoverTexts("mailbox.hover.delall");
       addButton(4, x + 59, y, "gui.clear")
-              .setSize(58, 14)
+              .setSizes(58, 14)
               .setTexture(buttons)
               .setIsEnabled(!list.isEmpty())
               .setHoverTexts("mailbox.hover.clear");
       addButton(5, x + 118, y, "display.hover.X")
-              .setSize(58, 14)
+              .setSizes(58, 14)
               .setTexture(buttons)
               .setHoverTexts("hover.exit");
    }
@@ -456,16 +456,16 @@ public class GuiMailbox extends GuiNPCInterface implements IGuiData, ICustomScro
       init();
    }
 
-   private void drawMailBox(GuiGraphics graphics, float u, float v) {
-      PoseStack matrixStack = graphics.pose();
+   private void drawMailBox(GuiGraphicsExtractor graphics, float u, float v) {
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       matrixStack.pushPose();
       matrixStack.translate(u, v, 0.0f);
-      graphics.blit(mBox, 0, 0, 0, 0, 192, 236); // Box
+      noppes.npcs.client.util.GuiDraw.blit(graphics, mBox, 0, 0, 0, 0, 192, 236); // Box
       if (!scrollData.isEmpty()) {
-         graphics.blit(mList, 8, 45, 0, 0, 176, 156); // list
+         noppes.npcs.client.util.GuiDraw.blit(graphics, mList, 8, 45, 0, 0, 176, 156); // list
       }
       if (step == 3) {
-         graphics.blit(mDoor, -5, 44, 181, 0, 7, 158); // door
+         noppes.npcs.client.util.GuiDraw.blit(graphics, mDoor, -5, 44, 181, 0, 7, 158); // door
       }
       matrixStack.popPose();
       if (scroll != null) { scroll.setPos((int) u + 9, (int) v + 45); }

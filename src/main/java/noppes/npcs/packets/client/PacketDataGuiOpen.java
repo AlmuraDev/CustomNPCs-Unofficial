@@ -4,8 +4,7 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.client.ClientProxy;
@@ -36,14 +35,13 @@ public class PacketDataGuiOpen extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         try {
             FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
             buffer.writeNbt(data);
             Minecraft minecraft = Minecraft.getInstance();
-            minecraft.setScreen(ClientProxy.getGui(gui, NoppesUtilServer.getEditingNpc(player), buffer));
+            minecraft.gui.setScreen(ClientProxy.getGui(gui, NoppesUtilServer.getEditingNpc(player), buffer));
         }
         catch (Exception e) { LogWriter.error("Error in gui: " + gui, e); }
         CustomNpcs.debugData.end("Packets");

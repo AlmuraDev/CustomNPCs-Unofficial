@@ -3,21 +3,19 @@ package noppes.npcs.client.renderer.obj;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.shared.common.util.LogWriter;
 
 import java.util.*;
 import java.util.List;
 
-@OnlyIn(Dist.CLIENT)
 public class ModelBuffer {
 
     /** parameterized rendered models */
     private static final List<ParameterizedModel> MODELS = new ArrayList<>();
     /** missing models so as not to freeze the client */
-    private static final List<ResourceLocation> NOT_FOUND = new ArrayList<>();
+    private static final List<Identifier> NOT_FOUND = new ArrayList<>();
 
     /**
      * Attempting to display an OBJ model
@@ -33,10 +31,10 @@ public class ModelBuffer {
      * @param colorMask - color of the mask applied to the model
      */
     public static void render(PoseStack matrixStack,
-                              MultiBufferSource bufferSource,
-                              ResourceLocation modelLocation,
+                              noppes.npcs.client.util.NopBufferSource bufferSource,
+                              Identifier modelLocation,
                               List<String> visibleMeshes,
-                              Map<String, ResourceLocation> materialTextures,
+                              Map<String, Identifier> materialTextures,
                               int lightMap, int overlay, int colorMask) {
         render(getParameterizedModel(modelLocation, visibleMeshes, materialTextures, false, colorMask), matrixStack, bufferSource, lightMap, overlay);
     }
@@ -50,10 +48,10 @@ public class ModelBuffer {
      * @param lightMap - [0 <-> 15728880] lighting shade "LightTexture"
      * @param overlay - [0 <-> 655360] lighting from the world "OverlayTexture"
      */
-    public static void render(ParameterizedModel model, PoseStack matrixStack, MultiBufferSource bufferSource, int lightMap, int overlay) {
+    public static void render(ParameterizedModel model, PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource bufferSource, int lightMap, int overlay) {
         trimCache();
         if (model != null) {
-            try { model.render(matrixStack, bufferSource, lightMap, overlay, Minecraft.getInstance().getPartialTick(), null); }
+            try { model.render(matrixStack, bufferSource, lightMap, overlay, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false), null); }
             catch (Exception e) {
                 LogWriter.error("Error render OBJ model \"" + model.modelLocation + "\"", e);
                 NOT_FOUND.add(model.modelLocation);
@@ -70,9 +68,9 @@ public class ModelBuffer {
      * @param colorMask - color of the mask applied to the model
      * @return generated custom model
      */
-    public static ParameterizedModel getParameterizedModel(ResourceLocation modelLocation,
+    public static ParameterizedModel getParameterizedModel(Identifier modelLocation,
                                                            List<String> visibleMeshes,
-                                                           Map<String, ResourceLocation> materialTextures,
+                                                           Map<String, Identifier> materialTextures,
                                                            boolean reverseNormals, int colorMask) {
         if (modelLocation == null || NOT_FOUND.contains(modelLocation)) { return null; }
         ParameterizedModel model = new ParameterizedModel(modelLocation, visibleMeshes, materialTextures, reverseNormals, colorMask);
@@ -84,8 +82,11 @@ public class ModelBuffer {
                 break;
             }
         }
-        if (model.objModel == null) { model.load(); }
-        if (model.objModel == null) { NOT_FOUND.add(modelLocation); return null; }
+        if (!model.isLoaded()) {
+            try { model.load(); }
+            catch (Exception e) { LogWriter.error("Error loading OBJ model \"" + modelLocation + "\"", e); }
+        }
+        if (!model.isLoaded()) { NOT_FOUND.add(modelLocation); return null; }
         if (!found) { MODELS.add(model); }
         return model;
     }

@@ -1,5 +1,7 @@
 package noppes.npcs.client.gui;
 
+import noppes.npcs.NBTTags;
+
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,16 +10,16 @@ import java.util.Optional;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.client.EntityUtil;
 import noppes.npcs.client.controllers.ClientCloneController;
 import noppes.npcs.client.gui.util.GuiNPCInterface;
@@ -77,7 +79,7 @@ public class GuiNpcMobSpawner extends GuiNPCInterface implements IGuiData, ICust
       addButton(2, x, y += 138, "spawner.mobspawner")
               .setSize(82, 20);
       addButton(66, x, y + 22, "gui.done")
-              .setSize(80, 20)
+              .setSizes(80, 20)
               .setHoverTexts("hover.exit");
       if (showingClones != 0 && showingClones != 2) { showEntities(); }
       else {
@@ -148,15 +150,15 @@ public class GuiNpcMobSpawner extends GuiNPCInterface implements IGuiData, ICust
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      if (compound.contains("NPCData", 10)) {
-         Optional<Entity> entityO = EntityType.create(compound.getCompound("NPCData"), player.level());
+      if (NBTTags.has(compound, "NPCData", 10)) {
+         Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound.getCompoundOrEmpty("NPCData"), player.level()));
          if (entityO.isPresent() && entityO.get() instanceof LivingEntity entity) { selectNpc = entity; }
          else { selectNpc = null; }
          return;
       }
-      ListTag nbtList = compound.getList("List", 8);
+      ListTag nbtList = compound.getListOrEmpty("List");
       list.clear();
-      for(int i = 0; i < nbtList.size(); ++i) { list.add(nbtList.getString(i)); }
+      for(int i = 0; i < nbtList.size(); ++i) { list.add(nbtList.getStringOr(i, "")); }
       scroll.setList(list);
    }
 
@@ -182,16 +184,16 @@ public class GuiNpcMobSpawner extends GuiNPCInterface implements IGuiData, ICust
    private @Nullable CompoundTag getCompound() {
       String sel = scroll.getSelected();
       if (sel.isEmpty()) { return null; }
-      if (showingClones == 0) { return ClientCloneController.Instance.getCloneData(player.createCommandSourceStack(), sel, activeTab); }
+      if (showingClones == 0) { return ClientCloneController.Instance.getCloneData(null, sel, activeTab); }
       // Vanilla Mobs
       if (minecraft != null && minecraft.level != null) {
-         ResourceLocation loc = EntityUtil.getAllEntities(Minecraft.getInstance().level, false).get(sel);
-         EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(loc);
+         Identifier loc = EntityUtil.getAllEntities(Minecraft.getInstance().level, false).get(sel);
+         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(loc);
          if (type != null) {
-            Entity entity = type.create(minecraft.level);
+            Entity entity = type.create(minecraft.level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
             if (entity == null) { return null; }
             CompoundTag compound = new CompoundTag();
-            entity.saveAsPassenger(compound);
+            noppes.npcs.util.Compat.saveEntity(entity, compound);
             return compound;
          }
       }
@@ -200,9 +202,9 @@ public class GuiNpcMobSpawner extends GuiNPCInterface implements IGuiData, ICust
 
    // New from Unofficial (BetaZavr)
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!hasSubGui() && player != null) {
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
          if (selectNpc != null) { drawNpc(graphics, selectNpc, 210, 130, 1.0f, (int) (3 * player.level().getGameTime() % 360), 0, 0); }
          matrixStack.translate(0.0f, 0.0f, 1.0f);
@@ -229,15 +231,15 @@ public class GuiNpcMobSpawner extends GuiNPCInterface implements IGuiData, ICust
 
    private void resetEntity() {
       if (GuiNpcMobSpawner.showingClones == 0) { // client
-         CompoundTag npcNbt = ClientCloneController.Instance.getCloneData(player.createCommandSourceStack(), scroll.getSelected(), activeTab);
+         CompoundTag npcNbt = ClientCloneController.Instance.getCloneData(null, scroll.getSelected(), activeTab);
          if (npcNbt == null) { return; }
-         Optional<Entity> entityO = EntityType.create(npcNbt, player.level());
+         Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(npcNbt, player.level()));
          if (entityO.isPresent() && entityO.get() instanceof LivingEntity living) { selectNpc = living; }
       }
       else if (GuiNpcMobSpawner.showingClones == 1) { // mob
-         for (EntityType<?> ent : ForgeRegistries.ENTITY_TYPES.getValues()) {
+         for (EntityType<?> ent : BuiltInRegistries.ENTITY_TYPE.stream().toList()) {
             try {
-               Entity e = ent.create(player.level());
+               Entity e = ent.create(player.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
                if (e != null && ent.getDescriptionId().equals(scroll.getSelected()) && e instanceof LivingEntity living) {
                   selectNpc = living;
                }

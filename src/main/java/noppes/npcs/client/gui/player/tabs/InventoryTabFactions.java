@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 public class InventoryTabFactions extends AbstractTab {
 
    public InventoryTabFactions() {
-      super(1, 0, 0, new ItemStack(Items.RED_BANNER, 1), Component.translatable("menu.factions"));
+      super(1, 0, 0, new ItemStack(Items.BANNER.pick(net.minecraft.world.item.DyeColor.RED), 1), Component.translatable("menu.factions"));
       setFocused(false);
    }
 

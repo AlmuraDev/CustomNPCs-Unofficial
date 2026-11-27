@@ -2,14 +2,13 @@ package noppes.npcs.shared.common;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Supplier;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkEvent.Context;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.api.NpcAPI;
@@ -32,15 +31,15 @@ public abstract class PacketServerBasic extends PacketBasic {
 
    public abstract boolean toolAllowed(ItemStack item);
 
-   public static <MSG> void handle(MSG msg, Supplier<Context> ctx) {
-      ctx.get().enqueueWork(() -> {
-         PacketServerBasic parent = (PacketServerBasic) msg;
-         if (ctx.get().getSender() == null) {
+   public static void handle(PacketServerBasic msg, IPayloadContext ctx) {
+      {
+         PacketServerBasic parent = msg;
+         if (!(ctx.player() instanceof ServerPlayer sender)) {
             LogWriter.error("Error receiving packet \"" + msg.getClass().getSimpleName() + "\" - sender missing");
             return;
          }
          parent.ctx = ctx;
-         parent.player = ctx.get().getSender();
+         parent.player = sender;
          parent.iPlayer = (PlayerWrapper<?>) Objects.requireNonNull(NpcAPI.Instance()).getIEntity(parent.player);
          parent.npc = NoppesUtilServer.getEditingNpc(parent.player);
          try {
@@ -59,12 +58,11 @@ public abstract class PacketServerBasic extends PacketBasic {
                      return;
                   }
                }
-               if (!parent.toolAllowed(parent.player.getInventory().getSelected())) { parent.warn(prs.toString()); }
+               if (!parent.toolAllowed(parent.player.getInventory().getSelectedItem())) { parent.warn(prs.toString()); }
                else { parent.handle(); }
             }
          } catch (Exception e) { LOGGER.error(e); }
-      });
-      ctx.get().setPacketHandled(true);
+      }
    }
 
    protected void permission(String permissions) {

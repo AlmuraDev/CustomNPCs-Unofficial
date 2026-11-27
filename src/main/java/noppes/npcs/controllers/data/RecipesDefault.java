@@ -1,7 +1,7 @@
 package noppes.npcs.controllers.data;
 
 import net.minecraft.core.NonNullList;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -18,8 +18,8 @@ import javax.annotation.Nonnull;
 public class RecipesDefault {
 
    /**
-    * @param nameIn - ResourceLocation path name
-    * @param group - ResourceLocation namespace name
+    * @param nameIn - Identifier path name
+    * @param group - Identifier namespace name
     * @param result - product
     * @param isShaped - strict recipe according to the crafting table
     * @param isKnown - players can know it without being detected
@@ -31,9 +31,9 @@ public class RecipesDefault {
       String name = NoppesUtilServer.validPath(nameIn);
       RecipeController rData = RecipeController.getInstance();
       while (rData.containsName(name)) { name += "_"; }
-      NonNullList<Ingredient> ingredients = NonNullList.create();
-      for (int slotId = 0; slotId < stacks.length; slotId ++) { ingredients.add(slotId, Ingredient.of(stacks[slotId])); }
-      RecipeCarpentry recipe = new RecipeCarpentry(new ResourceLocation(CustomNpcs.MODID, name), group, wight, height,
+      NonNullList<ItemStack[]> ingredients = NonNullList.create();
+      for (int slotId = 0; slotId < stacks.length; slotId ++) { ingredients.add(slotId, stacks[slotId]); }
+      RecipeCarpentry recipe = new RecipeCarpentry(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, name), group, wight, height,
               wight <= 3 && height <= 3, isShaped, ingredients, result);
       recipe.isKnown = isKnown;
       recipe.availability.clear();
@@ -74,7 +74,7 @@ public class RecipesDefault {
          stacks = new ItemStack[16][];
          variants = new ItemStack[] { new ItemStack(Items.IRON_INGOT) };
          stacks[0] = variants; stacks[1] = variants; stacks[2] = variants; stacks[3] = variants;
-         stacks[4] = variants; stacks[5] = new ItemStack[] { paper }; stacks[6] = new ItemStack[] { new ItemStack(Items.WHITE_DYE) }; stacks[7] = variants;
+         stacks[4] = variants; stacks[5] = new ItemStack[] { paper }; stacks[6] = new ItemStack[] { new ItemStack(Items.DYE.white()) }; stacks[7] = variants;
          stacks[8] = variants; stacks[9] = variants; stacks[10] = variants; stacks[11] = variants;
          stacks[12] = new ItemStack[] { new ItemStack(Items.LAPIS_LAZULI, 3) }; stacks[13] = new ItemStack[] { empty }; stacks[14] = new ItemStack[] { empty }; stacks[15] = new ItemStack[] { new ItemStack(Items.LAPIS_LAZULI, 3) };
          addRecipe("npc_mailbox_metal", "npc_mailbox", new ItemStack(CustomBlocks.mailbox_item), true, true, 4, 4, stacks);
@@ -84,7 +84,7 @@ public class RecipesDefault {
          stacks[0] = variants; stacks[1] = variants; stacks[2] = variants;
          stacks[3] = variants; stacks[4] = new ItemStack[] { paper }; stacks[5] = variants;
          stacks[6] = variants; stacks[7] = variants; stacks[8] = variants;
-         stacks[9] = new ItemStack[] { new ItemStack(Items.RED_DYE, 2) }; stacks[10] = new ItemStack[] { new ItemStack(Blocks.COBBLESTONE) }; stacks[11] = new ItemStack[] { new ItemStack(Items.IRON_INGOT) };
+         stacks[9] = new ItemStack[] { new ItemStack(Items.DYE.red(), 2) }; stacks[10] = new ItemStack[] { new ItemStack(Blocks.COBBLESTONE) }; stacks[11] = new ItemStack[] { new ItemStack(Items.IRON_INGOT) };
          addRecipe("npc_mailbox_stone", "npc_mailbox", new ItemStack(CustomBlocks.mailbox2_item), true, true, 3, 4, stacks);
          // wooden mailbox
          variants = new ItemStack[] { new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.SPRUCE_PLANKS), new ItemStack(Items.BIRCH_PLANKS),
@@ -94,7 +94,7 @@ public class RecipesDefault {
          stacks[0] = variants; stacks[1] = variants; stacks[2] = variants;
          stacks[3] = variants; stacks[4] = new ItemStack[] { paper }; stacks[5] = variants;
          stacks[6] = variants; stacks[7] = variants; stacks[8] = variants;
-         stacks[9] = new ItemStack[] { new ItemStack(Items.BLACK_DYE, 2) }; stacks[10] = new ItemStack[] { new ItemStack(Blocks.ANDESITE) }; stacks[11] = new ItemStack[] { new ItemStack(Items.IRON_INGOT) };
+         stacks[9] = new ItemStack[] { new ItemStack(Items.DYE.black(), 2) }; stacks[10] = new ItemStack[] { new ItemStack(Blocks.ANDESITE) }; stacks[11] = new ItemStack[] { new ItemStack(Items.IRON_INGOT) };
          addRecipe("npc_mailbox_wooden", "npc_mailbox", new ItemStack(CustomBlocks.mailbox3_item), true, true, 3, 4, stacks);
       }
    }

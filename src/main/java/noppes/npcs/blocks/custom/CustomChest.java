@@ -1,5 +1,7 @@
 package noppes.npcs.blocks.custom;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -27,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
@@ -48,7 +50,7 @@ import javax.annotation.Nullable;
 
 public class CustomChest extends BlockInterface implements SimpleWaterloggedBlock, ICustomElement, EntityBlock {
 
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     protected static final VoxelShape CHEST_SHAPE = Block.box(1.0D, 0.0D, 1.0D, 15.0D, 14.0D, 15.0D);
@@ -60,18 +62,18 @@ public class CustomChest extends BlockInterface implements SimpleWaterloggedBloc
     public CustomChest(@Nonnull Properties properties, @Nonnull CompoundTag nbtBlock) {
         super(properties);
         nbtData = nbtBlock;
-        isChest = nbtBlock.contains("IsChest", 1) && nbtBlock.getBoolean("IsChest");
+        isChest = NBTTags.has(nbtBlock, "IsChest", 1) && nbtBlock.getBooleanOr("IsChest", false);
 
-        if (nbtBlock.get("AABB") instanceof ListTag tagList && tagList.getElementType() == (byte) 6 && tagList.size() > 5) {
-            SHAPE = Shapes.create(new AABB(tagList.getDouble(0), tagList.getDouble(1), tagList.getDouble(2),
-                    tagList.getDouble(3), tagList.getDouble(4), tagList.getDouble(5)));
+        if (nbtBlock.get("AABB") instanceof ListTag tagList && noppes.npcs.NBTTags.listType(tagList) == (byte) 6 && tagList.size() > 5) {
+            SHAPE = Shapes.create(new AABB(tagList.getDoubleOr(0, 0.0D), tagList.getDoubleOr(1, 0.0D), tagList.getDoubleOr(2, 0.0D),
+                    tagList.getDoubleOr(3, 0.0D), tagList.getDoubleOr(4, 0.0D), tagList.getDoubleOr(5, 0.0D)));
         }
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, Boolean.FALSE));
     }
 
     @Override
     public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
-        return nbtData.contains("IsLadder", 1) ? nbtData.getBoolean("IsLadder") : super.isLadder(state, level, pos, entity);
+        return NBTTags.has(nbtData, "IsLadder", 1) ? nbtData.getBooleanOr("IsLadder", false) : super.isLadder(state, level, pos, entity);
     }
 
     @Override
@@ -79,9 +81,9 @@ public class CustomChest extends BlockInterface implements SimpleWaterloggedBloc
 
     @Override
     @SuppressWarnings("deprecation")
-    public @Nonnull BlockState updateShape(@Nonnull BlockState state, @Nonnull Direction direction, @Nonnull BlockState nextStage, @Nonnull LevelAccessor level, @Nonnull BlockPos pos, @Nonnull BlockPos nextPos) {
+    protected @Nonnull BlockState updateShape(@Nonnull BlockState state, @Nonnull net.minecraft.world.level.LevelReader level, @Nonnull net.minecraft.world.level.ScheduledTickAccess ticks, @Nonnull BlockPos pos, @Nonnull Direction direction, @Nonnull BlockPos nextPos, @Nonnull BlockState nextStage, @Nonnull net.minecraft.util.RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
         return state;
     }
@@ -112,28 +114,30 @@ public class CustomChest extends BlockInterface implements SimpleWaterloggedBloc
     public void setPlacedBy(@Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState state, @Nullable LivingEntity placer, @Nonnull ItemStack item) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof CustomTileEntityChest tile) {
-            if (item.hasTag() && item.getTag() != null && item.getTag().contains("BlockEntityTag")) {
-                tile.load(item.getTag().getCompound("BlockEntityTag"));
+            if (noppes.npcs.util.Compat.hasTag(item) && noppes.npcs.util.Compat.getTag(item) != null && noppes.npcs.util.Compat.getTag(item).contains("BlockEntityTag")) {
+                noppes.npcs.util.Compat.loadBlockEntity(tile, noppes.npcs.util.Compat.getTag(item).getCompoundOrEmpty("BlockEntityTag"));
             }
         }
     }
 
     @Override
     @SuppressWarnings("deprecation")
-    public void onRemove(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState nextState, boolean isMoving) {
+    protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean isMoving) {
+      BlockState nextState = level.getBlockState(pos);
         if (!state.is(nextState.getBlock())) {
             BlockEntity blockentity = level.getBlockEntity(pos);
             if (blockentity instanceof net.minecraft.world.Container container) {
                 Containers.dropContents(level, pos, container);
                 level.updateNeighbourForOutputSignal(pos, this);
             }
-            super.onRemove(state, level, pos, nextState, isMoving);
+            super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
         }
     }
 
     @Override
     @SuppressWarnings("deprecation")
-    public @Nonnull InteractionResult use(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull Player player, @Nonnull InteractionHand hand, @Nonnull BlockHitResult hit) {
+    protected @Nonnull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+      InteractionHand hand = InteractionHand.MAIN_HAND;
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
@@ -156,7 +160,7 @@ public class CustomChest extends BlockInterface implements SimpleWaterloggedBloc
                 (containerId, playerInventory, playerEntity) -> new ContainerChestCustom(containerId, playerInventory, chest),
                 chest.getDisplayName()
         );
-        net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer, menuProvider, pos);
+        serverPlayer.openMenu(menuProvider, buf -> buf.writeBlockPos(pos));
 
         return InteractionResult.CONSUME;
     }
@@ -212,7 +216,7 @@ public class CustomChest extends BlockInterface implements SimpleWaterloggedBloc
 
     @Override
     @SuppressWarnings("deprecation")
-    public int getAnalogOutputSignal(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         BlockEntity tile = level.getBlockEntity(pos);
         if (tile instanceof net.minecraft.world.Container container) {
             return AbstractContainerMenu.getRedstoneSignalFromContainer(container);
@@ -221,20 +225,20 @@ public class CustomChest extends BlockInterface implements SimpleWaterloggedBloc
     }
 
     @Override
-    public String getCustomName() { return nbtData.getString("RegistryName"); }
+    public String getCustomName() { return nbtData.getStringOr("RegistryName", ""); }
 
     @Override
     public INbt getCustomNbt() { return new NBTWrapper(nbtData); }
 
     @Override
     public int getElementType() {
-        if (nbtData.contains("BlockType", 1)) { return nbtData.getByte("BlockType"); }
+        if (NBTTags.has(nbtData, "BlockType", 1)) { return nbtData.getByteOr("BlockType", (byte) 0); }
         return 2;
     }
 
     @Override
     public boolean showInCreative() {
-        return !nbtData.contains("ShowInCreative", 1) || nbtData.getBoolean("ShowInCreative");
+        return !NBTTags.has(nbtData, "ShowInCreative", 1) || nbtData.getBooleanOr("ShowInCreative", false);
     }
 
 }

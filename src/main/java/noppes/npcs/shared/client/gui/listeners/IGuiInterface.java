@@ -1,18 +1,16 @@
 package noppes.npcs.shared.client.gui.listeners;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.shared.client.gui.components.*;
 
 import javax.annotation.Nullable;
 import java.util.List;
 
 @SuppressWarnings("unused")
-@OnlyIn(Dist.CLIENT)
 public interface IGuiInterface {
 
     void add(IComponentGui element);
@@ -56,7 +54,7 @@ public interface IGuiInterface {
     // New fields from Unofficial (BetaZavr)
     void drawHoverText(String text, Object... args);
 
-    void drawWait(GuiGraphics graphics);
+    void drawWait(GuiGraphicsExtractor graphics);
 
     List<Component> getHoverText();
 

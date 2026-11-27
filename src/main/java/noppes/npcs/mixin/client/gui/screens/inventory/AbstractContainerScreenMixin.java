@@ -1,13 +1,15 @@
 package noppes.npcs.mixin.client.gui.screens.inventory;
 
+import noppes.npcs.NBTTags;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Rarity;
 import noppes.npcs.CustomNpcs;
@@ -24,15 +26,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class AbstractContainerScreenMixin {
 
     @Unique
-    private static final ResourceLocation[] NPCS$RARITY_LOCATIONS = new ResourceLocation[] {
-            new ResourceLocation(CustomNpcs.MODID, "textures/item/rarity/0.png"),
-            new ResourceLocation(CustomNpcs.MODID, "textures/item/rarity/1.png"),
-            new ResourceLocation(CustomNpcs.MODID, "textures/item/rarity/2.png"),
-            new ResourceLocation(CustomNpcs.MODID, "textures/item/rarity/3.png"),
-            new ResourceLocation(CustomNpcs.MODID, "textures/item/rarity/4.png")
+    private static final Identifier[] NPCS$RARITY_LOCATIONS = new Identifier[] {
+            Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/item/rarity/0.png"),
+            Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/item/rarity/1.png"),
+            Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/item/rarity/2.png"),
+            Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/item/rarity/3.png"),
+            Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/item/rarity/4.png")
     };
 
-    @Inject(at = {@At("RETURN")}, method = {"findSlot"}, cancellable = true)
+    @Inject(at = {@At("RETURN")}, method = {"getHoveredSlot(DD)Lnet/minecraft/world/inventory/Slot;"}, cancellable = true)
     private void npcs$findSlot(double mouseX, double mouseY, CallbackInfoReturnable<Slot> cir) {
         if ((Object) this instanceof GuiBasicContainer<?> modGui) {
             cir.setReturnValue(modGui.findSlot(mouseX, mouseY, cir.getReturnValue()));
@@ -43,8 +45,8 @@ public class AbstractContainerScreenMixin {
      * @author BetaZavr
      * @reason Shows the rarity of the item in the inventory slot
      */
-    @Inject(method = "renderSlot", at = @At("HEAD"))
-    public void npcs$renderSlot(GuiGraphics graphics, Slot slotIn, CallbackInfo ci) {
+    @Inject(method = "extractSlot", at = @At("HEAD"))
+    public void npcs$renderSlot(GuiGraphicsExtractor graphics, Slot slotIn, int mouseX, int mouseY, CallbackInfo ci) {
         if (CustomNpcs.ShowRarityItem && slotIn.hasItem()) {
             int type = 0;
             float[] color = null; // [ red, green, blue, alpha ]
@@ -61,13 +63,13 @@ public class AbstractContainerScreenMixin {
                     };
                 }
             }
-            if (slotIn.getItem().getTag() != null && slotIn.getItem().getTag().contains("RarityShow", 10)) {
-                CompoundTag nbt = slotIn.getItem().getTag().getCompound("RarityShow");
-                if (nbt.contains("color", 3) || nbt.contains("color", 4) ||
-                        nbt.contains("color", 8)) {
+            if (noppes.npcs.util.Compat.getTag(slotIn.getItem()) != null && NBTTags.has(noppes.npcs.util.Compat.getTag(slotIn.getItem()), "RarityShow", 10)) {
+                CompoundTag nbt = noppes.npcs.util.Compat.getTag(slotIn.getItem()).getCompoundOrEmpty("RarityShow");
+                if (NBTTags.has(nbt, "color", 3) || NBTTags.has(nbt, "color", 4) ||
+                        NBTTags.has(nbt, "color", 8)) {
                     int c;
-                    if (nbt.contains("color", 4)) {
-                        c = (int) nbt.getLong("color");
+                    if (NBTTags.has(nbt, "color", 4)) {
+                        c = (int) nbt.getLongOr("color", 0L);
                         color = new float[] {
                                 (float)(c >> 16 & 255) / 255.0F,
                                 (float)(c >> 8 & 255) / 255.0F,
@@ -77,10 +79,10 @@ public class AbstractContainerScreenMixin {
                     }
                     else {
                         c = -1;
-                        if (nbt.contains("color", 3)) { c = nbt.getInt("color"); }
-                        else if (nbt.contains("color", 4)) { c = (int) nbt.getLong("color"); }
+                        if (NBTTags.has(nbt, "color", 3)) { c = nbt.getIntOr("color", 0); }
+                        else if (NBTTags.has(nbt, "color", 4)) { c = (int) nbt.getLongOr("color", 0L); }
                         else {
-                            try { c = Integer.getInteger(nbt.getString("color")); } catch (Exception ignored) { }
+                            try { c = Integer.getInteger(nbt.getStringOr("color", "")); } catch (Exception ignored) { }
                         }
                         color = new float[] {
                                 (float)(c >> 16 & 255) / 255.0F,
@@ -90,8 +92,8 @@ public class AbstractContainerScreenMixin {
                         };
                     }
                 }
-                else if (nbt.contains("rarity", 8)) {
-                    String name = nbt.getString("rarity");
+                else if (NBTTags.has(nbt, "rarity", 8)) {
+                    String name = nbt.getStringOr("rarity", "");
                     for (Rarity r : Rarity.values()) {
                         if (r != Rarity.COMMON && r.name().equalsIgnoreCase(name)) {
                             TextColor textColor = r.getStyleModifier().apply(Style.EMPTY).getColor();
@@ -108,18 +110,18 @@ public class AbstractContainerScreenMixin {
                         }
                     }
                 }
-                if (nbt.contains("type", 3)) { type = nbt.getInt("type") % NPCS$RARITY_LOCATIONS.length; }
+                if (NBTTags.has(nbt, "type", 3)) { type = nbt.getIntOr("type", 0) % NPCS$RARITY_LOCATIONS.length; }
             }
             if (color != null) {
-                PoseStack matrixStack = graphics.pose();
+                com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
                 matrixStack.pushPose();
-                RenderSystem.enableBlend();
+                // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
                 matrixStack.translate(slotIn.x, slotIn.y, 1.0F);
                 matrixStack.scale(0.0625f, 0.0625f, 0.0625f);
-                RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
+                noppes.npcs.client.util.GuiDraw.setColor(color[0], color[1], color[2], color[3]);
                 GuiNpcUtil.drawTexturedModalRect(graphics, NPCS$RARITY_LOCATIONS[type], 0, 0, 256, 256, 256.0f);
-                RenderSystem.disableBlend();
-                RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+                // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
+                noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
                 matrixStack.popPose();
             }
         }

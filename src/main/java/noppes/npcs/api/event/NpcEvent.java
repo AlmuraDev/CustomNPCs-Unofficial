@@ -1,5 +1,7 @@
 package noppes.npcs.api.event;
 
+import net.neoforged.bus.api.ICancellableEvent;
+
 import java.util.*;
 
 import net.minecraft.resources.ResourceKey;
@@ -8,7 +10,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.eventbus.api.Cancelable;
 import noppes.npcs.ai.CombatHandler;
 import noppes.npcs.api.IPos;
 import noppes.npcs.api.interfaces.EventName;
@@ -52,9 +53,8 @@ public class NpcEvent extends CustomNPCsEvent {
       }
    }
 
-   @Cancelable
-   @EventName(EnumScriptType.NEED_BLOCK_DAMAGED)
-   public static class NeedBlockDamage extends NpcEvent {
+      @EventName(EnumScriptType.NEED_BLOCK_DAMAGED)
+   public static class NeedBlockDamage extends NpcEvent implements ICancellableEvent {
 
       public IDamageSource damageSource;
       public boolean isBlocked;
@@ -68,9 +68,8 @@ public class NpcEvent extends CustomNPCsEvent {
       }
    }
 
-   @Cancelable
-   @EventName(EnumScriptType.DAMAGED)
-   public static class DamagedEvent extends NpcEvent {
+      @EventName(EnumScriptType.DAMAGED)
+   public static class DamagedEvent extends NpcEvent implements ICancellableEvent {
       public final IDamageSource damageSource;
       public final IEntity<?> source;
       public float damage;
@@ -98,9 +97,8 @@ public class NpcEvent extends CustomNPCsEvent {
       }
    }
 
-   @Cancelable
-   @EventName(EnumScriptType.ATTACK_MELEE)
-   public static class MeleeAttackEvent extends NpcEvent {
+      @EventName(EnumScriptType.ATTACK_MELEE)
+   public static class MeleeAttackEvent extends NpcEvent implements ICancellableEvent {
       public final IEntityLiving<?> target;
       public float damage;
 
@@ -166,9 +164,8 @@ public class NpcEvent extends CustomNPCsEvent {
 
    }
 
-   @Cancelable
-   @EventName(EnumScriptType.INTERACT)
-   public static class InteractEvent extends NpcEvent {
+      @EventName(EnumScriptType.INTERACT)
+   public static class InteractEvent extends NpcEvent implements ICancellableEvent {
       public final IPlayer<?> player;
 
       public InteractEvent(ICustomNpc<?> npc, Player playerIn) {
@@ -177,9 +174,8 @@ public class NpcEvent extends CustomNPCsEvent {
       }
    }
 
-   @Cancelable
-   @EventName(EnumScriptType.TARGET_LOST)
-   public static class TargetLostEvent extends NpcEvent {
+      @EventName(EnumScriptType.TARGET_LOST)
+   public static class TargetLostEvent extends NpcEvent implements ICancellableEvent {
       public final IEntityLiving<?> entity;
 
       public TargetLostEvent(ICustomNpc<?> npc, LivingEntity entityIn) {
@@ -188,9 +184,8 @@ public class NpcEvent extends CustomNPCsEvent {
       }
    }
 
-   @Cancelable
-   @EventName(EnumScriptType.TARGET)
-   public static class TargetEvent extends NpcEvent {
+      @EventName(EnumScriptType.TARGET)
+   public static class TargetEvent extends NpcEvent implements ICancellableEvent {
       public IEntityLiving<?> entity;
 
       public TargetEvent(ICustomNpc<?> npc, LivingEntity entityIn) {
@@ -210,9 +205,8 @@ public class NpcEvent extends CustomNPCsEvent {
    }
 
    // New from Unofficial (BetaZavr)
-   @Cancelable
-   @EventName(EnumScriptType.CUSTOM_TELEPORT)
-   public static class CustomNpcTeleport extends NpcEvent {
+      @EventName(EnumScriptType.CUSTOM_TELEPORT)
+   public static class CustomNpcTeleport extends NpcEvent implements ICancellableEvent {
 
       public IPos pos;
       public IPos portal;
@@ -222,7 +216,7 @@ public class NpcEvent extends CustomNPCsEvent {
          super(npc);
          pos = posIn;
          portal = portalIn;
-         dimension = dimensionIn.location().toString();
+         dimension = dimensionIn.identifier().toString();
       }
 
    }

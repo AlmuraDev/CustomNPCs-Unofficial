@@ -1,5 +1,7 @@
 package noppes.npcs.items;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -10,8 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.api.item.INPCToolItem;
 import noppes.npcs.client.NoppesUtil;
 import noppes.npcs.client.gui.GuiNpcMobSpawnerAdd;
@@ -33,7 +34,7 @@ import java.util.List;
 public class ItemNpcCloner extends Item implements INPCToolItem {
 
    public ItemNpcCloner() {
-      super((new Properties()).stacksTo(1));
+      super((noppes.npcs.util.Reg.itemProps()).stacksTo(1));
    }
 
    @Override
@@ -44,15 +45,15 @@ public class ItemNpcCloner extends Item implements INPCToolItem {
          boolean summon = false;
          ItemStack stackCloner = player.getMainHandItem();
          if (data.overlay.isPressedShift()) {
-            CompoundTag nbt = stackCloner.getTag();
-            if (nbt != null && nbt.contains("Settings", 10)) {
-               CompoundTag nbtData = nbt.getCompound("Settings");
-               if (nbtData.getBoolean("isServerClone")) {
+            CompoundTag nbt = noppes.npcs.util.Compat.getTag(stackCloner);
+            if (nbt != null && NBTTags.has(nbt, "Settings", 10)) {
+               CompoundTag nbtData = nbt.getCompoundOrEmpty("Settings");
+               if (nbtData.getBooleanOr("isServerClone", false)) {
                   Packets.sendServer(new SPacketToolMobSpawner(true, false, context.getClickedPos().above(),
-                          nbtData.getString("Name"), nbtData.getInt("Tab"), new CompoundTag()));
+                          nbtData.getStringOr("Name", ""), nbtData.getIntOr("Tab", 0), new CompoundTag()));
                } else {
                   Packets.sendServer(new SPacketToolMobSpawner(false, false,
-                       context.getClickedPos().above(), "", -1, nbtData.getCompound("EntityNBT")));
+                       context.getClickedPos().above(), "", -1, nbtData.getCompoundOrEmpty("EntityNBT")));
                }
                summon = true;
             }
@@ -61,7 +62,7 @@ public class ItemNpcCloner extends Item implements INPCToolItem {
             Entity rayTraceEntity = Util.instance.getLookEntity(player, 4.0d, false);
             if (rayTraceEntity instanceof EntityNPCInterface) {
                CompoundTag compound = new CompoundTag();
-               if (!rayTraceEntity.save(compound)) { return InteractionResult.FAIL; }
+               if (!noppes.npcs.util.Compat.saveEntity(rayTraceEntity, compound)) { return InteractionResult.FAIL; }
                ServerCloneController.Instance.cleanTags(compound);
                try {
                   Packets.sendServer(new SPacketCloneSet(compound));
@@ -76,26 +77,29 @@ public class ItemNpcCloner extends Item implements INPCToolItem {
    }
 
    // New from Unofficial (BetaZavr)
-   @OnlyIn(Dist.CLIENT)
    @Override
-   public void appendHoverText(@Nonnull ItemStack stack, @Nullable Level worldIn, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
+   public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, net.minecraft.world.item.component.TooltipDisplay tooltipDisplay, java.util.function.Consumer<Component> tooltipAdder, net.minecraft.world.item.TooltipFlag flagIn) {
+      Level worldIn = tooltipContext.level();
+      List<Component> list = new java.util.ArrayList<>();
+      try {
       list.add(Component.translatable("info.item.cloner"));
-      CompoundTag nbt = stack.getTag();
-      if (nbt == null || !nbt.contains("Settings", 10)) {
+      CompoundTag nbt = noppes.npcs.util.Compat.getTag(stack);
+      if (nbt == null || !NBTTags.has(nbt, "Settings", 10)) {
          list.add(Component.translatable("info.item.cloner.empty.0"));
          list.add(Component.translatable("info.item.cloner.empty.1"));
       } else {
-         list.add(Component.translatable("info.item.cloner.set.0", nbt.getCompound("Settings").getString("Name")));
+         list.add(Component.translatable("info.item.cloner.set.0", nbt.getCompoundOrEmpty("Settings").getStringOr("Name", "")));
          list.add(Component.translatable("info.item.cloner.set.1"));
       }
    }
+      finally { list.forEach(tooltipAdder); }
+   }
 
-   @OnlyIn(Dist.CLIENT)
    @Override
    public boolean isFoil(@Nonnull ItemStack stack) {
-      CompoundTag nbt = stack.getTag();
-      return super.isFoil(stack) || (nbt != null && nbt.contains("Settings", 10) &&
-              !nbt.getCompound("Settings").getString("Name").isEmpty());
+      CompoundTag nbt = noppes.npcs.util.Compat.getTag(stack);
+      return super.isFoil(stack) || (nbt != null && NBTTags.has(nbt, "Settings", 10) &&
+              !nbt.getCompoundOrEmpty("Settings").getStringOr("Name", "").isEmpty());
    }
 
 }

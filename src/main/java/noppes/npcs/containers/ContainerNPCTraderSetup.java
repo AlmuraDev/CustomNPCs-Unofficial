@@ -7,8 +7,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomContainer;
 import noppes.npcs.controllers.MarcetController;
 import noppes.npcs.controllers.data.Deal;
@@ -51,7 +50,6 @@ public class ContainerNPCTraderSetup extends AbstractContainerMenu {
    @Override
    public boolean stillValid(@NotNull Player playerIn) { return true; }
 
-   @OnlyIn(Dist.CLIENT)
    public void setSlotPos(int slotID, int[] newPos) {
       if (newPos == null || newPos.length < 2 || slotID < 0 || slotID > 9) { return; }
       slots.set(slotID, new Slot(deal.getMCInventoryProduct(), 0, newPos[0], newPos[1]));

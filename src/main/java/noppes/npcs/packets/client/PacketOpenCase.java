@@ -4,8 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilPlayer;
 import noppes.npcs.NoppesUtilServer;
@@ -47,7 +46,7 @@ public class PacketOpenCase extends PacketBasic {
         buf.writeInt(msg.map.size());
         for (ItemStack stack : msg.map.keySet()) {
             CompoundTag nbt = new CompoundTag();
-            stack.save(nbt);
+            noppes.npcs.util.Compat.saveStack(stack);
             nbt.putInt("CnpcStackSize", msg.map.get(stack));
             buf.writeNbt(nbt);
         }
@@ -60,9 +59,9 @@ public class PacketOpenCase extends PacketBasic {
         for (int i = 0; i < size; i++) {
             CompoundTag nbt = buf.readNbt();
             if (nbt != null) {
-                int count = nbt.getInt("CnpcStackSize");
+                int count = nbt.getIntOr("CnpcStackSize", 0);
                 nbt.remove("CnpcStackSize");
-                mapIn.put(ItemStack.of(nbt), count);
+                mapIn.put(noppes.npcs.util.Compat.loadStack(nbt), count);
             }
         }
         return new PacketOpenCase(dealID, mapIn);
@@ -71,14 +70,18 @@ public class PacketOpenCase extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
-    protected void handle() {
-        CustomNpcs.debugData.start("Packets");
-        if (!map.isEmpty()) {
-            Minecraft mc = Minecraft.getInstance();
-            mc.setScreen(new GuiOpenCase(mc.screen, dealID, map));
+    protected void handle() { new Client().run(); }
+
+    /** Client-only handling, in its own class so a dedicated server never loads or verifies it (1.20 stripped it with @OnlyIn). */
+    private final class Client {
+        void run() {
+            CustomNpcs.debugData.start("Packets");
+            if (!map.isEmpty()) {
+                Minecraft mc = Minecraft.getInstance();
+                mc.gui.setScreen(new GuiOpenCase(mc.gui.screen(), dealID, map));
+            }
+            CustomNpcs.debugData.end("Packets");
         }
-        CustomNpcs.debugData.end("Packets");
     }
 
 }

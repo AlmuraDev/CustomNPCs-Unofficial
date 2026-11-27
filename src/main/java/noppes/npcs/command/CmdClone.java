@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import net.minecraft.commands.CommandRuntimeException;
+import noppes.npcs.command.CommandRuntimeException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -28,7 +28,7 @@ public class CmdClone {
    public static LiteralArgumentBuilder<CommandSourceStack> register() {
       LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("clone");
       command.then(Commands.literal("list")
-              .requires((source) -> source.hasPermission(2))
+              .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, 2))
               .then(Commands.argument("tab", IntegerArgumentType.integer(0))
                       .suggests(getTabSuggests())
                       .executes((context) -> {
@@ -42,7 +42,7 @@ public class CmdClone {
                       })
               )
       );
-      command.then(Commands.literal("add").requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+      command.then(Commands.literal("add").requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
               .then(Commands.argument("npc", StringArgumentType.string())
                       .then(Commands.argument("tab", IntegerArgumentType.integer(0))
                               .suggests(getTabSuggests())
@@ -56,7 +56,7 @@ public class CmdClone {
                                           return 1;
                                       })
                               ))));
-      command.then(Commands.literal("remove").requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+      command.then(Commands.literal("remove").requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
               .then(Commands.argument("npc", StringArgumentType.string())
                       .then(Commands.argument("tab", IntegerArgumentType.integer(0))
                               .suggests(getTabSuggests())
@@ -74,7 +74,7 @@ public class CmdClone {
                                   return 1;
                               })
                       )));
-      command.then(Commands.literal("spawn").requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2)).then(Commands.argument("npc", StringArgumentType.string())
+      command.then(Commands.literal("spawn").requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2)).then(Commands.argument("npc", StringArgumentType.string())
               .then(Commands.argument("tab", IntegerArgumentType.integer(0))
                       .suggests(getTabSuggests())
                       .executes((context) -> {
@@ -92,7 +92,7 @@ public class CmdClone {
                                           return 1;
                                       })
                               )))));
-      command.then(Commands.literal("grid").requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+      command.then(Commands.literal("grid").requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
               .then(Commands.argument("npc", StringArgumentType.string())
                       .then(Commands.argument("tab", IntegerArgumentType.integer(0))
                               .suggests(getTabSuggests())
@@ -169,7 +169,7 @@ public class CmdClone {
       if (!list.isEmpty()) {
          EntityNPCInterface npc = list.get(0);
          CompoundTag compound = new CompoundTag();
-         if (npc.saveAsPassenger(compound)) {
+         if (noppes.npcs.util.Compat.saveEntity(npc, compound)) {
             ServerCloneController.Instance.addClone(compound, newName, tab);
          }
       }
@@ -185,7 +185,7 @@ public class CmdClone {
          throw new CommandRuntimeException(Component.literal("Location needed"));
       } else {
          Level world = context.getSource().getLevel();
-         Optional<Entity> p = EntityType.create(compound, world);
+         Optional<Entity> p = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, world));
          if (p.isEmpty()) { return; }
          Entity entity = p.get();
          entity.setPos((double) pos.getX() + 0.5D, (double) pos.getY() + 1.0D, (double) pos.getZ() + 0.5D);

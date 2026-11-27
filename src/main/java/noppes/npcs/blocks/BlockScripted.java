@@ -13,7 +13,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.SpawnPlacements.Type;
+import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.*;
@@ -38,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.common.ForgeHooks;
+import net.neoforged.neoforge.common.CommonHooks;
 import noppes.npcs.*;
 import noppes.npcs.blocks.tiles.TileScripted;
 import noppes.npcs.constants.EnumGuiType;
@@ -55,7 +55,7 @@ public class BlockScripted
    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
    public BlockScripted() {
-      super(Properties.copy(Blocks.STONE).sound(SoundType.STONE).strength(5.0F, 10.0F));
+      super(noppes.npcs.util.Reg.blockPropsFrom(Blocks.STONE).sound(SoundType.STONE).strength(5.0F, 10.0F));
       registerDefaultState(stateDefinition.any().setValue(WATERLOGGED, false));
    }
 
@@ -77,9 +77,10 @@ public class BlockScripted
 
    @Override
    @SuppressWarnings("deprecation")
-   public @Nonnull InteractionResult use(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Player playerIn, @Nonnull InteractionHand hand, @Nonnull BlockHitResult ray) {
+   protected @Nonnull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player playerIn, BlockHitResult ray) {
+      InteractionHand hand = InteractionHand.MAIN_HAND;
       if (!level.isClientSide() && playerIn instanceof ServerPlayer player) {
-         ItemStack heldItem = player.getInventory().getSelected();
+         ItemStack heldItem = player.getInventory().getSelectedItem();
          if (heldItem.getItem() != CustomItems.wand && heldItem.getItem() != CustomItems.scripter) {
             Vec3 vec = ray.getLocation();
             float x = (float)(vec.x - (double)pos.getX());
@@ -113,8 +114,8 @@ public class BlockScripted
 
    @Override
    @SuppressWarnings("deprecation")
-   public void entityInside(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Entity entityIn) {
-      if (!level.isClientSide) {
+   protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entityIn, net.minecraft.world.entity.InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+      if (!level.isClientSide()) {
          TileScripted tile = (TileScripted)level.getBlockEntity(pos);
          if (tile != null) { EventHooks.onScriptBlockCollide(tile, entityIn); }
       }
@@ -122,17 +123,17 @@ public class BlockScripted
 
    @Override
    public void handlePrecipitation(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Precipitation type) {
-      if (!level.isClientSide && type == Precipitation.RAIN) {
+      if (!level.isClientSide() && type == Precipitation.RAIN) {
          TileScripted tile = (TileScripted)level.getBlockEntity(pos);
          if (tile != null) { EventHooks.onScriptBlockRainFill(tile); }
       }
    }
 
    @Override
-   public void fallOn(Level level, @Nonnull BlockState state, @Nonnull BlockPos pos, @Nonnull Entity entity, float fallDistance) {
-      if (!level.isClientSide) {
+   public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
+      if (!level.isClientSide()) {
          TileScripted tile = (TileScripted)level.getBlockEntity(pos);
-         if (tile != null) { fallDistance = EventHooks.onScriptBlockFallenUpon(tile, entity, fallDistance); }
+         if (tile != null) { fallDistance = EventHooks.onScriptBlockFallenUpon(tile, entity, (float) fallDistance); }
          super.fallOn(level, state, pos, entity, fallDistance);
       }
    }
@@ -140,7 +141,7 @@ public class BlockScripted
    @Override
    @SuppressWarnings("deprecation")
    public void attack(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Player player) {
-      if (!level.isClientSide) {
+      if (!level.isClientSide()) {
          TileScripted tile = (TileScripted)level.getBlockEntity(pos);
          if (tile != null) { EventHooks.onScriptBlockClicked(tile, player); }
       }
@@ -148,23 +149,24 @@ public class BlockScripted
 
    @Override
    @SuppressWarnings("deprecation")
-   public void onRemove(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull BlockState newState, boolean isMoving) {
-      if (!level.isClientSide) {
+   protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean isMoving) {
+      BlockState newState = level.getBlockState(pos);
+      if (!level.isClientSide()) {
          TileScripted tile = (TileScripted)level.getBlockEntity(pos);
          if (tile != null) { EventHooks.onScriptBlockBreak(tile); }
       }
-      super.onRemove(state, level, pos, newState, isMoving);
+      super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
    }
 
    @Override
-   public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
-      if (!level.isClientSide) {
+   public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack toolStack, boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
+      if (!level.isClientSide()) {
          TileScripted tile = (TileScripted)level.getBlockEntity(pos);
          if (tile != null && EventHooks.onScriptBlockHarvest(tile, player)) {
             return false;
          }
       }
-      return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+      return super.onDestroyedByPlayer(state, level, pos, player, toolStack, willHarvest, fluid);
    }
 
    @Override
@@ -174,8 +176,8 @@ public class BlockScripted
    }
 
    @Override
-   public void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
-      if (!level.isClientSide) {
+   public void onBlockExploded(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+      if (!level.isClientSide()) {
          TileScripted tile = (TileScripted)level.getBlockEntity(pos);
          if (tile != null && EventHooks.onScriptBlockExploded(tile)) {
             return;
@@ -187,8 +189,9 @@ public class BlockScripted
 
    @Override
    @SuppressWarnings("deprecation")
-   public void neighborChanged(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Block neighborBlock, @Nonnull BlockPos pos2, boolean isMoving) {
-      if (!level.isClientSide) {
+   protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @javax.annotation.Nullable net.minecraft.world.level.redstone.Orientation orientation, boolean isMoving) {
+      BlockPos pos2 = pos;
+      if (!level.isClientSide()) {
          TileScripted tile = (TileScripted)level.getBlockEntity(pos);
          if (tile == null) { return; }
          EventHooks.onScriptBlockNeighborChanged(tile, pos2);
@@ -226,8 +229,8 @@ public class BlockScripted
       return tile != null && tile.isLadder;
    }
 
-   @Override
-   public boolean isValidSpawn(BlockState state, BlockGetter level, BlockPos pos, Type type, @Nullable EntityType<?> entityType) {
+   
+   public boolean isValidSpawn(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.SpawnPlacementType type, @Nullable EntityType<?> entityType) {
       return true;
    }
 
@@ -239,9 +242,9 @@ public class BlockScripted
 
    @Override
    @SuppressWarnings("deprecation")
-   public boolean isPathfindable(@Nonnull BlockState state, BlockGetter level, @Nonnull BlockPos pos, @Nonnull PathComputationType type) {
-      TileScripted tile = (TileScripted)level.getBlockEntity(pos);
-      return tile != null && tile.isPassable;
+   protected boolean isPathfindable(BlockState state, PathComputationType type) {
+      // 26.3 asks without a position, so the tile's own passable flag can't be read here
+      return super.isPathfindable(state, type);
    }
 
    @Override
@@ -261,8 +264,8 @@ public class BlockScripted
       if (f == -1.0F) {
          return 0.0F;
       } else {
-         int i = ForgeHooks.isCorrectToolForDrops(state, player) ? 30 : 100;
-         return player.getDigSpeed(state, pos) / f / (float)i;
+         int i = player.hasCorrectToolForDrops(state) ? 30 : 100;
+         return player.getDestroySpeed(state, pos) / f / (float)i;
       }
    }
 
@@ -291,14 +294,14 @@ public class BlockScripted
 
    @Override
    @SuppressWarnings("deprecation")
-   public @Nonnull BlockState updateShape(BlockState state_0, @Nonnull Direction side, @Nonnull BlockState state_1, @Nonnull LevelAccessor level, @Nonnull BlockPos pos_0, @Nonnull BlockPos pos_1) {
+   protected @Nonnull BlockState updateShape(BlockState state_0, @Nonnull net.minecraft.world.level.LevelReader level, @Nonnull net.minecraft.world.level.ScheduledTickAccess ticks, @Nonnull BlockPos pos_0, @Nonnull Direction side, @Nonnull BlockPos pos_1, @Nonnull BlockState state_1, @Nonnull net.minecraft.util.RandomSource random) {
       if (state_0.getValue(WATERLOGGED)) {
-         level.scheduleTick(pos_0, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+         ticks.scheduleTick(pos_0, Fluids.WATER, Fluids.WATER.getTickDelay(level));
       }
       return state_0;
    }
 
    @Override
-   public PushReaction getPistonPushReaction(BlockState state) { return PushReaction.BLOCK; }
+   public PushReaction getPistonPushReaction(BlockState state) { return PushReaction.IMMOVEABLE; }
 
 }

@@ -17,9 +17,7 @@ public interface IPathMixin {
 
     @Accessor List<Node> getNodes();
 
-    @Accessor @Nullable Set<Target> getTargetNodes();
 
-    @Mutable @Accessor void setTargetNodes(@Nullable Set<Target> newTargetNodes);
 
     @Accessor boolean getReached();
 
@@ -31,12 +29,8 @@ public interface IPathMixin {
 
     @Mutable @Accessor void setTarget(BlockPos newTarget);
 
-    @Accessor Node[] getOpenSet();
 
-    @Mutable @Accessor void setOpenSet(Node[] newOpenSet);
 
-    @Accessor Node[] getClosedSet();
 
-    @Mutable @Accessor void setClosedSet(Node[] newClosedSet);
 
 }

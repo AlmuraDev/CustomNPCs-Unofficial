@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(value = MerchantOffer.class, priority = 499)
 public interface IMerchantOfferMixin {
 
-    @Mutable @Accessor void setBaseCostA(ItemStack newBaseCostA);
+    @Mutable @Accessor void setBaseCostA(net.minecraft.world.item.trading.ItemCost newBaseCostA);
 
-    @Mutable @Accessor void setCostB(ItemStack newCostA);
+    @Mutable @Accessor void setCostB(java.util.Optional<net.minecraft.world.item.trading.ItemCost> newCostB);
 
     @Mutable @Accessor void setResult(ItemStack newResult);
 

@@ -1,5 +1,7 @@
 package noppes.npcs.client.gui;
 
+import noppes.npcs.NBTTags;
+
 import java.awt.*;
 import java.lang.reflect.Modifier;
 import java.util.*;
@@ -8,7 +10,7 @@ import java.util.List;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
@@ -83,7 +85,7 @@ public class SubGuiNpcMobSpawnerSelector extends GuiBasic
       }
       else { showEntities(); }
       addButton(0, guiLeft + 171, guiTop + 170, "gui.done")
-              .setSize(80, 20)
+              .setSizes(80, 20)
               .setHoverTexts("hover.exit");
       addButton(1, guiLeft + 171, guiTop + 192, "gui.cancel")
               .setSize(80, 20);
@@ -129,14 +131,14 @@ public class SubGuiNpcMobSpawnerSelector extends GuiBasic
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      if (compound.contains("NPCData", 10)) {
-         Optional<Entity> entity = EntityType.create(compound.getCompound("NPCData"), player.level());
+      if (NBTTags.has(compound, "NPCData", 10)) {
+         Optional<Entity> entity = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound.getCompoundOrEmpty("NPCData"), player.level()));
          select = entity.isPresent() && entity.get() instanceof LivingEntity living ? living : null;
          return;
       }
-      ListTag nbtList = compound.getList("List", 8);
+      ListTag nbtList = compound.getListOrEmpty("List");
       List<String> list = new ArrayList<>();
-      for (int i = 0; i < nbtList.size(); ++i) { list.add(nbtList.getString(i)); }
+      for (int i = 0; i < nbtList.size(); ++i) { list.add(nbtList.getStringOr(i, "")); }
       scroll.setList(list);
       if (spawnData != null) {
          scroll.setSelected(Util.instance.deleteColor(spawnData.getTitle().getString()));
@@ -153,7 +155,7 @@ public class SubGuiNpcMobSpawnerSelector extends GuiBasic
 
    // New from Unofficial (BetaZavr)
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       if (select != null && minecraft.level != null) {
@@ -168,7 +170,7 @@ public class SubGuiNpcMobSpawnerSelector extends GuiBasic
          }
          drawNpc(graphics, select, 210, 80, 1.0f, rot, 0, cursor);
       }
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       matrixStack.pushPose();
       matrixStack.translate(0.0f, 0.0f, 1.0f);
       graphics.fill(guiLeft + 181, guiTop + 4, guiLeft + 242, guiTop + 90, new Color(0xFF808080).getRGB());
@@ -210,14 +212,14 @@ public class SubGuiNpcMobSpawnerSelector extends GuiBasic
       if (sel.isEmpty()) { return null; }
       CompoundTag nbtEntity = null;
       if (showingClones == 0) {
-         nbtEntity = ClientCloneController.Instance.getCloneData(player.createCommandSourceStack(), sel, activeTab);
+         nbtEntity = ClientCloneController.Instance.getCloneData(null, sel, activeTab);
          if (nbtEntity != null) { nbtEntity.putBoolean("ClientClone", true); }
       }
       else if (showingClones == 1) {
          for (Map.Entry<EntityType<? extends Entity>, Class<? extends Entity>> entry : EntityUtil.getAllEntitiesClasses(player.level()).entrySet()) {
             if (entry.getKey().getDescriptionId().equals(sel)) {
-               Entity entity = entry.getKey().create(player.level());
-               if (entity instanceof LivingEntity) { entity.saveAsPassenger(nbtEntity = new CompoundTag()); }
+               Entity entity = entry.getKey().create(player.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
+               if (entity instanceof LivingEntity) { noppes.npcs.util.Compat.saveEntity(entity, nbtEntity = new CompoundTag()); }
             }
          }
       }
@@ -228,9 +230,9 @@ public class SubGuiNpcMobSpawnerSelector extends GuiBasic
       String sel = scroll.getSelected();
       if (scroll.getNormalSelected().getContents() instanceof TranslatableContents tr) { sel = tr.getKey(); }
       if (showingClones == 0) {
-         CompoundTag npcNbt = ClientCloneController.Instance.getCloneData(player.createCommandSourceStack(), sel, activeTab);
+         CompoundTag npcNbt = ClientCloneController.Instance.getCloneData(null, sel, activeTab);
          if (npcNbt != null) {
-            Optional<Entity> entityO = EntityType.create(npcNbt, player.level());
+            Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(npcNbt, player.level()));
             select = null;
             if (entityO.isPresent() && entityO.get() instanceof LivingEntity entity) {
                npcNbt.putBoolean("ClientClone", true);
@@ -246,11 +248,11 @@ public class SubGuiNpcMobSpawnerSelector extends GuiBasic
       else if (showingClones == 1) {
          for (Map.Entry<EntityType<? extends Entity>, Class<? extends Entity>> entry : EntityUtil.getAllEntitiesClasses(player.level()).entrySet()) {
             if (entry.getKey().getDescriptionId().equals(sel)) {
-               Entity entity = entry.getKey().create(player.level());
+               Entity entity = entry.getKey().create(player.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
                if (entity instanceof LivingEntity) {
                   select = (LivingEntity) entity;
                   CompoundTag npcNbt = new CompoundTag();
-                  entity.saveAsPassenger(npcNbt);
+                  noppes.npcs.util.Compat.saveEntity(entity, npcNbt);
                   npcNbt.remove("ClientClone");
                   if (spawnData instanceof JobSpawnerNbtData jobData) {
                      jobData.load(npcNbt);
@@ -279,7 +281,7 @@ public class SubGuiNpcMobSpawnerSelector extends GuiBasic
          if (entry.getKey().getDescriptionId().contains("entity." + CustomNpcs.MODID + ".")) { continue; }
          try {
             if (classes.contains(entry.getValue()) || !LivingEntity.class.isAssignableFrom(entry.getValue()) || Modifier.isAbstract(entry.getValue().getModifiers())) { continue; }
-            Entity entity = entry.getKey().create(player.level());
+            Entity entity = entry.getKey().create(player.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
             if (!(entity instanceof Mob)) { continue; }
             list.add(entry.getKey().getDescriptionId());
             classes.add(entry.getValue());

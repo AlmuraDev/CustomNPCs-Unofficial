@@ -1,27 +1,26 @@
 package noppes.npcs.client.renderer.effects;
 
+import noppes.npcs.NBTTags;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.extensions.common.IClientMobEffectExtensions;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.potions.CustomMobEffect;
 
 import javax.annotation.Nonnull;
 
-@OnlyIn(Dist.CLIENT)
 public class CustomMobEffectRenderer implements IClientMobEffectExtensions {
 
     protected final @Nonnull CustomMobEffect effect;
     protected final @Nonnull Minecraft mc;
-    protected ResourceLocation resource;
+    protected Identifier resource;
     protected boolean isLoad = false;
     protected boolean visibleInInventory;
     protected boolean visibleInGui;
@@ -43,38 +42,32 @@ public class CustomMobEffectRenderer implements IClientMobEffectExtensions {
         return visibleInGui;
     }
 
+    /** The effect's 256x256 icon drawn into the icon box. */
+    private void drawIcon(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+        graphics.blit(resource, x, y, x + width, y + height, 0.0F, 1.0F, 0.0F, 1.0F);
+    }
+
     @Override
-    public boolean renderInventoryIcon(MobEffectInstance effect, EffectRenderingInventoryScreen<?> screen, GuiGraphics graphics, int x, int y, int blitOffset) {
+    public boolean extractInventoryIcon(MobEffectInstance effect, net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen,
+                                        GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
         if (!isLoad) { load(); }
-        PoseStack matrixStack = graphics.pose();
-        matrixStack.pushPose();
-        matrixStack.translate((float) x, (float) y + 7.0f, 0.0f);
-        matrixStack.scale(0.0703125f, 0.0703125f, 1.0f);
-        graphics.blit(resource, 0, 0, 0, 0, 256, 256);
-        matrixStack.popPose();
+        drawIcon(graphics, x, y, width, height);
         return true;
     }
 
     @Override
-    public boolean renderGuiIcon(MobEffectInstance effect, Gui gui, GuiGraphics graphics, int x, int y, float z, float alpha) {
+    public boolean extractHudIcon(MobEffectInstance effect, net.minecraft.client.gui.Hud hud, GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
         if (!isLoad) { load(); }
-        PoseStack matrixStack = graphics.pose();
-        matrixStack.pushPose();
-        graphics.setColor(1.0F, 1.0F, 1.0F, alpha);
-        matrixStack.translate((float) x + 3.0f, (float) y + 3.0f, 0.0f);
-        matrixStack.scale(0.0703125f, 0.0703125f, 1.0f);
-        graphics.blit(resource, 0, 0, 0, 0, 256, 256);
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        matrixStack.popPose();
+        drawIcon(graphics, x, y, width, height);
         return true;
     }
 
     private void load() {
         if (isLoad) { return; }
-        resource = new ResourceLocation(CustomNpcs.MODID, "textures/mob_effect/" + effect.getCustomName() + ".png");
+        resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/mob_effect/" + effect.getCustomName() + ".png");
         CompoundTag nbtData = effect.getCustomNbt().getMCNBT();
-        visibleInInventory = !nbtData.contains("VisibleInInventory", 1) || nbtData.getBoolean("VisibleInInventory");
-        visibleInGui = !nbtData.contains("VisibleInGui", 1) || nbtData.getBoolean("VisibleInGui");
+        visibleInInventory = !NBTTags.has(nbtData, "VisibleInInventory", 1) || nbtData.getBooleanOr("VisibleInInventory", false);
+        visibleInGui = !NBTTags.has(nbtData, "VisibleInGui", 1) || nbtData.getBooleanOr("VisibleInGui", false);
         isLoad = true;
     }
 

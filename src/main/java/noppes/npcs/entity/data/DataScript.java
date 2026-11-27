@@ -2,7 +2,7 @@ package noppes.npcs.entity.data;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.*;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 import noppes.npcs.EventHooks;
 import noppes.npcs.constants.EnumScriptType;
 import noppes.npcs.controllers.scripts.ScriptContainer;
@@ -38,15 +38,15 @@ public class DataScript extends BaseScriptData {
               .append(Component.literal("\"; UUID: \"").withStyle(ChatFormatting.DARK_GRAY))
               .append(Component.literal(npc != null ? npc.getUUID().toString() : "null").withStyle(ChatFormatting.GRAY))
               .append(Component.literal("\" in ").withStyle(ChatFormatting.DARK_GRAY));
-      String dimID = npc == null || npc.level() == null ? "overworld" : npc.level().dimensionTypeId().location().toString();
+      String dimID = npc == null || npc.level() == null ? "overworld" : noppes.npcs.util.Compat.dimensionTypeId(npc.level()).identifier().toString();
       double x = npc != null ? Math.round(npc.getX() * 100.0d) / 100.0d : 0.0d;
       double y = npc != null ? Math.round(npc.getY() * 100.0d) / 100.0d : 0.0d;
       double z = npc != null ? Math.round(npc.getZ() * 100.0d) / 100.0d : 0.0d;
       MutableComponent posClick = Component.literal("dimension ID:" + dimID + "; X:" + x + "; Y:" + y + "; Z:" + z);
       Style style = posClick.getStyle().withColor(ChatFormatting.BLUE)
               .withUnderlined(true)
-              .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/noppes world tp @p " + dimID + " " + x + " " + y + " "+z))
-              .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("script.hover.error.pos.tp")));
+              .withClickEvent(new ClickEvent.RunCommand( "/noppes world tp @p " + dimID + " " + x + " " + y + " "+z))
+              .withHoverEvent(new HoverEvent.ShowText( Component.translatable("script.hover.error.pos.tp")));
       posClick.setStyle(style);
       return message.append(Component.literal("; Side: " + (isClient() ? "Client" : "Server")).withStyle(ChatFormatting.DARK_GRAY));
    }

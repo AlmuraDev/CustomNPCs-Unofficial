@@ -31,7 +31,7 @@ public class SchematicBlockData {
         nbtTile = null;
         if (stateIn.getBlock() instanceof EntityBlock && level != null) {
             BlockEntity tile = level.getBlockEntity(posIn);
-            if (tile != null) { nbtTile = tile.saveWithFullMetadata(); }
+            if (tile != null) { nbtTile = noppes.npcs.util.Compat.saveBlockEntity(tile); }
         }
     }
 
@@ -45,7 +45,7 @@ public class SchematicBlockData {
                     new BlockHitResult(new Vec3(0.0f, 0.0f, 0.0f), Direction.DOWN, BlockPos.ZERO, false)));
         }
         nbtTile = null;
-        if (stack.hasTag() && stack.getTag() != null) { nbtTile = stack.getTag().copy(); }
+        if (noppes.npcs.util.Compat.hasTag(stack) && noppes.npcs.util.Compat.getTag(stack) != null) { nbtTile = noppes.npcs.util.Compat.getTag(stack).copy(); }
     }
 
     public void set(BlockPos pos) {
@@ -59,7 +59,7 @@ public class SchematicBlockData {
                 BlockEntity tile = level.getBlockEntity(pos);
                 if (tile == null && state.getBlock() instanceof EntityBlock entityBlock) { tile = entityBlock.newBlockEntity(pos, state); }
                 if (tile != null) {
-                    tile.load(nbtTile);
+                    noppes.npcs.util.Compat.loadBlockEntity(tile, nbtTile);
                     nbtTile.putInt("x", pos.getX());
                     nbtTile.putInt("y", pos.getY());
                     nbtTile.putInt("z", pos.getZ());

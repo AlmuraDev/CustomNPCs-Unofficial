@@ -5,7 +5,7 @@ import net.minecraft.world.item.Item;
 public class ItemMounter extends Item {
 
    public ItemMounter() {
-      super((new Properties()).stacksTo(1));
+      super((noppes.npcs.util.Reg.itemProps()).stacksTo(1));
    }
 
 }

@@ -1,5 +1,7 @@
 package noppes.npcs.api.wrapper.gui;
 
+import noppes.npcs.NBTTags;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -14,7 +16,7 @@ import noppes.npcs.util.Util;
 public abstract class CustomGuiComponentWrapper implements ICustomGuiComponent {
 
    public static CustomGuiComponentWrapper createFromNBT(CompoundTag nbt) {
-      return switch (nbt.getInt("type")) {
+      return switch (nbt.getIntOr("type", 0)) {
          case 0 -> (new CustomGuiButtonWrapper()).fromNBT(nbt);
          case 1 -> (new CustomGuiLabelWrapper()).fromNBT(nbt);
          case 2 -> (new CustomGuiTexturedRectWrapper()).fromNBT(nbt);
@@ -159,12 +161,12 @@ public abstract class CustomGuiComponentWrapper implements ICustomGuiComponent {
       nbt.putInt("id", id);
       nbt.putBoolean("enabled", enabled);
       nbt.putBoolean("visible", visible);
-      nbt.putUUID("uniqueId", uniqueId);
+      noppes.npcs.util.Compat.putUUID(nbt, "uniqueId", uniqueId);
       nbt.putIntArray("pos", new int[]{ posX, posY });
       nbt.putIntArray("size", new int[]{ width, height });
       if (hoverText != null) {
          ListTag list = new ListTag();
-         for (Component component : hoverText) { list.add(StringTag.valueOf(Component.Serializer.toJson(component))); }
+         for (Component component : hoverText) { list.add(StringTag.valueOf(noppes.npcs.util.Compat.componentToJson(component))); }
          if (!list.isEmpty()) { nbt.put("hover", list); }
       }
       nbt.putInt("type", getType());
@@ -172,16 +174,16 @@ public abstract class CustomGuiComponentWrapper implements ICustomGuiComponent {
    }
 
    public CustomGuiComponentWrapper fromNBT(CompoundTag nbt) {
-      setId(nbt.getInt("id"));
-      setEnabled(nbt.getBoolean("enabled"));
-      setVisible(nbt.getBoolean("visible"));
-      uniqueId = nbt.getUUID("uniqueId");
-      setPos(nbt.getIntArray("pos")[0], nbt.getIntArray("pos")[1]);
-      setSize(nbt.getIntArray("size")[0], nbt.getIntArray("size")[1]);
+      setId(nbt.getIntOr("id", 0));
+      setEnabled(nbt.getBooleanOr("enabled", false));
+      setVisible(nbt.getBooleanOr("visible", false));
+      uniqueId = noppes.npcs.util.Compat.getUUID(nbt, "uniqueId");
+      setPos(nbt.getIntArray("pos").orElse(new int[0])[0], nbt.getIntArray("pos").orElse(new int[0])[1]);
+      setSize(nbt.getIntArray("size").orElse(new int[0])[0], nbt.getIntArray("size").orElse(new int[0])[1]);
       hoverText.clear();
-      if (nbt.contains("hover", 9)) {
-         ListTag list = nbt.getList("hover", 8);
-         for (int i = 0; i < list.size(); ++i) { hoverText.add(Component.Serializer.fromJson(list.getString(i))); }
+      if (NBTTags.has(nbt, "hover", 9)) {
+         ListTag list = nbt.getListOrEmpty("hover");
+         for (int i = 0; i < list.size(); ++i) { hoverText.add(noppes.npcs.util.Compat.componentFromJson(list.getStringOr(i, ""))); }
       }
       return this;
    }

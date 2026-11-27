@@ -1,9 +1,11 @@
 package noppes.npcs.packets.server;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.controllers.MarcetController;
@@ -43,13 +45,13 @@ public class SPacketDealSave extends PacketServerBasic {
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         MarcetController mData = MarcetController.getInstance();
-        if (data.contains("DealID", 3)) {
+        if (NBTTags.has(data, "DealID", 3)) {
             mData.loadDeal(data);
             for (Marcet marcet : new ArrayList<>(mData.markets.values())) {
                 boolean nasInMarcet = false;
                 for (MarcetSection section : new ArrayList<>(marcet.sections.values())) {
                     for (Deal deal : new ArrayList<>(section.deals)) {
-                        if (deal.getId() == data.getInt("DealID")) {
+                        if (deal.getId() == data.getIntOr("DealID", 0)) {
                             nasInMarcet = true;
                             deal.load(data);
                         }

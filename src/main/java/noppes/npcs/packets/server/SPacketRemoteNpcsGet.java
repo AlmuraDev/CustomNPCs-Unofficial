@@ -15,7 +15,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -81,7 +81,7 @@ public class SPacketRemoteNpcsGet extends PacketServerBasic {
                else if (entity instanceof Animal) { nbt.putInt("Type", 3); }
             }
             else { nbt.putInt("Type", 0); }
-            nbt.putString("Name", Component.Serializer.toJson(entity.getName()));
+            nbt.putString("Name", noppes.npcs.util.Compat.componentToJson(entity.getName()));
             nbt.putString("Class", entity.getClass().getSimpleName());
             ListTag posList = new ListTag();
             posList.add(DoubleTag.valueOf(entity.getX()));

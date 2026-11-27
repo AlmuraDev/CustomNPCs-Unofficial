@@ -1,5 +1,9 @@
 package noppes.npcs.controllers;
 
+import net.minecraft.world.item.crafting.RecipeHolder;
+
+import noppes.npcs.NBTTags;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -9,14 +13,13 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.inventory.RecipeBookType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.api.handler.IRecipeHandler;
@@ -32,11 +35,9 @@ import javax.annotation.Nonnull;
 // Changed by Unofficial (BetaZavr)
 public class RecipeController implements IRecipeHandler {
 
-   public static final RecipeBookType CRAFTING_CUSTOM_GLOBAL = RecipeBookType.create("CRAFTING_CUSTOM_GLOBAL");
-   public static final RecipeBookType CRAFTING_CUSTOM_ANVIL = RecipeBookType.create("CRAFTING_CUSTOM_ANVIL");
 
    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
-           DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, CustomNpcs.MODID);
+           DeferredRegister.create(BuiltInRegistries.RECIPE_SERIALIZER, CustomNpcs.MODID);
    static {
       RECIPE_SERIALIZERS.register("npcs_carpentry", () -> RecipeCarpentry.CARPENTRY_RECIPE);
    }
@@ -55,7 +56,7 @@ public class RecipeController implements IRecipeHandler {
    }
 
    @Override
-   public boolean delete(String id) { return delete(new ResourceLocation(id)); }
+   public boolean delete(String id) { return delete(Identifier.parse(id)); }
 
    @Override
    public List<INpcRecipe> getGlobalRecipes(String group) {
@@ -73,17 +74,17 @@ public class RecipeController implements IRecipeHandler {
 
    @Override
    public RecipeCarpentry addRecipe(String name, String group, boolean global, ItemStack result, Object... objects) {
-      RecipeCarpentry recipe = RecipeCarpentry.createRecipe(new ResourceLocation(CustomNpcs.MODID, name), group, global, true, result, objects);
+      RecipeCarpentry recipe = RecipeCarpentry.createRecipe(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, name), group, global, true, result, objects);
       return addAndSaveRecipe(recipe);
    }
 
    @Override
    public RecipeCarpentry addRecipe(String name, String group, boolean global, ItemStack result, int width, int height, ItemStack... objects) {
-      NonNullList<Ingredient> list = NonNullList.create();
+      NonNullList<ItemStack[]> list = NonNullList.create();
       for(ItemStack item : objects) {
-         if (!item.isEmpty()) { list.add(Ingredient.of(item)); }
+         if (!item.isEmpty()) { list.add(new ItemStack[] { item }); }
       }
-      RecipeCarpentry recipe = new RecipeCarpentry(new ResourceLocation(CustomNpcs.MODID, name), group, width, height, global, true, list, result);
+      RecipeCarpentry recipe = new RecipeCarpentry(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, name), group, width, height, global, true, list, result);
       return addAndSaveRecipe(recipe);
    }
 
@@ -149,39 +150,39 @@ public class RecipeController implements IRecipeHandler {
    }
 
    private void loadCategories(File file) throws Exception {
-      CompoundTag compound = NbtIo.readCompressed(new FileInputStream(file));
+      CompoundTag compound = noppes.npcs.util.Compat.readCompressed(new FileInputStream(file));
       globalRecipes.clear();
       anvilRecipes.clear();
-      int version = compound.getInt("Version");
+      int version = compound.getIntOr("Version", 0);
       if (version < 3) {
-         ListTag list = compound.getList("Data", 10);
+         ListTag list = compound.getListOrEmpty("Data");
          for(int i = 0; i < list.size(); ++i) {
-            RecipeCarpentry recipe = RecipeCarpentry.create(list.getCompound(i));
+            RecipeCarpentry recipe = RecipeCarpentry.create(list.getCompoundOrEmpty(i));
             Map<String, List<RecipeCarpentry>> map = recipe.isGlobal ? globalRecipes : anvilRecipes;
             if (!map.containsKey("main")) { map.put("main", new ArrayList<>()); }
             map.get("main").add(recipe);
          }
       }
       else if (version == 3) {
-         ListTag list = compound.getList("Data", 10);
+         ListTag list = compound.getListOrEmpty("Data");
          for (int i = 0; i < list.size(); i++) {
-            CompoundTag nbtG = list.getCompound(i);
-            if (!nbtG.contains("GroupName", 8)) { continue; }
-            Map<String, List<RecipeCarpentry>> map = nbtG.getBoolean("isGlobal") ? globalRecipes : anvilRecipes;
-            if (!map.containsKey(nbtG.getString("GroupName"))) { map.put(nbtG.getString("GroupName"), new ArrayList<>()); }
-            for (int j = 0; j < nbtG.getList("Recipes", 10).size(); j++) {
-               map.get(nbtG.getString("GroupName"))
-                       .add(RecipeCarpentry.create(nbtG.getList("Recipes", 10).getCompound(j)));
+            CompoundTag nbtG = list.getCompoundOrEmpty(i);
+            if (!NBTTags.has(nbtG, "GroupName", 8)) { continue; }
+            Map<String, List<RecipeCarpentry>> map = nbtG.getBooleanOr("isGlobal", false) ? globalRecipes : anvilRecipes;
+            if (!map.containsKey(nbtG.getStringOr("GroupName", ""))) { map.put(nbtG.getStringOr("GroupName", ""), new ArrayList<>()); }
+            for (int j = 0; j < nbtG.getListOrEmpty("Recipes").size(); j++) {
+               map.get(nbtG.getStringOr("GroupName", ""))
+                       .add(RecipeCarpentry.create(nbtG.getListOrEmpty("Recipes").getCompoundOrEmpty(j)));
             }
          }
       }
       else {
          for (int i = 0; i < 2; i++) {
-            CompoundTag groups = compound.getCompound(i == 0 ? "GlobalRecipes" : "AnvilRecipes");
-            for(String group : groups.getAllKeys()) {
-               ListTag list = groups.getList(group, 10);
+            CompoundTag groups = compound.getCompoundOrEmpty(i == 0 ? "GlobalRecipes" : "AnvilRecipes");
+            for(String group : groups.keySet()) {
+               ListTag list = groups.getListOrEmpty(group);
                for(int j = 0; j < list.size(); ++j) {
-                  RecipeCarpentry recipe = RecipeCarpentry.create(list.getCompound(j));
+                  RecipeCarpentry recipe = RecipeCarpentry.create(list.getCompoundOrEmpty(j));
                   Map<String, List<RecipeCarpentry>> map = i == 0 ? globalRecipes : anvilRecipes;
                   if (!map.containsKey(group)) { map.put(group, new ArrayList<>()); }
                   map.get(group).add(recipe);
@@ -210,7 +211,7 @@ public class RecipeController implements IRecipeHandler {
          File file = new File(saveDir, "recipes.dat_new");
          File file1 = new File(saveDir, "recipes.dat_old");
          File file2 = new File(saveDir, "recipes.dat");
-         NbtIo.writeCompressed(compound, new FileOutputStream(file));
+         noppes.npcs.util.Compat.writeCompressed(compound, new FileOutputStream(file));
          //if (CustomNpcs.VerboseDebug) { NBTJsonUtil.SaveFile(new File(saveDir, "recipes.json"), compound); }
          if (file1.exists() && !file1.delete()) { LogWriter.debug("Error delete \"" + file1.getName() + "\" file"); }
          if (!file2.renameTo(file1) || (file2.exists() && !file2.delete())) { LogWriter.debug("Error delete or rename \"" + file2.getName() + "\" file"); }
@@ -219,7 +220,7 @@ public class RecipeController implements IRecipeHandler {
       catch (Exception e) { LogWriter.error(e); }
    }
 
-   public RecipeCarpentry getRecipe(ResourceLocation id) {
+   public RecipeCarpentry getRecipe(Identifier id) {
       for (int i = 0; i < 2; i++) {
          for (Map.Entry<String, List<RecipeCarpentry>> entry : (i == 0 ? globalRecipes : anvilRecipes).entrySet()) {
             for(RecipeCarpentry recipe : new ArrayList<>(entry.getValue())) {
@@ -259,7 +260,7 @@ public class RecipeController implements IRecipeHandler {
       return recipe;
    }
 
-   public boolean delete(ResourceLocation id) {
+   public boolean delete(Identifier id) {
       if (CustomNpcs.Server != null) {
          RecipeCarpentry recipe = getRecipe(id);
          if (recipe != null) {
@@ -298,21 +299,8 @@ public class RecipeController implements IRecipeHandler {
       Packets.send(player, new PacketSync(18, new CompoundTag(), false));
    }
 
-   public List<Recipe<?>> getKnownRecipes() {
-      List<Recipe<?>> list = new ArrayList<>();
-      RecipeManager manager = CustomNpcs.proxy.getRecipeManager();
-      if (manager != null) {
-         List<CraftingRecipe> crafting = manager.getAllRecipesFor(RecipeType.CRAFTING);
-         for (int i = 0; i < 2; i++) {
-            for (List<RecipeCarpentry> group : (i == 0 ? globalRecipes.values() : anvilRecipes.values())) {
-               for (RecipeCarpentry recipe : new ArrayList<>(group)) {
-                  if (recipe.isKnown() && crafting.contains(recipe)) { list.add(recipe); }
-               }
-            }
-         }
-      }
-      return list;
-   }
+   /** The known global recipes (26.3 recipe books only list datapack recipes, so nothing to award). */
+   public List<RecipeHolder<?>> getKnownRecipes() { return new ArrayList<>(); }
 
    public void deleteGroup(boolean isGlobal, String group) {
       if (CustomNpcs.Server != null) {
@@ -337,7 +325,7 @@ public class RecipeController implements IRecipeHandler {
    private RecipeCarpentry createNewRecipe(boolean isGlobal, String group) {
       String name = "new";
       while (containsName(name)) { name += "_"; }
-      return new RecipeCarpentry(new ResourceLocation(CustomNpcs.MODID, name), group,
+      return new RecipeCarpentry(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, name), group,
               isGlobal ? 3 : 4, isGlobal ? 3 : 4, isGlobal, true,
               NonNullList.create(),
               new ItemStack(Blocks.COBBLESTONE));
@@ -362,10 +350,10 @@ public class RecipeController implements IRecipeHandler {
 
    public void renameRecipe(@Nonnull String oldName, @Nonnull String newName) {
       if (CustomNpcs.Server != null) {
-         RecipeCarpentry recipe = getRecipe(new ResourceLocation(CustomNpcs.MODID, oldName));
+         RecipeCarpentry recipe = getRecipe(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, oldName));
          if (recipe != null) {
             while (containsName(newName)) { newName += "_"; }
-            recipe.setId(new ResourceLocation(CustomNpcs.MODID, newName));
+            recipe.setId(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, newName));
          }
       }
    }

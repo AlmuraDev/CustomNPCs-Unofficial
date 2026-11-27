@@ -11,7 +11,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.constants.JobType;
@@ -43,14 +43,14 @@ public class JobBuilder extends JobInterface implements IJobBuilder {
       super.load(compound);
       type = JobType.BUILDER;
       if (compound.contains("BuildX")) {
-         possibleBuildPos = new BlockPos(compound.getInt("BuildX"), compound.getInt("BuildY"), compound.getInt("BuildZ"));
+         possibleBuildPos = new BlockPos(compound.getIntOr("BuildX", 0), compound.getIntOr("BuildY", 0), compound.getIntOr("BuildZ", 0));
       }
       if (npc != null) {
          if (possibleBuildPos != null && compound.contains("Placing")) {
             Stack<BlockData> placing = new Stack<>();
-            ListTag list = compound.getList("Placing", 10);
+            ListTag list = compound.getListOrEmpty("Placing");
             for(int i = 0; i < list.size(); ++i) {
-               placing.add(BlockData.getData(npc.level(), list.getCompound(i)));
+               placing.add(BlockData.getData(npc.level(), list.getCompoundOrEmpty(i)));
             }
             placingList = placing;
          }
@@ -148,18 +148,18 @@ public class JobBuilder extends JobInterface implements IJobBuilder {
    public boolean isBuilding() { return build != null && build.enabled && !build.finished && build.started; }
 
    private String blockToString(BlockData data) {
-      return data.state.getBlock() == Blocks.AIR ? Objects.requireNonNull(ForgeRegistries.ITEMS.getKey(Items.IRON_PICKAXE)).toString() : itemToString(data.getStack());
+      return data.state.getBlock() == Blocks.AIR ? Objects.requireNonNull(BuiltInRegistries.ITEM.getKey(Items.IRON_PICKAXE)).toString() : itemToString(data.getStack());
    }
 
    public void placeBlock() {
       if (placing != null && npc != null) {
          npc.getNavigation().stop();
-         npc.swing(InteractionHand.MAIN_HAND);
+         npc.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
          npc.level().setBlock(placing.pos, placing.state, 2);
          if (placing.state.getBlock() instanceof EntityBlock && placing.tile != null) {
             BlockEntity tile = npc.level().getBlockEntity(placing.pos);
             if (tile != null) {
-               try { tile.load(placing.tile); } catch (Exception e) { LogWriter.error(e); }
+               try { noppes.npcs.util.Compat.loadBlockEntity(tile, placing.tile); } catch (Exception e) { LogWriter.error(e); }
             }
          }
          placing = null;

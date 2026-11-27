@@ -1,12 +1,14 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.IPos;
@@ -31,7 +33,7 @@ public class PlayerCompassData implements ICompassData, IPlayerData {
     public boolean isCustomPoint = false;
     public boolean questLogIsFast = false;
     public boolean isFlat = false;
-    public ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, Level.OVERWORLD.location());
+    public ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, Level.OVERWORLD.identifier());
     public int questID;
     public int color = (int) (Math.random() * 16777215.0);
     private int range = 5;
@@ -47,7 +49,7 @@ public class PlayerCompassData implements ICompassData, IPlayerData {
         compassNbt.putString("Name", name);
         compassNbt.putString("Title", title);
         compassNbt.putString("NPCName", npc);
-        compassNbt.putString("DimensionID", dimension.location().toString());
+        compassNbt.putString("DimensionID", dimension.identifier().toString());
         compassNbt.putIntArray("BlockPos", new int[] { pos.getX(), pos.getY(), pos.getZ() });
         compassNbt.putInt("Range", range);
         compassNbt.putInt("Type", taskType);
@@ -70,37 +72,37 @@ public class PlayerCompassData implements ICompassData, IPlayerData {
 
     @Override
     public void load(CompoundTag compound) {
-        if (compound == null || !compound.contains(dataName, 10)) { return; }
-        CompoundTag compassNbt = compound.getCompound(dataName);
-        name = compassNbt.getString("Name");
-        title = compassNbt.getString("Title");
-        npc = compassNbt.getString("NPCName");
-        int[] p = compassNbt.getIntArray("BlockPos");
+        if (compound == null || !NBTTags.has(compound, dataName, 10)) { return; }
+        CompoundTag compassNbt = compound.getCompoundOrEmpty(dataName);
+        name = compassNbt.getStringOr("Name", "");
+        title = compassNbt.getStringOr("Title", "");
+        npc = compassNbt.getStringOr("NPCName", "");
+        int[] p = compassNbt.getIntArray("BlockPos").orElse(new int[0]);
         if (p.length >= 3) { pos = new BlockPos(p[0], p[1], p[2]); }
-        if (compassNbt.contains("DimensionID", 3)) { // in 1.12.2
-            switch (compassNbt.getInt("DimensionID")) {
-                case -1: setDimensionID(Level.NETHER.location().toString()); break;
-                case 1: setDimensionID(Level.END.location().toString()); break;
-                default: setDimensionID(Level.OVERWORLD.location().toString()); break;
+        if (NBTTags.has(compassNbt, "DimensionID", 3)) { // in 1.12.2
+            switch (compassNbt.getIntOr("DimensionID", 0)) {
+                case -1: setDimensionID(Level.NETHER.identifier().toString()); break;
+                case 1: setDimensionID(Level.END.identifier().toString()); break;
+                default: setDimensionID(Level.OVERWORLD.identifier().toString()); break;
             }
         }
-        else { setDimensionID(compassNbt.getString("DimensionID")); }
-        setRange(compassNbt.getInt("Range"));
-        setTaskType(compassNbt.getInt("Type"));
-        isCustomPoint = compassNbt.getBoolean("IsCustomPoint");
-        questLogIsFast = compassNbt.getBoolean("QuestLogIsFast");
-        isFlat = compassNbt.getBoolean("IsFlat");
-        if (compassNbt.contains("IsShowDial", 1)) { showDial = compassNbt.getBoolean("IsShowDial"); }
-        if (compassNbt.contains("ShowOfPlayer", 1)) { showOfPlayer = compassNbt.getBoolean("ShowOfPlayer"); }
-        scale = compassNbt.getFloat("Scale");
-        rot = compassNbt.getFloat("Rotation");
-        incline = compassNbt.getFloat("Incline");
-        ListTag list = compassNbt.getList("ScreenPos", 5);
+        else { setDimensionID(compassNbt.getStringOr("DimensionID", "")); }
+        setRange(compassNbt.getIntOr("Range", 0));
+        setTaskType(compassNbt.getIntOr("Type", 0));
+        isCustomPoint = compassNbt.getBooleanOr("IsCustomPoint", false);
+        questLogIsFast = compassNbt.getBooleanOr("QuestLogIsFast", false);
+        isFlat = compassNbt.getBooleanOr("IsFlat", false);
+        if (NBTTags.has(compassNbt, "IsShowDial", 1)) { showDial = compassNbt.getBooleanOr("IsShowDial", false); }
+        if (NBTTags.has(compassNbt, "ShowOfPlayer", 1)) { showOfPlayer = compassNbt.getBooleanOr("ShowOfPlayer", false); }
+        scale = compassNbt.getFloatOr("Scale", 0.0F);
+        rot = compassNbt.getFloatOr("Rotation", 0.0F);
+        incline = compassNbt.getFloatOr("Incline", 0.0F);
+        ListTag list = compassNbt.getListOrEmpty("ScreenPos");
         if (list.size() >= 2) {
-            screenPos[0] = list.getFloat(0);
-            screenPos[1] = list.getFloat(1);
+            screenPos[0] = list.getFloatOr(0, 0.0F);
+            screenPos[1] = list.getFloatOr(1, 0.0F);
         }
-        byte[] s = compassNbt.getByteArray("Showed");
+        byte[] s = compassNbt.getByteArray("Showed").orElse(new byte[0]);
         if (s.length >= 2) {
             showQuestName = s[0] == (byte) 1;
             showTaskProgress = s[1] == (byte) 1;
@@ -108,7 +110,7 @@ public class PlayerCompassData implements ICompassData, IPlayerData {
     }
 
     @Override
-    public String getDimensionID() { return dimension.location().toString(); }
+    public String getDimensionID() { return dimension.identifier().toString(); }
 
     @Override
     public String getName() { return name; }
@@ -146,7 +148,7 @@ public class PlayerCompassData implements ICompassData, IPlayerData {
 
     @Override
     public void setDimensionID(String dimensionId) {
-        ResourceKey<Level> dim = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(dimensionId));
+        ResourceKey<Level> dim = ResourceKey.create(Registries.DIMENSION, Identifier.parse(dimensionId));
         if (CustomNpcs.Server == null || CustomNpcs.Server.getLevel(dim) != null) { dimension = dim; }
     }
 

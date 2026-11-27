@@ -1,5 +1,7 @@
 package noppes.npcs.schematics;
 
+import noppes.npcs.NBTTags;
+
 import java.io.*;
 import java.nio.file.Files;
 import java.util.*;
@@ -12,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -22,8 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.ForgeRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.IPos;
 import noppes.npcs.api.wrapper.BlockPosWrapper;
@@ -41,7 +42,7 @@ public class Schematic implements ISchematic {
       BlockPos p = schMap.get(0); // offset
       BlockPos m = schMap.get(1); // min
       BlockPos n = schMap.get(2); // max
-      AABB bb = new AABB(m, n);
+      AABB bb = AABB.encapsulatingFullBlocks(m, n);
       short height = (short) (Math.abs(bb.maxY - bb.minY) + 1);
       short width = (short) (Math.abs(bb.maxX - bb.minX) + 1);
       short length = (short) (Math.abs(bb.maxZ - bb.minZ) + 1);
@@ -95,7 +96,7 @@ LogWriter.info("TEST: iPos "+iPos);
          if (schema.blockStates[i].getBlock() instanceof EntityBlock) {
             BlockEntity tile = levelIn.getBlockEntity(pos);
             CompoundTag compound = new CompoundTag();
-            if (tile != null) { compound = tile.saveWithFullMetadata(); }
+            if (tile != null) { compound = noppes.npcs.util.Compat.saveBlockEntity(tile); }
             compound.putInt("x", x);
             compound.putInt("y", y);
             compound.putInt("z", z);
@@ -114,16 +115,16 @@ LogWriter.info("TEST: iPos "+iPos);
                  new AABB(bb.minX - 0.25d, bb.minY - 0.25d, bb.minZ - 0.25d,
                          bb.maxX + 0.25d, bb.maxY + 0.25d, bb.maxZ + 0.25d),
                  (entity) -> !(entity instanceof Projectile || entity instanceof Arrow || entity instanceof Player))) {
-            CompoundTag nbtEntity = e.serializeNBT();
-            if (!nbtEntity.contains("UUID", 8)) { nbtEntity.putString("UUID", e.getStringUUID()); }
+            CompoundTag nbtEntity = noppes.npcs.util.Compat.serializeEntity(e);
+            if (!NBTTags.has(nbtEntity, "UUID", 8)) { nbtEntity.putString("UUID", e.getStringUUID()); }
             ListTag posList = new ListTag();
             double[] d = new double[] { e.getX() - p.getX() - 1.0d, e.getY() - p.getY(), e.getZ() - p.getZ() - 1.0d };
             double[] ed = new double[] { d[0], d[1], d[2] };
             if (e instanceof HangingEntity) {
                d = new double[] { e.getX() - p.getX(), e.getY() - 1 - p.getY(), e.getZ() - p.getZ() };
                ed = new double[] { d[0], d[1], d[2] };
-               float er = nbtEntity.getList("Rotation", 5).getFloat(0);
-               byte f = nbtEntity.getByte("Facing");
+               float er = nbtEntity.getListOrEmpty("Rotation").getFloatOr(0, 0.0F);
+               byte f = nbtEntity.getByteOr("Facing", (byte) 0);
                switch (rot) {
                   case 1:
                      f += 1;
@@ -148,7 +149,7 @@ LogWriter.info("TEST: iPos "+iPos);
                }
                f %= (byte) 4;
                nbtEntity.putByte("Facing", f);
-               nbtEntity.getList("Rotation", 5).set(0, FloatTag.valueOf(er % 360.0f));
+               nbtEntity.getListOrEmpty("Rotation").set(0, FloatTag.valueOf(er % 360.0f));
                nbtEntity.putInt("TileX", (int) ed[0]);
                nbtEntity.putInt("TileY", (int) ed[1]);
                nbtEntity.putInt("TileZ", (int) ed[2]);
@@ -210,16 +211,16 @@ LogWriter.info("TEST: iPos "+iPos);
    public Schematic(String nameIn) { name = nameIn.toLowerCase(); }
 
    public void load(CompoundTag compound) {
-      if (compound.contains("Name", 8)) { name = compound.getString("Name"); }
-      width = compound.getShort("Width");
-      height = compound.getShort("Height");
-      length = compound.getShort("Length");
-      byte[] addId = compound.contains("AddBlocks") ? compound.getByteArray("AddBlocks") : new byte[0];
-      setBlockStates(compound.getByteArray("Blocks"), addId, compound.getByteArray("Data"));
-      entityList = compound.getList("Entities", 10);
-      tileList = compound.getList("TileEntities", 10);
+      if (NBTTags.has(compound, "Name", 8)) { name = compound.getStringOr("Name", ""); }
+      width = compound.getShortOr("Width", (short) 0);
+      height = compound.getShortOr("Height", (short) 0);
+      length = compound.getShortOr("Length", (short) 0);
+      byte[] addId = compound.contains("AddBlocks") ? compound.getByteArray("AddBlocks").orElse(new byte[0]) : new byte[0];
+      setBlockStates(compound.getByteArray("Blocks").orElse(new byte[0]), addId, compound.getByteArray("Data").orElse(new byte[0]));
+      entityList = compound.getListOrEmpty("Entities");
+      tileList = compound.getListOrEmpty("TileEntities");
       offset = BlockPosWrapper.ZERO;
-      if (compound.contains("Offset", 4)) { offset = new BlockPosWrapper(level, BlockPos.of(compound.getLong("Offset"))); }
+      if (NBTTags.has(compound, "Offset", 4)) { offset = new BlockPosWrapper(level, BlockPos.of(compound.getLongOr("Offset", 0L))); }
    }
 
    @Override
@@ -270,7 +271,7 @@ LogWriter.info("TEST: iPos "+iPos);
    public int getBlockEntityDimensions() { return tileList == null ? 0 : tileList.size(); }
 
    @Override
-   public CompoundTag getBlockEntity(int i) { return tileList.getCompound(i); }
+   public CompoundTag getBlockEntity(int i) { return tileList.getCompoundOrEmpty(i); }
 
    @Override
    public String getName() { return name; }
@@ -296,7 +297,7 @@ LogWriter.info("TEST: iPos "+iPos);
          int[] ids;
          if (tempIds.containsKey(blockStates[i])) { ids = tempIds.get(blockStates[i]); }
          else {
-            ids = new int[] { ((ForgeRegistry<Block>) ForgeRegistries.BLOCKS).getID(blockStates[i].getBlock()), 0 };
+            ids = new int[] { BuiltInRegistries.BLOCK.getId(blockStates[i].getBlock()), 0 };
             for (Map.Entry<String, BlockState> entry : staticBlockIds.entrySet()) {
                if (entry.getValue() == blockStates[i]) {
                   try {
@@ -326,7 +327,7 @@ LogWriter.info("TEST: iPos "+iPos);
       Map<Block, List<BlockState>> states = new HashMap<>();
       for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
          Block block = state.getBlock();
-         if (!blockIds.containsKey(block)) { blockIds.put(block, "" + ((ForgeRegistry<Block>) ForgeRegistries.BLOCKS).getID(block)); }
+         if (!blockIds.containsKey(block)) { blockIds.put(block, "" + BuiltInRegistries.BLOCK.getId(block)); }
          if (!states.containsKey(block)) { states.put(block, new ArrayList<>()); }
          if (!states.get(block).contains(state)) { states.get(block).add(state); }
       }
@@ -346,7 +347,7 @@ LogWriter.info("TEST: iPos "+iPos);
          File dir = SchematicController.getDir();
          if (dir != null && !name.isEmpty()) {
             File file = new File(dir, name);
-            NbtIo.writeCompressed(getNBT(), Files.newOutputStream(file.toPath()));
+            noppes.npcs.util.Compat.writeCompressed(getNBT(), Files.newOutputStream(file.toPath()));
             player.sendSystemMessage(Component.literal("Save Schematic file: \"" + file + "\"").withStyle(ChatFormatting.GRAY));
             SchematicController sData = SchematicController.Instance;
             if (sData.map.containsKey(name)) { sData.map.put(name, new SchematicWrapper(this)); }

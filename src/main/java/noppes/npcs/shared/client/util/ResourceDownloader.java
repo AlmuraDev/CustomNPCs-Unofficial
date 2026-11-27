@@ -10,13 +10,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
-import noppes.npcs.mixin.client.resources.ISkinManagerMixin;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.shared.SharedReferences;
 
 public class ResourceDownloader {
-   private static final Set<ResourceLocation> active = Collections.synchronizedSet(new HashSet<>());
-   private static final ScheduledExecutorService networkExecutor = Executors.newScheduledThreadPool(8);
+   private static final Set<Identifier> active = Collections.synchronizedSet(new HashSet<>());
+   private static final ScheduledExecutorService networkExecutor = Executors.newScheduledThreadPool(8, r -> { Thread t = new Thread(r, "CustomNpcs Downloader"); t.setDaemon(true); return t; }); // daemon: must not keep the game alive after it stops
    private static final AtomicInteger tickTaskBalance = new AtomicInteger(0);
    public static final int MAX_TASK_PER_TICK = 16;
 
@@ -38,15 +37,15 @@ public class ResourceDownloader {
       }
    }
 
-   public static ResourceLocation getUrlResourceLocation(String url, boolean fixSkin) {
-      return new ResourceLocation(SharedReferences.modid(), "skins/" + (url + fixSkin).hashCode() + (fixSkin ? "" : "32"));
+   public static Identifier getUrlResourceLocation(String url, boolean fixSkin) {
+      return Identifier.fromNamespaceAndPath(SharedReferences.modid(), "skins/" + (url + fixSkin).hashCode() + (fixSkin ? "" : "32"));
    }
 
    public static File getUrlFile(String url, boolean fixSkin) {
-      return new File(((ISkinManagerMixin) Minecraft.getInstance().getSkinManager()).getSkinsDirectory(), "" + (url + fixSkin).hashCode());
+      return new File(new File(Minecraft.getInstance().gameDirectory, "assets/skins"), "" + (url + fixSkin).hashCode());
    }
 
-   public static boolean contains(ResourceLocation location) {
+   public static boolean contains(Identifier location) {
       return active.contains(location);
    }
 

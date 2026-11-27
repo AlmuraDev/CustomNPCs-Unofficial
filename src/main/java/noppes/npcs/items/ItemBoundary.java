@@ -1,5 +1,7 @@
 package noppes.npcs.items;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -12,8 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.item.IItemBoundary;
 import noppes.npcs.api.item.INPCToolItem;
@@ -32,7 +33,7 @@ import java.util.Objects;
 
 public class ItemBoundary extends Item implements INPCToolItem, IItemBoundary {
 
-    public ItemBoundary() { super((new Item.Properties()).stacksTo(1)); }
+    public ItemBoundary() { super((noppes.npcs.util.Reg.itemProps()).stacksTo(1)); }
 
     public void leftClick(ItemStack stack, ServerPlayer player) {
         PlayerData data = PlayerData.get(player);
@@ -57,14 +58,14 @@ public class ItemBoundary extends Item implements INPCToolItem, IItemBoundary {
         }
         catch (Exception e) { LogWriter.error(e); }
         BlockPos pos = new BlockPos(x, y, z);
-        if (stack.getTag() != null && stack.getTag().contains("RegionID", 3)) { id = stack.getTag().getInt("RegionID"); }
+        if (noppes.npcs.util.Compat.getTag(stack) != null && NBTTags.has(noppes.npcs.util.Compat.getTag(stack), "RegionID", 3)) { id = noppes.npcs.util.Compat.getTag(stack).getIntOr("RegionID", 0); }
         // Shift + LMB = New Region
         if (data.overlay.isPressedShift()) {
-            Zone3D reg = BorderController.getInstance().createNew(player.level().dimension().location().toString(), pos);
+            Zone3D reg = BorderController.getInstance().createNew(player.level().dimension().identifier().toString(), pos);
             BorderController.getInstance().save();
             BorderController.getInstance().update(reg.getId());
             SPacketGuiOpen.sendOpenGui(player, EnumGuiType.BoundarySetting, null, new BlockPos(reg.getId(), 0, 0));
-            CompoundTag compound = stack.getOrCreateTag();
+            CompoundTag compound = noppes.npcs.util.Compat.getOrCreateTag(stack);
             compound.putInt("RegionID", reg.getId());
             return;
         }
@@ -91,7 +92,7 @@ public class ItemBoundary extends Item implements INPCToolItem, IItemBoundary {
         BlockHitResult result = player.level().clip(new ClipContext(vec3d, vec3d2, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
 
         int id = -1;
-        if (stack.getTag() != null && stack.getTag().contains("RegionID", 3)) { id = stack.getTag().getInt("RegionID"); }
+        if (noppes.npcs.util.Compat.getTag(stack) != null && NBTTags.has(noppes.npcs.util.Compat.getTag(stack), "RegionID", 3)) { id = noppes.npcs.util.Compat.getTag(stack).getIntOr("RegionID", 0); }
         Zone3D reg = BorderController.getInstance().getRegion(id);
         int x = result.getBlockPos().getX();
         int y = result.getBlockPos().getY();
@@ -110,12 +111,12 @@ public class ItemBoundary extends Item implements INPCToolItem, IItemBoundary {
         // Shift + RMB = Show Region settings
         if (reg == null || result.getType() == HitResult.Type.MISS || data.overlay.isPressedShift()) {
             if (reg == null && !BorderController.getInstance().regions.isEmpty()) {
-                List<Zone3D> list = BorderController.getInstance().getNearestRegions(player.level().dimension().location().toString(), x, y, z, 1);
+                List<Zone3D> list = BorderController.getInstance().getNearestRegions(player.level().dimension().identifier().toString(), x, y, z, 1);
                 if (!list.isEmpty()) {reg = list.get(0); }
             }
-            if (reg == null && result.getType() != HitResult.Type.MISS) { reg = BorderController.getInstance().createNew(player.level().dimension().location().toString(), pos); }
+            if (reg == null && result.getType() != HitResult.Type.MISS) { reg = BorderController.getInstance().createNew(player.level().dimension().identifier().toString(), pos); }
             if (reg != null) {
-                CompoundTag compound = player.getMainHandItem().getOrCreateTag();
+                CompoundTag compound = noppes.npcs.util.Compat.getOrCreateTag(player.getMainHandItem());
                 compound.putInt("RegionID", reg.getId());
                 SPacketGuiOpen.sendOpenGui(player, EnumGuiType.BoundarySetting, null, new BlockPos(id, reg.getIdNearestPoint(player.blockPosition()), 0));
             }
@@ -147,13 +148,15 @@ public class ItemBoundary extends Item implements INPCToolItem, IItemBoundary {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
-    public void appendHoverText(@Nonnull ItemStack stack, @Nullable Level worldIn, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, net.minecraft.world.item.component.TooltipDisplay tooltipDisplay, java.util.function.Consumer<Component> tooltipAdder, net.minecraft.world.item.TooltipFlag flagIn) {
+      Level worldIn = tooltipContext.level();
+      List<Component> list = new java.util.ArrayList<>();
+      try {
         list.add(Component.translatable("info.item.boundary", Component.translatable("tile.npcborder.name").getString()));
         Zone3D reg = null;
-        if (stack.getTag() != null && stack.getTag().contains("RegionID", 3)) {
-            reg = BorderController.getInstance().getRegion(stack.getTag().getInt("RegionID"));
+        if (noppes.npcs.util.Compat.getTag(stack) != null && NBTTags.has(noppes.npcs.util.Compat.getTag(stack), "RegionID", 3)) {
+            reg = BorderController.getInstance().getRegion(noppes.npcs.util.Compat.getTag(stack).getIntOr("RegionID", 0));
         }
         if (reg == null) {
             list.add(Component.translatable("info.item.boundary.2"));
@@ -165,5 +168,7 @@ public class ItemBoundary extends Item implements INPCToolItem, IItemBoundary {
         }
         list.add(Component.translatable("info.item.boundary.4", "" + reg.getId(), reg.name));
     }
+      finally { list.forEach(tooltipAdder); }
+   }
 
 }

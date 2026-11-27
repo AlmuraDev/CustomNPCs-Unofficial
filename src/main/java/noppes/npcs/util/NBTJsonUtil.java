@@ -25,7 +25,6 @@ import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.ShortTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import noppes.npcs.mixin.nbt.IListTagMixin;
 
 public class NBTJsonUtil {
 
@@ -113,29 +112,29 @@ public class NBTJsonUtil {
          } else {
             json.cut(1);
             int i;
-            if (list.getElementType() == 3) {
+            if (noppes.npcs.NBTTags.listType(list) == 3) {
                int[] arr = new int[list.size()];
 
                for(i = 0; !list.isEmpty(); ++i) {
-                  arr[i] = ((IntTag)list.remove(0)).getAsInt();
+                  arr[i] = ((IntTag)list.remove(0)).intValue();
                }
 
                return new IntArrayTag(arr);
-            } else if (list.getElementType() == 1) {
+            } else if (noppes.npcs.NBTTags.listType(list) == 1) {
                byte[] arr = new byte[list.size()];
 
                for(i = 0; !list.isEmpty(); ++i) {
-                  arr[i] = ((ByteTag)list.remove(0)).getAsByte();
+                  arr[i] = ((ByteTag)list.remove(0)).byteValue();
                }
 
                return new ByteArrayTag(arr);
-            } else if (list.getElementType() != 4) {
+            } else if (noppes.npcs.NBTTags.listType(list) != 4) {
                return list;
             } else {
                long[] arr = new long[list.size()];
 
                for(i = 0; !list.isEmpty(); ++i) {
-                  arr[i] = ((LongTag)list.remove(0)).getAsByte();
+                  arr[i] = ((LongTag)list.remove(0)).byteValue();
                }
 
                return new LongArrayTag(arr);
@@ -191,7 +190,7 @@ public class NBTJsonUtil {
          list.add(new JsonLine(name + "["));
          ListTag tags = (ListTag)base;
          line = null;
-         List<Tag> data = ((IListTagMixin) tags).getList();
+         List<Tag> data = tags;
 
          Tag b;
          for(Iterator<Tag> var6 = data.iterator(); var6.hasNext(); line = ReadTag("", b, list)) {
@@ -209,7 +208,7 @@ public class NBTJsonUtil {
          CompoundTag compound = (CompoundTag) base;
          line = null;
 
-         List<String> keys = new ArrayList<>(compound.getAllKeys());
+         List<String> keys = new ArrayList<>(compound.keySet());
          Collections.sort(keys);
          for (String key : keys) {
             line = ReadTag(key, compound.get(key), list);
@@ -223,7 +222,7 @@ public class NBTJsonUtil {
       } else if (base.getId() == 11) {
          list.add(new JsonLine(name + base.toString().replaceFirst(",]", "]")));
       } else if (base.getId() == 8) {
-         list.add(new JsonLine(name + quoteAndEscape(base.getAsString())));
+         list.add(new JsonLine(name + quoteAndEscape(((StringTag) base).value())));
       } else {
          list.add(new JsonLine(name + base));
       }
@@ -283,7 +282,7 @@ public class NBTJsonUtil {
 
    public static JsonObject ConvertToJson(CompoundTag compound) {
       JsonObject jsonObject = new JsonObject();
-      for (String key : compound.getAllKeys()) {
+      for (String key : compound.keySet()) {
          Tag value = compound.get(key);
          Object convertedValue = convertTag(value);
          if (convertedValue instanceof JsonObject jsObject) { jsonObject.add(key, jsObject); }
@@ -298,19 +297,19 @@ public class NBTJsonUtil {
       } else if (tag instanceof ListTag) {
          return convertList((ListTag) tag);
       } else if (tag instanceof StringTag) {
-         return new JsonPrimitive(tag.getAsString());
+         return new JsonPrimitive(((StringTag) tag).value());
       } else if (tag instanceof ByteTag) {
-         return new JsonPrimitive(((ByteTag) tag).getAsByte());
+         return new JsonPrimitive(((ByteTag) tag).byteValue());
       } else if (tag instanceof ShortTag) {
-         return new JsonPrimitive(((ShortTag) tag).getAsShort());
+         return new JsonPrimitive(((ShortTag) tag).shortValue());
       } else if (tag instanceof IntTag) {
-         return new JsonPrimitive(((IntTag) tag).getAsInt());
+         return new JsonPrimitive(((IntTag) tag).intValue());
       } else if (tag instanceof LongTag) {
-         return new JsonPrimitive(((LongTag) tag).getAsLong());
+         return new JsonPrimitive(((LongTag) tag).longValue());
       } else if (tag instanceof FloatTag) {
-         return new JsonPrimitive(((FloatTag) tag).getAsFloat());
+         return new JsonPrimitive(((FloatTag) tag).floatValue());
       } else if (tag instanceof DoubleTag) {
-         return new JsonPrimitive(((DoubleTag) tag).getAsDouble());
+         return new JsonPrimitive(((DoubleTag) tag).doubleValue());
       }
       throw new IllegalArgumentException("Unsupported tag type: " + tag.getClass().getSimpleName());
    }

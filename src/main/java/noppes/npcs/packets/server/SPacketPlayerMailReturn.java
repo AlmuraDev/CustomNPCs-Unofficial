@@ -4,7 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.controllers.PlayerDataController;
 import noppes.npcs.controllers.data.PlayerData;
@@ -46,7 +46,7 @@ public class SPacketPlayerMailReturn extends PacketServerBasic {
         PlayerData data = PlayerData.get(player);
         PlayerMail mail = data.mailData.get(id);
         if (mail != null) {
-            PlayerData plData = PlayerDataController.instance.getDataFromUsername(player.getServer(), mail.sender);
+            PlayerData plData = PlayerDataController.instance.getDataFromUsername(noppes.npcs.util.Compat.getServer(player), mail.sender);
             if (plData == null) {
                 if (!mail.sender.isEmpty()) { player.sendSystemMessage(Component.translatable("mailbox.error.return.player", mail.sender)); }
             }

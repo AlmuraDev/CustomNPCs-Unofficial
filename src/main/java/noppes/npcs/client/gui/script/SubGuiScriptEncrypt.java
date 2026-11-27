@@ -1,6 +1,6 @@
 package noppes.npcs.client.gui.script;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import noppes.npcs.client.gui.util.GuiNPCInterface;
 import noppes.npcs.shared.client.gui.components.GuiButtonNop;
@@ -45,8 +45,8 @@ public class SubGuiScriptEncrypt extends GuiNPCInterface {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-        graphics.pose().translate(0.0f, 0.0f, 1.0f);
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        noppes.npcs.client.util.GuiPose.of(graphics).translate(0.0f, 0.0f, 1.0f);
         renderBackground(graphics);
         if (getButton(1) != null && getTextField(0) != null) {
             getButton(1).setIsEnabled(!getTextField(0).getValue().isEmpty());
@@ -64,13 +64,13 @@ public class SubGuiScriptEncrypt extends GuiNPCInterface {
                 .setHoverTexts(Component.translatable("encrypt.hover.path", path + "default" + ext));
         getTextField(0).prohibitedSpecialChars = GuiTextFieldNop.filePath;
         addCheckBox(0, x + 1, y += 22, "encrypt.only.tab", "encrypt.all.scripts", onlyTab)
-                .setSize(164, 16)
+                .setSizes(164, 16)
                 .setHoverTexts("encrypt.hover.type." + onlyTab);
         addButton(66, x, y += 20, "gui.back")
-                .setSize(82, 20)
+                .setSizes(82, 20)
                 .setHoverTexts("hover.back");
         addButton(1, x + 84, y, "gui.encrypt")
-                .setSize(82, 20)
+                .setSizes(82, 20)
                 .setHoverTexts("encrypt.hover.encrypt");
     }
 }

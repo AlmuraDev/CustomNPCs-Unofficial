@@ -1,6 +1,7 @@
 package noppes.npcs.schematics;
 
-import com.mojang.serialization.Dynamic;
+import noppes.npcs.NBTTags;
+
 import java.io.ByteArrayOutputStream;
 import java.util.*;
 import java.util.Map.Entry;
@@ -9,12 +10,10 @@ import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.*;
-import net.minecraft.util.datafix.DataFixers;
-import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -23,7 +22,7 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomBlocks;
 import noppes.npcs.api.CustomNPCsException;
 import noppes.npcs.api.IPos;
@@ -32,7 +31,10 @@ import noppes.npcs.shared.common.CommonUtil;
 
 public class SpongeSchem implements ISchematic {
 
-   public static final int latestDataVersion = 2586;
+   /** Data version new schematics are saved with (1.20 wrote 2586, 1.16.5, whatever the game version). */
+   public static final int latestDataVersion = net.minecraft.SharedConstants.WORLD_VERSION;
+   /** 1.14 split "stone_slab" (until then the smooth stone slab) from the new plain stone slab. */
+   private static final int DATA_VERSION_1_14 = 1952;
    public String name;
    public short width;
    public short height;
@@ -108,8 +110,8 @@ public class SpongeSchem implements ISchematic {
       ListTag tileNBT = new ListTag();
       for (CompoundTag tile : tileData) {
          tile = tile.copy();
-         tile.putIntArray("Pos", new int[]{tile.getInt("x"), tile.getInt("y"), tile.getInt("z")});
-         tile.putString("Id", tile.getString("id"));
+         tile.putIntArray("Pos", new int[]{tile.getIntOr("x", 0), tile.getIntOr("y", 0), tile.getIntOr("z", 0)});
+         tile.putString("Id", tile.getStringOr("id", ""));
          tile.remove("x");
          tile.remove("y");
          tile.remove("z");
@@ -139,39 +141,39 @@ public class SpongeSchem implements ISchematic {
    }
 
    public void load(CompoundTag compound) {
-      if (compound.size() == 1) { compound = compound.getCompound("").getCompound("Schematic"); }
-      if (compound.contains("Name", 8)) { name = compound.getString("Name"); }
-      width = compound.getShort("Width");
-      height = compound.getShort("Height");
-      length = compound.getShort("Length");
-      CompoundTag metadata = compound.getCompound("Metadata");
+      if (compound.size() == 1) { compound = compound.getCompoundOrEmpty("").getCompoundOrEmpty("Schematic"); }
+      if (NBTTags.has(compound, "Name", 8)) { name = compound.getStringOr("Name", ""); }
+      width = compound.getShortOr("Width", (short) 0);
+      height = compound.getShortOr("Height", (short) 0);
+      length = compound.getShortOr("Length", (short) 0);
+      CompoundTag metadata = compound.getCompoundOrEmpty("Metadata");
       timestamp = 0L;
       if (!metadata.isEmpty()) {
-         timestamp = metadata.getLong("Date");
+         timestamp = metadata.getLongOr("Date", 0L);
       }
       int dataVersion = 1631;
       if (compound.contains("DataVersion")) {
-         dataVersion = compound.getInt("DataVersion");
+         dataVersion = compound.getIntOr("DataVersion", 0);
          //if (dataVersion > latestDataVersion) {} if (dataVersion < latestDataVersion) {}
       }
-      int version = compound.getInt("Version");
+      int version = compound.getIntOr("Version", 0);
       if (version < 3) {
-         palette = readPalette(compound.getCompound("Palette"), dataVersion);
-         ListTag tileEntities = compound.getList("BlockEntities", 10);
+         palette = readPalette(compound.getCompoundOrEmpty("Palette"), dataVersion);
+         ListTag tileEntities = compound.getListOrEmpty("BlockEntities");
          if (tileEntities.isEmpty()) {
-            tileEntities = compound.getList("TileEntities", 10);
+            tileEntities = compound.getListOrEmpty("TileEntities");
          }
          tileData = readTileData(tileEntities, dataVersion);
-         data = readBlockData(compound.getByteArray("BlockData"));
+         data = readBlockData(compound.getByteArray("BlockData").orElse(new byte[0]));
       } else {
-         CompoundTag blocks = compound.getCompound("Blocks");
-         palette = readPalette(blocks.getCompound("Palette"), dataVersion);
-         tileData = readTileData(blocks.getList("BlockEntities", 10), dataVersion);
-         data = readBlockData(blocks.getByteArray("Data"));
+         CompoundTag blocks = compound.getCompoundOrEmpty("Blocks");
+         palette = readPalette(blocks.getCompoundOrEmpty("Palette"), dataVersion);
+         tileData = readTileData(blocks.getListOrEmpty("BlockEntities"), dataVersion);
+         data = readBlockData(blocks.getByteArray("Data").orElse(new byte[0]));
       }
       offset = BlockPos.ZERO;
-      if (compound.contains("Offset", 4)) {
-         offset = BlockPos.of(compound.getLong("Offset"));
+      if (NBTTags.has(compound, "Offset", 4)) {
+         offset = BlockPos.of(compound.getLongOr("Offset", 0L));
       }
    }
 
@@ -202,51 +204,52 @@ public class SpongeSchem implements ISchematic {
    }
 
    private Map<Integer, BlockState> readPalette(CompoundTag comp, int dataVersion) {
-      Map<String, Integer> map = new HashMap<>();
       Map<Integer, BlockState> palette = new HashMap<>();
-
-      Iterator<?> var5;
-      String blockState;
-      int id;
-      for(var5 = comp.getAllKeys().iterator(); var5.hasNext(); map.put(blockState, id)) {
-         blockState = (String)var5.next();
-         id = comp.getInt(blockState);
-         if (dataVersion < latestDataVersion) {
-            CompoundTag stateNBT = stateToNBT(blockState);
-            Dynamic<Tag> dynamic = new Dynamic<>(NbtOps.INSTANCE, stateNBT);
-            stateNBT = (CompoundTag)DataFixers.getDataFixer().update(References.BLOCK_STATE, dynamic, dataVersion, latestDataVersion).getValue();
-            blockState = nbtToState(stateNBT);
-         }
-      }
-
-      var5 = ForgeRegistries.BLOCKS.iterator();
-
-      while(var5.hasNext()) {
-         Block block = (Block)var5.next();
-         block.getStateDefinition().getPossibleStates().forEach((state) -> {
-            String name = BlockStateParser.serialize(state);
-            if (map.containsKey(name)) {
-               int remId = map.remove(name);
-               palette.put(remId, state);
-            }
-         });
-      }
-
-      var5 = map.values().iterator();
-
-      while(var5.hasNext()) {
-         palette.put((Integer) var5.next(), Blocks.AIR.defaultBlockState());
-      }
-
+      for (String key : comp.keySet()) { palette.put(comp.getIntOr(key, 0), resolveState(key, dataVersion)); }
       return palette;
+   }
+
+   /** Blocks renamed since 1.13 (the oldest Sponge schematics). */
+   private static final Map<String, String> RENAMED_BLOCKS = Map.of(
+           "minecraft:grass_path", "minecraft:dirt_path",
+           "minecraft:grass", "minecraft:short_grass",
+           "minecraft:sign", "minecraft:oak_sign",
+           "minecraft:wall_sign", "minecraft:oak_wall_sign",
+           "minecraft:chain", "minecraft:iron_chain");
+
+    /**
+     * A palette entry ("minecraft:oak_stairs[facing=east,half=bottom]") as a current block state, without Minecraft's
+     * data fixer (it only has rules for the data types the game asked for at start-up and blocks forever otherwise).
+     * Renamed blocks are mapped, saved properties the block still has are kept, unknown blocks become air.
+     */
+   public static BlockState resolveState(String text, int dataVersion) {
+      CompoundTag nbt = stateToNBT(text);
+      String name = nbt.getStringOr("Name", "");
+      CompoundTag props = nbt.getCompoundOrEmpty("Properties");
+      if (name.equals("minecraft:stone_slab") && dataVersion < DATA_VERSION_1_14) { name = "minecraft:smooth_stone_slab"; }
+      else if (name.equals("minecraft:cauldron") && !props.getStringOr("level", "0").equals("0")) { name = "minecraft:water_cauldron"; }
+      name = RENAMED_BLOCKS.getOrDefault(name, name);
+      net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(name);
+      Optional<Block> block = id == null ? Optional.empty() : BuiltInRegistries.BLOCK.getOptional(id);
+      if (block.isEmpty()) { return Blocks.AIR.defaultBlockState(); }
+      BlockState state = block.get().defaultBlockState();
+      for (String key : props.keySet()) {
+         net.minecraft.world.level.block.state.properties.Property<?> property = block.get().getStateDefinition().getProperty(key);
+         if (property != null) { state = withValue(state, property, props.getStringOr(key, "")); }
+      }
+      return state;
+   }
+
+   private static <T extends Comparable<T>> BlockState withValue(BlockState state, net.minecraft.world.level.block.state.properties.Property<T> property, String value) {
+      return property.getValue(value).map(v -> state.setValue(property, v)).orElse(state);
    }
 
    private List<CompoundTag> readTileData(ListTag list, int dataVersion) {
       List<CompoundTag> tileData = new ArrayList<>();
        if (!list.isEmpty()) {
            for (int i = 0; i < list.size(); ++i) {
-               CompoundTag data = list.getCompound(i);
-               int[] posArr = data.getIntArray("Pos");
+               CompoundTag data = list.getCompoundOrEmpty(i);
+               int[] posArr = data.getIntArray("Pos").orElse(new int[0]);
                BlockPos pos = new BlockPos(posArr[0], posArr[1], posArr[2]);
                data.putInt("x", pos.getX());
                data.putInt("y", pos.getY());
@@ -254,26 +257,34 @@ public class SpongeSchem implements ISchematic {
                data.put("id", Objects.requireNonNull(data.get("Id")));
                data.remove("Id");
                data.remove("Pos");
-               if (dataVersion < latestDataVersion) {
-                   Dynamic<Tag> dynamic = new Dynamic<>(NbtOps.INSTANCE, data);
-                   data = (CompoundTag) DataFixers.getDataFixer().update(References.BLOCK_ENTITY, dynamic, dataVersion, latestDataVersion).getValue();
-               } else {
-                   data = data.copy();
-               }
+               data = data.copy();
+               if (dataVersion < latestDataVersion) { upgradeItems(data); }
                tileData.add(data);
            }
        }
        return tileData;
    }
 
+   /** Old item stacks in a block entity's "Items" (chests, hoppers...) in the current format; "Slot" is kept. */
+   private static void upgradeItems(CompoundTag data) {
+      ListTag items = data.getListOrEmpty("Items");
+      for (int i = 0; i < items.size(); i++) {
+         CompoundTag item = items.getCompoundOrEmpty(i);
+         CompoundTag upgraded = noppes.npcs.util.Compat.upgradeLegacyStack(item);
+         if (upgraded == null) { continue; }
+         if (item.contains("Slot")) { upgraded.putByte("Slot", item.getByteOr("Slot", (byte) 0)); }
+         items.set(i, upgraded);
+      }
+   }
+
    private String nbtToState(CompoundTag tagCompound) {
       StringBuilder sb = new StringBuilder();
-      sb.append(tagCompound.getString("Name"));
-      if (tagCompound.contains("Properties", 10)) {
+      sb.append(tagCompound.getStringOr("Name", ""));
+      if (NBTTags.has(tagCompound, "Properties", 10)) {
          sb.append('[');
-         CompoundTag props = tagCompound.getCompound("Properties");
-         sb.append(props.getAllKeys()
-                 .stream().map((k) -> k + "=" + props.getString(k)
+         CompoundTag props = tagCompound.getCompoundOrEmpty("Properties");
+         sb.append(props.keySet()
+                 .stream().map((k) -> k + "=" + props.getStringOr(k, "")
                  .replace("\"", ""))
                  .collect(Collectors.joining(",")));
          sb.append(']');
@@ -324,7 +335,7 @@ public class SpongeSchem implements ISchematic {
          if (state.getBlock() instanceof EntityBlock) {
             BlockEntity tile = level.getBlockEntity(pos.offset(x, y, z));
             CompoundTag compound = new CompoundTag();
-            if (tile != null) { compound = tile.saveWithFullMetadata(); }
+            if (tile != null) { compound = noppes.npcs.util.Compat.saveBlockEntity(tile); }
             compound.putInt("x", x);
             compound.putInt("y", y);
             compound.putInt("z", z);
@@ -339,7 +350,7 @@ public class SpongeSchem implements ISchematic {
       BlockPos p = schMap.get(0); // offset
       BlockPos m = schMap.get(1); // min
       BlockPos n = schMap.get(2); // max
-      AABB bb = new AABB(m, n);
+      AABB bb = AABB.encapsulatingFullBlocks(m, n);
       short height = (short) (Math.abs(bb.maxY - bb.minY) + 1);
       short width = (short) (Math.abs(bb.maxX - bb.minX) + 1);
       short length = (short) (Math.abs(bb.maxZ - bb.minZ) + 1);
@@ -396,7 +407,7 @@ public class SpongeSchem implements ISchematic {
             if (state.getBlock() instanceof EntityBlock) {
                BlockEntity tile = level.getBlockEntity(pos.offset(x, y, z));
                CompoundTag compound = new CompoundTag();
-               if (tile != null) { compound = tile.saveWithFullMetadata(); }
+               if (tile != null) { compound = noppes.npcs.util.Compat.saveBlockEntity(tile); }
                compound.putInt("x", x);
                compound.putInt("y", y);
                compound.putInt("z", z);
@@ -430,16 +441,16 @@ public class SpongeSchem implements ISchematic {
                  new AABB(bb.minX - 0.25d, bb.minY - 0.25d, bb.minZ - 0.25d,
                          bb.maxX + 0.25d, bb.maxY + 0.25d, bb.maxZ + 0.25d),
                  (entity) -> !(entity instanceof Projectile || entity instanceof Arrow || entity instanceof Player))) {
-            CompoundTag nbtEntity = e.serializeNBT();
-            if (!nbtEntity.contains("UUID", 8)) { nbtEntity.putString("UUID", e.getStringUUID()); }
+            CompoundTag nbtEntity = noppes.npcs.util.Compat.serializeEntity(e);
+            if (!NBTTags.has(nbtEntity, "UUID", 8)) { nbtEntity.putString("UUID", e.getStringUUID()); }
             ListTag posList = new ListTag();
             double[] d = new double[] { e.getX() - p.getX() - 1.0d, e.getY() - p.getY(), e.getZ() - p.getZ() - 1.0d };
             double[] ed = new double[] { d[0], d[1], d[2] };
             if (e instanceof HangingEntity) {
                d = new double[] { e.getX() - p.getX(), e.getY() - 1 - p.getY(), e.getZ() - p.getZ() };
                ed = new double[] { d[0], d[1], d[2] };
-               float er = nbtEntity.getList("Rotation", 5).getFloat(0);
-               byte f = nbtEntity.getByte("Facing");
+               float er = nbtEntity.getListOrEmpty("Rotation").getFloatOr(0, 0.0F);
+               byte f = nbtEntity.getByteOr("Facing", (byte) 0);
                switch (rot) {
                   case 1:
                      f += 1;
@@ -464,7 +475,7 @@ public class SpongeSchem implements ISchematic {
                }
                f %= (byte) 4;
                nbtEntity.putByte("Facing", f);
-               nbtEntity.getList("Rotation", 5).set(0, FloatTag.valueOf(er % 360.0f));
+               nbtEntity.getListOrEmpty("Rotation").set(0, FloatTag.valueOf(er % 360.0f));
                nbtEntity.putInt("TileX", (int) ed[0]);
                nbtEntity.putInt("TileY", (int) ed[1]);
                nbtEntity.putInt("TileZ", (int) ed[2]);

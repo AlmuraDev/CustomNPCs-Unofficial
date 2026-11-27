@@ -4,7 +4,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -53,8 +53,8 @@ public class NpcEntityDamageSource extends DamageSource implements IEntityDamage
 
     public static @Nonnull NpcEntityDamageSource create(String name, Entity source) {
         return new NpcEntityDamageSource(cashDamages.getOrDefault(name,
-                source.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(
-                        ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(CustomNpcs.MODID, name)))), source);
+                source.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(
+                        ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(CustomNpcs.MODID, name)))), source);
     }
 
     @Nullable
@@ -72,7 +72,7 @@ public class NpcEntityDamageSource extends DamageSource implements IEntityDamage
         } else {
             Component component = causingEntity == null ? directEntity.getDisplayName() : causingEntity.getDisplayName();
             ItemStack itemstack = causingEntity instanceof LivingEntity livingentity ? livingentity.getMainHandItem() : ItemStack.EMPTY;
-            return !itemstack.isEmpty() && itemstack.hasCustomHoverName() ? Component.translatable(s + ".item", entity.getDisplayName(), component, itemstack.getDisplayName()) : Component.translatable(s, entity.getDisplayName(), component);
+            return !itemstack.isEmpty() && noppes.npcs.util.Compat.hasCustomName(itemstack) ? Component.translatable(s + ".item", entity.getDisplayName(), component, itemstack.getDisplayName()) : Component.translatable(s, entity.getDisplayName(), component);
         }
     }
 
@@ -150,8 +150,8 @@ public class NpcEntityDamageSource extends DamageSource implements IEntityDamage
     @Override
     public void setType(String damageType) {
         if (damageType == null || damageType.isEmpty()) { damageType = "npc"; }
-        ResourceKey<DamageType> resourceKey = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(CustomNpcs.MODID, damageType));
-        type = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(resourceKey);
+        ResourceKey<DamageType> resourceKey = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(CustomNpcs.MODID, damageType));
+        type = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(resourceKey);
     }
 
 }

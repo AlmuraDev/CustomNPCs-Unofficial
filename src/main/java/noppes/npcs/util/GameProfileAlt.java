@@ -6,25 +6,21 @@ import java.util.UUID;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.entity.EntityNPCInterface;
 
-public class GameProfileAlt extends GameProfile {
+/**
+ * The profile of the fake players NPCs act through. 1.20 subclassed GameProfile so the name followed the current NPC;
+ * 26.3's GameProfile is a final record, so this holds the fixed profile and the NPC it currently stands for.
+ */
+public class GameProfileAlt {
 
-   private static final UUID id = UUID.fromString("c9c843f8-4cb1-4c82-aa61-e264291b7bd6");
+   public static final UUID ID = UUID.fromString("c9c843f8-4cb1-4c82-aa61-e264291b7bd6");
+   public final GameProfile profile = new GameProfile(ID, "[" + CustomNpcs.MODID + "]");
    public EntityNPCInterface npc;
 
-   public GameProfileAlt() {
-      super(id, "[" + CustomNpcs.MODID + "]");
-   }
+   public String getName() { return this.npc == null ? profile.name() : this.npc.getName().getString(); }
 
-   public String getName() {
-      return this.npc == null ? super.getName() : this.npc.getName().getString();
-   }
+   public UUID getId() { return this.npc == null ? ID : this.npc.getUUID(); }
 
-   public UUID getId() {
-      return this.npc == null ? id : this.npc.getUUID();
-   }
-
-   public boolean isComplete() {
-      return false;
-   }
+   /** Whether a profile is one of these fake players'. */
+   public static boolean isFake(GameProfile profile) { return profile != null && ID.equals(profile.id()); }
 
 }

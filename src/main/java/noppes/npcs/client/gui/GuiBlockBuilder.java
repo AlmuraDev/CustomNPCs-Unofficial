@@ -6,7 +6,7 @@ import com.mojang.math.Axis;
 import java.util.*;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -50,16 +50,16 @@ public class GuiBlockBuilder extends GuiNPCInterface
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       super.render(graphics, mouseX, mouseY, partialTicks);
       if (wrapper == null || minecraft.level == null) { return; }
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       matrixStack.pushPose();
       matrixStack.translate(guiLeft + imageWidth, guiTop + 26.0f, 0.0f);
       // background
-      graphics.blit(background, 0, 0, 172, 0, 84, 80);
-      graphics.blit(background, 0, 80, 172, 213, 84, 4);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 0, 172, 0, 84, 80);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 80, 172, 213, 84, 4);
       // schem
       int w = wrapper.schema.getWidth();
       int l = wrapper.schema.getLength();
@@ -69,18 +69,18 @@ public class GuiBlockBuilder extends GuiNPCInterface
       float scale;
       if (sW > sH) { scale = 84.0f / sW; } else { scale = 84.0f / sH; }
 
-      graphics.enableScissor(guiLeft + imageWidth + 2, guiTop + 30, guiLeft + imageWidth + 78, guiTop + 106);
+      noppes.npcs.client.util.GuiDraw.scissor(graphics, guiLeft + imageWidth + 2, guiTop + 30, guiLeft + imageWidth + 78, guiTop + 106);
       matrixStack.translate(42.0f - (w / 2.0f) * scale, 41.0f + (h / 2.0f) * scale, 150.0f);
       matrixStack.scale(scale, -scale, -scale);
 
       matrixStack.pushPose();
       matrixStack.translate(w / 2.0f, h / 2.0f, l / 2.0f);
       float f0 = (minecraft.level.getGameTime() % 360.0f) * 2.0f;
-      matrixStack.mulPose(Axis.XP.rotationDegrees(30));
-      matrixStack.mulPose(Axis.YP.rotationDegrees(f0));
+      matrixStack.rotate(Axis.XP.rotationDegrees(30));
+      matrixStack.rotate(Axis.YP.rotationDegrees(f0));
       matrixStack.translate(-w / 2.0f, -h / 2.0f, -l / 2.0f);
 
-      ClientEventHandler.renderSchem(matrixStack, graphics.bufferSource(), partialTicks, wrapper, 0, 0, 0, 0);
+      ClientEventHandler.renderSchem(noppes.npcs.client.util.GuiPose.of(graphics), noppes.npcs.client.util.GuiPip.buffers(graphics), partialTicks, wrapper, 0, 0, 0, 0); noppes.npcs.client.util.GuiPip.flush(graphics);
       matrixStack.popPose();
 
       graphics.disableScissor();
@@ -121,7 +121,7 @@ public class GuiBlockBuilder extends GuiNPCInterface
          addLabel(5, x0, y + 5, "movement.rotation").setSize(66, 12);
 
          addButton(6, x0 - 1, y += 22, "availability.options")
-                 .setSize(120, 20)
+                 .setSizes(120, 20)
                  .setHoverTexts("builder.hover.availability");
          addButton(10, x0 - 1, y + 22, "schematic.instantBuild")
                  .setSize(120, 20);
@@ -171,7 +171,7 @@ public class GuiBlockBuilder extends GuiNPCInterface
    @Override
    public void setGuiData(final CompoundTag compound) {
       if (compound.contains("Width")) {
-         wrapper = SchematicController.Instance.load(compound.getString("SchematicName"));
+         wrapper = SchematicController.Instance.load(compound.getStringOr("SchematicName", ""));
          wrapper.rotation = tile.rotation;
          scroll.setSelected(wrapper.schema.getName());
          if (getButton(3) != null) { tile.setDrawSchematic(wrapper, ((GuiButtonYesNo) getButton(3)).getBoolean()); }

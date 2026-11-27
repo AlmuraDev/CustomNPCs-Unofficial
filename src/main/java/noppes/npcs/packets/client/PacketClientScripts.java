@@ -2,8 +2,7 @@ package noppes.npcs.packets.client;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.controllers.ScriptController;
 import noppes.npcs.shared.common.PacketBasic;
@@ -22,7 +21,6 @@ public class PacketClientScripts extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         ScriptController.HasStart = true;

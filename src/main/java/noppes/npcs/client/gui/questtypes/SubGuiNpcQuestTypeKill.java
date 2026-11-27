@@ -4,13 +4,13 @@ import java.util.*;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
@@ -42,7 +42,7 @@ public class SubGuiNpcQuestTypeKill
 
    protected Screen parent;
    protected final QuestObjective task;
-   protected final Map<Integer, ResourceLocation> dataDimIDs = new HashMap<>();
+   protected final Map<Integer, Identifier> dataDimIDs = new HashMap<>();
    protected final Map<Component, Entity> dataEntities = new HashMap<>();
    protected GuiCustomScrollNop scroll;
    protected final Map<Component, EntityType<? extends Entity>> types;
@@ -70,11 +70,11 @@ public class SubGuiNpcQuestTypeKill
       int w = 210;
       // is part name
       addCheckBox(1, x0, y, "quest.kill.part.name", null, task.isPartName())
-              .setSize(208, 14)
+              .setSizes(208, 14)
               .setHoverTexts("quest.hover.part.name");
       // check title
       addCheckBox(2, x0, y += 16, Component.translatable("quest.kill.add.title", Component.translatable("gui.title")), null, task.isAndTitle())
-              .setSize(208, 14)
+              .setSizes(208, 14)
               .setHoverTexts("quest.hover.add.title", Component.translatable("gui.title"));
       // info
       addLabel(lId++, x0, y += 16, "quest.npc.to")
@@ -142,7 +142,7 @@ public class SubGuiNpcQuestTypeKill
                hover.add(Component.literal(line.substring(7, line.indexOf(".", 7))));
             }
             list.add(entry.getKey());
-            dataEntities.put(entry.getKey(), entry.getValue().create(minecraft.level));
+            dataEntities.put(entry.getKey(), entry.getValue().create(minecraft.level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true)));
             hts.put(i++, hover);
          }
       }
@@ -157,7 +157,7 @@ public class SubGuiNpcQuestTypeKill
       if (!task.getTargetName().isEmpty() && !task.entityClass.isEmpty() && !scroll.hasSelected() && minecraft.level != null) {
          for (Map.Entry<Component, EntityType<? extends Entity>> entry : types.entrySet()) {
             try {
-               Entity e = entry.getValue().create(minecraft.level);
+               Entity e = entry.getValue().create(minecraft.level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
                if (e != null && e.getClass().getSimpleName().equals(task.entityClass)) {
                   scroll.setSelected(entry.getKey());
                   break;
@@ -167,7 +167,7 @@ public class SubGuiNpcQuestTypeKill
       }
       // exit
       addButton(66, x0, guiTop + imageHeight - 21, "gui.back")
-              .setSize(98, 16)
+              .setSizes(98, 16)
               .setHoverTexts("hover.back");
       // range to area kill
       if (task.getEnumType() == EnumQuestTask.AREAKILL) {
@@ -214,7 +214,7 @@ public class SubGuiNpcQuestTypeKill
               Component.translatable("minecraft:any").getString() :
               (String) dimIDs[p];
       addButton(4, x0 + 10, y - 1, false, p, dimIDs)
-              .setSize(w - 8, 16)
+              .setSizes(w - 8, 16)
               .setHoverTexts(Component.translatable("quest.hover.compass.dim", hover).append(compass));
       // region ID
       addLabel(lId++, x0, (y += 17) + 2, "P:")
@@ -228,7 +228,7 @@ public class SubGuiNpcQuestTypeKill
       addTextField(15, x0 + 65, y, 131, 14, task.compassEntityName)
               .setHoverTexts(Component.translatable("quest.hover.compass.entity").append(compass));
       addButton(9, x0 + 198, y, "")
-              .setSize(14, 14)
+              .setSizes(14, 14)
               .setIsAnim(true)
               .setTexture(GuiBasic.ANIMATION_BUTTONS)
               .setUV(220, 96, 36, 36)
@@ -236,15 +236,15 @@ public class SubGuiNpcQuestTypeKill
               .layerColor = task.colorCompass | 0xFF000000;
       // mini map point
       addCheckBox(5, x0, y += 16, "quest.set.minimap.point", null, task.isSetPointOnMiniMap())
-              .setSize(150, 16)
+              .setSizes(150, 16)
               .setHoverTexts("quest.hover.set.minimap.point");
       // tp
       addButton(11, x0, y += 16, "TP")
-              .setSize(20, 16)
+              .setSizes(20, 16)
               .setHoverTexts("hover.teleport");
       // set player pos
       addButton(10, x0 + 22, y, "S")
-              .setSize(16, 16)
+              .setSizes(16, 16)
               .setHoverTexts(Component.translatable("quest.hover.compass.set").append(compass));
    }
 
@@ -276,7 +276,7 @@ public class SubGuiNpcQuestTypeKill
          } // TP
          case 10: {
             task.pos = player.blockPosition();
-            task.dimension = player.level().dimension().location();
+            task.dimension = player.level().dimension().identifier();
             init();
             break;
          } // set player pos
@@ -286,9 +286,9 @@ public class SubGuiNpcQuestTypeKill
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
-      graphics.drawCenteredString(font,
+      graphics.centeredText(font,
               Component.translatable("quest.title." + (task.getEnumType() == EnumQuestTask.KILL ? "kill" : "area")),
               guiLeft + imageWidth / 2, guiTop - 12, 0xFFFFFFFF);
       Entity entity = null;
@@ -304,7 +304,7 @@ public class SubGuiNpcQuestTypeKill
       String name = Util.instance.deleteColor(scroll.getSelected());
       getTextField(0).setValue(name);
       // clear point
-      task.dimension = player.level().dimension().location();
+      task.dimension = player.level().dimension().identifier();
       task.pos = BlockPos.ZERO;
       task.compassEntityName = "";
       task.entityClass = "";
@@ -314,7 +314,7 @@ public class SubGuiNpcQuestTypeKill
          Entity entity = dataEntities.get(scroll.getNormalSelected());
          task.entityClass = entity.getClass().getSimpleName();
          if (!entity.blockPosition().equals(BlockPos.ZERO)) {
-            task.dimension = entity.level().dimension().location();
+            task.dimension = entity.level().dimension().identifier();
             task.pos = entity.blockPosition();
             task.compassEntityName = name;
             int range = 5;

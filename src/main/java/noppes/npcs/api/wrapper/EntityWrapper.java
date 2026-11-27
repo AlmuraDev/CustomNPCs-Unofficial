@@ -11,7 +11,7 @@ import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundAnimatePacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
@@ -179,7 +179,7 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
    }
 
    public void spawn() {
-      if (levelWrapper == null || levelWrapper.getMCLevel().isClientSide) {
+      if (levelWrapper == null || levelWrapper.getMCLevel().isClientSide()) {
          return;
       }
       if (levelWrapper.getEntity(entity.getStringUUID()) != null) {
@@ -190,7 +190,7 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
    }
 
    public void kill() {
-      this.entity.kill();
+      if (this.entity.level() instanceof ServerLevel serverLevel) { this.entity.kill(serverLevel); }
    }
 
    public boolean inWater() {
@@ -222,7 +222,8 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
    }
 
    public IEntityItem<?> dropItem(IItemStack item) {
-      return (IEntityItem<?>) Objects.requireNonNull(NpcAPI.Instance()).getIEntity(this.entity.spawnAtLocation(item.getMCItemStack(), 0.0F));
+      if (!(this.entity.level() instanceof ServerLevel serverLevel)) { return null; }
+      return (IEntityItem<?>) Objects.requireNonNull(NpcAPI.Instance()).getIEntity(this.entity.spawnAtLocation(serverLevel, item.getMCItemStack(), 0.0F));
    }
 
    public IEntity<?>[] getRiders() {
@@ -300,7 +301,7 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
 
    public void addRider(IEntity<?> entity) {
       if (entity != null) {
-         entity.getMCEntity().startRiding(this.entity, true);
+         entity.getMCEntity().startRiding(this.entity, true, true);
       }
    }
 
@@ -316,7 +317,7 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
       if (entity == null) {
          this.entity.stopRiding();
       } else {
-         this.entity.startRiding(entity.getMCEntity(), true);
+         this.entity.startRiding(entity.getMCEntity(), true, true);
       }
 
    }
@@ -341,7 +342,7 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
       float v = direction * 3.1415927F / 180.0F;
       this.entity.push(-Mth.sin(v) * (float)power, 0.1D + (double)((float)power * 0.04F), Mth.cos(v) * (float)power);
       this.entity.setDeltaMovement(this.entity.getDeltaMovement().multiply(0.6D, 1.0D, 0.6D));
-      this.entity.hurtMarked = true;
+      this.entity.needsSync = true;
    }
 
    public boolean isSneaking() {
@@ -379,7 +380,7 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
 
    public void storeAsClone(int tab, String name) {
       CompoundTag compound = new CompoundTag();
-      if (!this.entity.saveAsPassenger(compound)) {
+      if (!noppes.npcs.util.Compat.saveEntity(this.entity, compound)) {
          throw new CustomNPCsException("Cannot store dead entities");
       } else {
          ServerCloneController.Instance.addClone(compound, name, tab);
@@ -388,27 +389,27 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
 
    public INbt getEntityNbt() {
       CompoundTag compound = new CompoundTag();
-      this.entity.saveWithoutId(compound);
-      ResourceLocation resourcelocation = EntityType.getKey(entity.getType());
+      noppes.npcs.util.Compat.saveEntityWithoutId(this.entity, compound);
+      Identifier resourcelocation = EntityType.getKey(entity.getType());
       if (getType() == 1) {
-         resourcelocation = new ResourceLocation("minecraft", "player");
+         resourcelocation = Identifier.fromNamespaceAndPath("minecraft", "player");
       }
       compound.putString("id", resourcelocation.toString());
       return new NBTWrapper(compound);
    }
 
    public void setEntityNbt(INbt nbt) {
-      this.entity.load(nbt.getMCNBT());
+      noppes.npcs.util.Compat.loadEntity(this.entity, nbt.getMCNBT());
    }
 
    public void playAnimation(int type) {
       if (levelWrapper.getMCLevel().isClientSide()) {
-         if (type == 0) { ((LivingEntity) entity).swing(InteractionHand.MAIN_HAND); }
+         if (type == 0) { ((LivingEntity) entity).swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
          else if (type == 1) { entity.animateHurt(0.0f); }
          else if (type == 2) { ((Player) entity).stopSleepInBed(false, false); }
-         else if (type == 3) { ((LivingEntity) entity).swing(InteractionHand.OFF_HAND); }
+         else if (type == 3) { ((LivingEntity) entity).swing(InteractionHand.OFF_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true); }
       }
-      else { ((ServerLevel) levelWrapper.getMCLevel()).getChunkSource().broadcastAndSend(entity, new ClientboundAnimatePacket(entity, type)); }
+      else { ((ServerLevel) levelWrapper.getMCLevel()).getChunkSource().sendToTrackingPlayersAndSelf(entity, new ClientboundAnimatePacket(entity, type)); }
    }
 
    public float getHeight() { return entity.getBbHeight(); }
@@ -421,12 +422,12 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
 
    public void setPos(IPos pos) { this.entity.setPos((float)pos.getX() + 0.5F, pos.getY(), (float)pos.getZ() + 0.5F); }
 
-   public String[] getTags() { return this.entity.getTags().toArray(new String[0]); }
+   public String[] getTags() { return this.entity.entityTags().toArray(new String[0]); }
 
    public void addTag(String tag) { this.entity.addTag(tag); }
 
    public boolean hasTag(String tag) {
-      return this.entity.getTags().contains(tag);
+      return this.entity.entityTags().contains(tag);
    }
 
    public void removeTag(String tag) {
@@ -449,7 +450,7 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
       Vec3 mo = this.entity.getDeltaMovement();
       if (mo.x != motion) {
          this.entity.setDeltaMovement(motion, mo.y, mo.z);
-         this.entity.hurtMarked = true;
+         this.entity.needsSync = true;
       }
    }
 
@@ -457,7 +458,7 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
       Vec3 mo = this.entity.getDeltaMovement();
       if (mo.y != motion) {
          this.entity.setDeltaMovement(mo.x, motion, mo.z);
-         this.entity.hurtMarked = true;
+         this.entity.needsSync = true;
       }
    }
 
@@ -465,7 +466,7 @@ public class EntityWrapper<T extends Entity> implements IEntity<T> {
       Vec3 mo = this.entity.getDeltaMovement();
       if (mo.z != motion) {
          this.entity.setDeltaMovement(mo.x, mo.y, motion);
-         this.entity.hurtMarked = true;
+         this.entity.needsSync = true;
       }
    }
 

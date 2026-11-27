@@ -63,13 +63,13 @@ public class GuiNpcFollowerSetup
               .setHoverTexts(Component.translatable("follower.hover.mes.fired").append(jsonMess));
       // type
       addCheckBox(7, x, y += 19, "follower.infiniteDays", null, role.infiniteDays)
-              .setSize(286, 14)
+              .setSizes(286, 14)
               .setHoverTexts("follower.hover.infinite");
       addCheckBox(8, x, y += 16, "follower.guiDisabled", null, role.disableGui)
-              .setSize(286, 14)
+              .setSizes(286, 14)
               .setHoverTexts("follower.hover.disable.gui");
       addCheckBox(9, x, y += 16, "follower.allowSoulstone", null, role.refuseSoulStone)
-              .setSize(286, 14)
+              .setSizes(286, 14)
               .setHoverTexts(Component.translatable("follower.hover.soulstone",
                       Component.translatable("item.customnpcs.npcsoulstoneempty").getString()));
       // money
@@ -94,7 +94,7 @@ public class GuiNpcFollowerSetup
               .setMinMaxDefault(0L, 9L, role.inventory.getContainerSize())
               .setHoverTexts("follower.hover.inventory");
       addButton(10, x, y + 19, "remote.reset")
-              .setSize(100, 20)
+              .setSizes(100, 20)
               .setHoverTexts("follower.hover.reset");
    }
 

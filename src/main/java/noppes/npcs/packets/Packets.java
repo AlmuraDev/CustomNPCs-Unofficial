@@ -1,18 +1,20 @@
 package noppes.npcs.packets;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.NetworkRegistry.ChannelBuilder;
-import net.minecraftforge.network.PacketDistributor.TargetPoint;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.packets.client.*;
 import noppes.npcs.packets.server.*;
@@ -34,11 +36,12 @@ import java.util.function.Function;
 
 public class Packets {
 
-   protected static final String PROTOCOL = "CNPCS";
-   protected static final Map<Integer, SimpleChannel> CHANNELS = new HashMap<>();
+   protected static final String PROTOCOL = "1";
+   private static final List<Class<?>> CLASSES = new ArrayList<>();
+   private static final Map<Class<?>, Integer> INDEXES = new HashMap<>();
+   private static final List<BiConsumer<Object, FriendlyByteBuf>> ENCODERS = new ArrayList<>();
+   private static final List<Function<FriendlyByteBuf, Object>> DECODERS = new ArrayList<>();
    protected static int totalIndex;
-   protected static int channelId;
-   protected static int index;
 
    // New Unofficial (BetaZavr)
    private static final Map<Object, Long> delaySendMap = new HashMap<>();
@@ -72,9 +75,8 @@ public class Packets {
    }
 
    public static void register() {
+      if (!CLASSES.isEmpty()) { return; }
       totalIndex = 0;
-      channelId = 0;
-      index = 0;
       // Server -> Client
       register(PacketAchievement.class);
       register(PacketChat.class);
@@ -402,55 +404,76 @@ public class Packets {
    }
 
    private static <MSG> void register(Class<MSG> packetClass) {
-      if (index > 0xFF) { index = 0; channelId++; }
-      if (!CHANNELS.containsKey(channelId)) {
-         String newProtocol = PROTOCOL + "_" + channelId;
-         CHANNELS.put(channelId,
-                 ChannelBuilder.named(new ResourceLocation(CustomNpcs.MODID, "packets_" + channelId))
-                         .clientAcceptedVersions(newProtocol::equals)
-                         .serverAcceptedVersions(newProtocol::equals)
-                         .networkProtocolVersion(() -> newProtocol)
-                         .simpleChannel());
-      }
       try {
-         LogWriter.debug(totalIndex + " - register packet["+index+"]; channel["+channelId+"] "+packetClass.getSimpleName()+"; Side: "
-                 + (PacketServerBasic.class.isAssignableFrom(packetClass) ? "Server" : "Client"));
-
-         Field channel = packetClass.getDeclaredField("channelId");
-         channel.trySetAccessible();
-         channel.set(null, channelId);
-
          Method encode = packetClass.getDeclaredMethod("encode", packetClass, FriendlyByteBuf.class);
          encode.trySetAccessible();
          Method decode = packetClass.getDeclaredMethod("decode", FriendlyByteBuf.class);
          decode.trySetAccessible();
-
-         BiConsumer<MSG, FriendlyByteBuf> encoder = (pkt, buf) -> {
+         try {
+            Field channel = packetClass.getDeclaredField("channelId");
+            channel.trySetAccessible();
+            channel.set(null, 0);
+         } catch (NoSuchFieldException ignored) { }
+         boolean toServer = PacketServerBasic.class.isAssignableFrom(packetClass);
+         LogWriter.debug(totalIndex + " - register packet " + packetClass.getSimpleName() + "; Side: " + (toServer ? "Server" : "Client"));
+         CLASSES.add(packetClass);
+         INDEXES.put(packetClass, totalIndex);
+         ENCODERS.add((pkt, buf) -> {
             try { encode.invoke(null, pkt, buf); }
-            catch (Exception e) { throw new RuntimeException(e); }
-         };
-         @SuppressWarnings("unchecked")
-         Function<FriendlyByteBuf, MSG> decoder = buf -> {
-            try { return (MSG) decode.invoke(null, buf); }
-            catch (Exception e) { throw new RuntimeException(e); }
-         };
-         CHANNELS.get(channelId).registerMessage(index++,
-                 packetClass,
-                 encoder,
-                 decoder,
-                 PacketServerBasic.class.isAssignableFrom(packetClass) ? PacketServerBasic::handle : PacketBasic::handle);
+            catch (Exception e) { throw new RuntimeException("Error encoding " + packetClass.getSimpleName(), e); }
+         });
+         DECODERS.add(buf -> {
+            try { return decode.invoke(null, buf); }
+            catch (Exception e) { throw new RuntimeException("Error decoding " + packetClass.getSimpleName(), e); }
+         });
          totalIndex++;
       }
       catch (Exception e) {
-         LogWriter.error("Error register packet["+index+"/"+totalIndex+"]: " + packetClass.getSimpleName()+
-                 "; channelId: "+channelId+"; Side: "+(PacketServerBasic.class.isAssignableFrom(packetClass) ? "Server" : "Client"), e);
+         LogWriter.error("Error register packet[" + totalIndex + "]: " + packetClass.getSimpleName(), e);
          throw new RuntimeException("Error register " + CustomNpcs.MODNAME + " packet " + packetClass.getSimpleName());
       }
    }
 
+   /** Registers both payloads; every Custom NPCs packet travels inside one of them, keyed by its registration index. */
+   public static void registerPayloads(RegisterPayloadHandlersEvent event) {
+      register();
+      PayloadRegistrar registrar = event.registrar(PROTOCOL);
+      registrar.playToClient(ToClient.TYPE, ToClient.CODEC, (payload, context) -> PacketBasic.handle(payload.packet(), context));
+      registrar.playToServer(ToServer.TYPE, ToServer.CODEC, (payload, context) -> PacketServerBasic.handle(payload.packet(), context));
+   }
+
+   private static void write(RegistryFriendlyByteBuf buf, Object packet) {
+      Integer index = INDEXES.get(packet.getClass());
+      if (index == null) { throw new IllegalStateException("Unregistered packet " + packet.getClass().getName()); }
+      buf.writeVarInt(index);
+      ENCODERS.get(index).accept(packet, buf);
+   }
+
+   private static Object read(RegistryFriendlyByteBuf buf) {
+      int index = buf.readVarInt();
+      if (index < 0 || index >= DECODERS.size()) { throw new IllegalStateException("Unknown Custom NPCs packet " + index); }
+      return DECODERS.get(index).apply(buf);
+   }
+
+   public record ToClient(PacketBasic packet) implements CustomPacketPayload {
+      public static final Type<ToClient> TYPE = new Type<>(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "to_client"));
+      public static final StreamCodec<RegistryFriendlyByteBuf, ToClient> CODEC = StreamCodec.of(
+              (buf, payload) -> write(buf, payload.packet), buf -> new ToClient((PacketBasic) read(buf)));
+      @Override
+      public @Nonnull Type<? extends CustomPacketPayload> type() { return TYPE; }
+   }
+
+   public record ToServer(PacketServerBasic packet) implements CustomPacketPayload {
+      public static final Type<ToServer> TYPE = new Type<>(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "to_server"));
+      public static final StreamCodec<RegistryFriendlyByteBuf, ToServer> CODEC = StreamCodec.of(
+              (buf, payload) -> write(buf, payload.packet), buf -> new ToServer((PacketServerBasic) read(buf)));
+      @Override
+      public @Nonnull Type<? extends CustomPacketPayload> type() { return TYPE; }
+   }
+
    public static <MSG extends PacketBasic> void send(ServerPlayer player, MSG msg) {
       logged(msg, player.getName().getString(), true);
-      CHANNELS.get(msg.getChannelId()).send(PacketDistributor.PLAYER.with(() -> player), msg);
+      PacketDistributor.sendToPlayer(player, new ToClient(msg));
    }
 
    public static <MSG extends PacketBasic> void sendDelayed(ServerPlayer player, MSG msg, int delay) {
@@ -459,29 +482,27 @@ public class Packets {
    }
 
    public static <MSG extends PacketBasic> void sendNearby(Level level, BlockPos pos, int range, MSG msg) {
+      if (!(level instanceof ServerLevel serverLevel)) { return; }
       logged(msg, "[To Nearby]", true);
-      CHANNELS.get(msg.getChannelId()).send(PacketDistributor.NEAR
-              .with(() -> new TargetPoint(pos.getX(), pos.getY(), pos.getZ(), range, level.dimension())), msg);
+      PacketDistributor.sendToPlayersNear(serverLevel, null, pos.getX(), pos.getY(), pos.getZ(), range, new ToClient(msg));
    }
 
    public static <MSG extends PacketBasic> void sendNearby(Entity entity, MSG msg) {
-      if (entity == null || entity.isRemoved()) { return; }
+      if (entity == null || entity.isRemoved() || entity.level().isClientSide()) { return; }
       logged(msg, "[To Nearby]", true);
-      CHANNELS.get(msg.getChannelId()).send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity), msg);
+      PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new ToClient(msg));
    }
 
    public static <MSG extends PacketBasic> void sendAll(MSG msg) {
       logged(msg, "[To All]", true);
-      CHANNELS.get(msg.getChannelId()).send(PacketDistributor.ALL.noArg(), msg);
+      PacketDistributor.sendToAllPlayers(new ToClient(msg));
    }
 
    public static <MSG extends PacketServerBasic> void sendServer(MSG msg) {
-      ClientPacketListener connection = Minecraft.getInstance().getConnection();
-      if (connection != null) {
-         Player player = Minecraft.getInstance().player;
-         logged(msg, player == null ? "null" :player.getName().getString(), false);
-         CHANNELS.get(msg.getChannelId()).sendToServer(msg);
-      }
+      String name = ClientSide.playerName();
+      if (name == null) { return; }
+      logged(msg, name, false);
+      ClientSide.send(new ToServer(msg));
    }
 
    // New from Unofficial (BetaZavr)
@@ -490,10 +511,20 @@ public class Packets {
       long now = System.currentTimeMillis();
       if (delaySendMap.size() > 1000) { delaySendMap.entrySet().removeIf(entry -> entry.getValue() <= now); }
       if (existing != null && existing > now) { return; }
-      Player player = Minecraft.getInstance().player;
-      logged(msg, player == null ? "null" :player.getName().getString(), false);
-      CHANNELS.get(msg.getChannelId()).sendToServer(msg);
+      String name = ClientSide.playerName();
+      if (name == null) { return; }
+      logged(msg, name, false);
+      ClientSide.send(new ToServer(msg));
       delaySendMap.put(key, now + delay);
+   }
+
+   /** Client-only calls, kept out of Packets' own methods so a dedicated server never links client classes. */
+   private static final class ClientSide {
+      static String playerName() {
+         if (Minecraft.getInstance().getConnection() == null) { return null; }
+         return Minecraft.getInstance().player == null ? "null" : Minecraft.getInstance().player.getName().getString();
+      }
+      static void send(ToServer payload) { ClientPacketDistributor.sendToServer(payload); }
    }
 
    private static <MSG> void logged(MSG msg, @Nonnull String player, boolean onClients) {

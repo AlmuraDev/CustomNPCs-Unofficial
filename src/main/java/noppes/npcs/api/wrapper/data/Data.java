@@ -15,9 +15,13 @@ public class Data implements IData {
     private static final NBTWrapper NBT_EMPTY = new NBTWrapper(new CompoundTag());
     protected final Map<String, Object> map = new TreeMap<>();
     protected NBTWrapper cacheNbt = NBT_EMPTY;
+    /** Called after a script changes the data, so an item stack can save it. */
+    public Runnable onChange;
+
+    private void changed() { if (onChange != null) { onChange.run(); } }
 
     @Override
-    public void clear() { map.clear(); }
+    public void clear() { map.clear(); cacheNbt = null; changed(); }
 
     @Override
     public Object get(String key) {
@@ -55,11 +59,12 @@ public class Data implements IData {
             return;
         }
         map.put(key, value);
+        changed();
     }
 
     @Override
     public void remove(String key) {
-        map.remove(key);
+        if (map.remove(key) != null) { cacheNbt = null; changed(); }
     }
 
     @SuppressWarnings("unchecked")

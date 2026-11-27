@@ -10,7 +10,7 @@ import java.util.regex.Matcher;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -86,14 +86,20 @@ public class GuiTextArea
       setFGColor(0xFFE0E0E0);
    }
 
+   /** 1.20 Forge text color. */
+   protected int packedFGColor = -1;
+
+   public void setFGColor(int color) { packedFGColor = color; }
+
+   public int getFGColor() { return packedFGColor != -1 ? packedFGColor : 0xFFE0E0E0; }
+
    public static GuiTextArea getActive() { return activeArea; }
 
    @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-      isHovered = false;
+   public void extractWidgetRenderState(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!visible) { return; }
       isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + width && mouseY < getY() + height;
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       // background
       matrixStack.pushPose();
       matrixStack.translate(getX() - 1, getY() - 1, 0.0f);
@@ -110,7 +116,7 @@ public class GuiTextArea
       container.visibleLines = height / container.lineHeight;
       int startBracket;
       if (clicked) {
-         clicked = ((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0;
+         clicked = noppes.npcs.client.util.InputCompat.activeButton() == 0;
          startBracket = getSelectionPos(mouseX, mouseY);
          if (startBracket != cursorPosition) {
             if (doubleClicked) {
@@ -122,7 +128,7 @@ public class GuiTextArea
       }
       else if (doubleClicked) { doubleClicked = false; }
       if (clickScrolling) {
-         clickScrolling = ((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0;
+         clickScrolling = noppes.npcs.client.util.InputCompat.activeButton() == 0;
          startBracket = container.linesCount - container.visibleLines;
          scrolledLine = Math.min(Math.max((int)(1.0F * (float)startBracket * (float)(mouseY - getY()) / (float)height), 0), startBracket);
       }
@@ -186,7 +192,7 @@ public class GuiTextArea
                graphics.fill(getX() + 1 + yPos, e + 1, getX() + 1 + posX, e + container.lineHeight + 1, 0x990000FF);
             }
             yPos = getY() + (i - scrolledLine) * container.lineHeight + 1;
-            font.draw(graphics.pose(), data.getFormattedString(container.makeup), (float)(getX() + 1), (float) yPos, getFGColor());
+            font.draw(graphics, data.getFormattedString(container.makeup), (float)(getX() + 1), (float) yPos, getFGColor());
             if (activeArea == this && isEnabled() && cursorCounter / 8 % 2 == 0 && cursorPosition >= data.start && cursorPosition < data.end) {
                posX = getX() + font.width(line.substring(0, cursorPosition - data.start));
                graphics.fill(posX + 1, yPos + 1, posX + 2, yPos + 1 + container.lineHeight, 0xFFD0D0D0);
@@ -194,9 +200,9 @@ public class GuiTextArea
          }
       }
       if (hasVerticalScrollbar()) {
-         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderSystem.setShaderTexture(0, GuiCustomScrollNop.resource);
+         // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiDraw.bindTexture( GuiCustomScrollNop.resource);
          int sbSize = (int) Math.max((1.0f * container.visibleLines / container.linesCount * height), 2);
          int posX2 = getX() + width - 6;
          int posY3 = (int) ((getY() + 1.0f * scrolledLine / container.linesCount * (height - 4)) + 1);
@@ -288,22 +294,23 @@ public class GuiTextArea
    @Override
    public int getId() { return id; }
 
-   @Override
    public boolean charTyped(char c, int i) {
       if (activeArea != this) { return false; }
       if (!isEnabled()) { return false; }
-      if (SharedConstants.isAllowedChatCharacter(c)) { addText(Character.toString(c)); }
+      if (net.minecraft.util.StringUtil.isAllowedChatCharacter(c)) { addText(Character.toString(c)); }
       return true;
    }
 
    @Override
+   public boolean charTyped(net.minecraft.client.input.CharacterEvent event) { return charTyped(noppes.npcs.client.util.InputCompat.toChar(event), noppes.npcs.client.util.InputCompat.modifiers()); }
+
    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
       if (!visible || !enabled || activeArea != this || !isFocused()) { return false; }
       if (activeArea == this && GuiBasic.isEscKey(keyCode)) {
          unfocus();
          return true;
       }
-      if (Screen.isSelectAll(keyCode)) {
+      if (noppes.npcs.client.util.InputCompat.isSelectAll(keyCode)) {
          int n = 0;
          cursorPosition = n;
          startSelection = n;
@@ -313,37 +320,37 @@ public class GuiTextArea
       int j;
       if (keyCode == InputConstants.KEY_LEFT) {
          j = 1;
-         if (Screen.hasControlDown()) {
+         if (net.minecraft.client.Minecraft.getInstance().hasControlDown()) {
             Matcher m = container.regexWord.matcher(text.substring(0, cursorPosition));
             while (m.find()) {
                if (m.start() == m.end()) { continue; }
                j = cursorPosition - m.start();
             }
          }
-         setCursor(cursorPosition - j, Screen.hasShiftDown());
+         setCursor(cursorPosition - j, net.minecraft.client.Minecraft.getInstance().hasShiftDown());
          return true;
       } // left arrow
       if (keyCode == InputConstants.KEY_RIGHT) {
          j = 1;
-         if (Screen.hasControlDown()) {
+         if (net.minecraft.client.Minecraft.getInstance().hasControlDown()) {
             Matcher m = container.regexWord.matcher(text.substring(cursorPosition));
             if ((m.find() && m.start() > 0) || m.find()) {
                j = m.start();
             }
          }
-         setCursor(cursorPosition + j, Screen.hasShiftDown());
+         setCursor(cursorPosition + j, net.minecraft.client.Minecraft.getInstance().hasShiftDown());
          return true;
       }// right arrow
       if (keyCode == InputConstants.getKey("key.keyboard.up").getValue()) {
-         setCursor(cursorUp(), Screen.hasShiftDown());
+         setCursor(cursorUp(), net.minecraft.client.Minecraft.getInstance().hasShiftDown());
          return true;
       } // up arrow
       if (keyCode == InputConstants.getKey("key.keyboard.down").getValue()) {
-         setCursor(cursorDown(), Screen.hasShiftDown());
+         setCursor(cursorDown(), net.minecraft.client.Minecraft.getInstance().hasShiftDown());
          return true;
       } // down arrow
       String select;
-      if (Screen.isCut(keyCode)) {
+      if (noppes.npcs.client.util.InputCompat.isCut(keyCode)) {
          if (startSelection != endSelection) {
             NoppesStringUtils.setClipboardContents(text.substring(startSelection, endSelection));
             if (enabled) {
@@ -354,7 +361,7 @@ public class GuiTextArea
          }
          return true;
       } // cut
-      if (Screen.isCopy(keyCode)) {
+      if (noppes.npcs.client.util.InputCompat.isCopy(keyCode)) {
          if (startSelection != endSelection) {
             NoppesStringUtils.setClipboardContents(text.substring(startSelection, endSelection));
          }
@@ -380,18 +387,18 @@ public class GuiTextArea
          endSelection = startSelection;
          return true;
       } // backspace
-      if (Screen.isPaste(keyCode)) {
+      if (noppes.npcs.client.util.InputCompat.isPaste(keyCode)) {
          addText(NoppesStringUtils.getClipboardContents());
          return true;
       } // parse
-      if (keyCode == InputConstants.KEY_Z && Screen.hasControlDown()) {
+      if (keyCode == InputConstants.KEY_Z && net.minecraft.client.Minecraft.getInstance().hasControlDown()) {
          if (!undoList.isEmpty()) {
             redoList.add(new AreaUndoData(text, cursorPosition, startSelection, endSelection, scrolledLine));
             setUndoData(undoList.remove(undoList.size() - 1));
          }
          return true;
       } // undo (Ctrl+Z)
-      if (keyCode == InputConstants.KEY_Y && Screen.hasControlDown()) {
+      if (keyCode == InputConstants.KEY_Y && net.minecraft.client.Minecraft.getInstance().hasControlDown()) {
          if (!redoList.isEmpty()) {
             undoList.add(new AreaUndoData(text, cursorPosition, startSelection, endSelection, scrolledLine));
             if (undoList.size() > 100) { undoList.remove(0); }
@@ -403,6 +410,9 @@ public class GuiTextArea
       if (GuiBasic.isEnterKey(keyCode)) { addText('\n' + getIndentCurrentLine()); } // Enter
       return true;
    }
+
+   @Override
+   public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return keyPressed(event.key(), event.keycode(), event.modifiers()); }
 
    private void setUndoData(AreaUndoData data) {
       undoing = true;
@@ -485,10 +495,8 @@ public class GuiTextArea
       return text;
    }
 
-   @Override
-   protected void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) { }
+      protected void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) { }
 
-   @Override
    public boolean mouseClicked(double xMouse, double yMouse, int mouseButton) {
       isHovered = xMouse >= (double)getX() && xMouse < (double)(getX() + width) && yMouse >= (double)getY() && yMouse < (double)(getY() + height);
       setFocused(isHovered);
@@ -519,6 +527,9 @@ public class GuiTextArea
       else if (activeArea == this) { unfocus(); }
       return isHovered;
    }
+
+   @Override
+   public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseClicked(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
 
    public void tick() { ++cursorCounter; }
 
@@ -614,7 +625,7 @@ public class GuiTextArea
    }
 
    @Override
-   public GuiTextArea setSize(int widthIn, int heightIn) {
+   public GuiTextArea setSizes(int widthIn, int heightIn) {
       width = widthIn;
       height = heightIn;
       return this;
@@ -623,17 +634,21 @@ public class GuiTextArea
    @Override
    public GuiComponentType getElementType() { return GuiComponentType.TEXT_AREA; }
 
-   @Override
    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double dx, double dy) {
-      super.mouseDragged(mouseX, mouseY, mouseButton, dx, dy);
+      super.mouseDragged(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), dx, dy);
       return false;
    }
 
    @Override
+   public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseDragged(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button()), dragX, dragY); }
+
    public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
-      super.mouseReleased(mouseX, mouseY, mouseButton);
+      super.mouseReleased(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton));
       return false;
    }
+
+   @Override
+   public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseReleased(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
 
    public GuiTextArea setColor(int color) {
       setFGColor(color);

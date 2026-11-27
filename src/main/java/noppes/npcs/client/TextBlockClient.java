@@ -19,7 +19,7 @@ public class TextBlockClient extends TextBlock {
 
    public int color;
    private String name;
-   private CommandSource sender;
+   private Object sender;
 
    private final Style style;
    private final int size;
@@ -27,7 +27,7 @@ public class TextBlockClient extends TextBlock {
    public String text;
 
    // New from Unofficial BetaZavr
-   public TextBlockClient(CommandSource senderIn, String text, int lineWidth, int colorIn, Entity entityIn, Object... obs) {
+   public TextBlockClient(Object senderIn, String text, int lineWidth, int colorIn, Entity entityIn, Object... obs) {
       this(text, lineWidth, false, obs);
       color = colorIn;
       sender = senderIn;

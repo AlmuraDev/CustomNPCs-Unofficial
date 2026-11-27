@@ -2,8 +2,7 @@ package noppes.npcs.packets.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.player.GuiNPCTrader;
 import noppes.npcs.controllers.MarcetController;
@@ -24,13 +23,12 @@ public class PacketMarcetClose extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         Marcet m = MarcetController.getInstance().getMarcet(marcetID);
         if (m != null) {
             m.removeListener(player, false);
-            if (Minecraft.getInstance().screen instanceof GuiNPCTrader gui &&
+            if (Minecraft.getInstance().gui.screen() instanceof GuiNPCTrader gui &&
                     GuiNPCTrader.marcet != null &&
                     GuiNPCTrader.marcet.getId() == marcetID) { gui.onClose(); }
         }

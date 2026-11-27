@@ -1,11 +1,13 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import noppes.npcs.api.handler.data.IPlayerData;
 import noppes.npcs.controllers.MarcetController;
@@ -22,18 +24,18 @@ public class PlayerGameData implements IPlayerData {
     public static class FollowerSet {
 
         public UUID id;
-        public ResourceLocation dimId;
+        public Identifier dimId;
         public EntityNPCInterface npc;
 
         public FollowerSet(EntityNPCInterface npcIn) {
             npc = npcIn;
             id = npcIn.getUUID();
-            dimId = npcIn.level().dimension().location();
+            dimId = npcIn.level().dimension().identifier();
         }
 
         public FollowerSet(CompoundTag nbt) {
-            id = UUID.fromString(nbt.getString("UUID"));
-            dimId = new ResourceLocation(nbt.getString("DimID"));
+            id = UUID.fromString(nbt.getStringOr("UUID", ""));
+            dimId = Identifier.parse(nbt.getStringOr("DimID", ""));
         }
 
     }
@@ -53,32 +55,32 @@ public class PlayerGameData implements IPlayerData {
 
     @Override
     public void load(CompoundTag compound) {
-        if (compound != null && compound.contains(dataName, 10)) {
-            CompoundTag gameNbt = compound.getCompound(dataName);
-            money = gameNbt.getLong("Money");
-            donat = gameNbt.getLong("Donat");
-            op = gameNbt.getBoolean("IsOP");
-            if (compound.contains("BlockReachDistance", 6)) { blockReachDistance = compound.getDouble("BlockReachDistance"); }
-            if (compound.contains("RenderDistance", 6)) { renderDistance = compound.getDouble("RenderDistance"); }
+        if (compound != null && NBTTags.has(compound, dataName, 10)) {
+            CompoundTag gameNbt = compound.getCompoundOrEmpty(dataName);
+            money = gameNbt.getLongOr("Money", 0L);
+            donat = gameNbt.getLongOr("Donat", 0L);
+            op = gameNbt.getBooleanOr("IsOP", false);
+            if (NBTTags.has(compound, "BlockReachDistance", 6)) { blockReachDistance = compound.getDoubleOr("BlockReachDistance", 0.0D); }
+            if (NBTTags.has(compound, "RenderDistance", 6)) { renderDistance = compound.getDoubleOr("RenderDistance", 0.0D); }
 
-            if (gameNbt.contains("MarketData", 9)) {
+            if (NBTTags.has(gameNbt, "MarketData", 9)) {
                 marketData.clear();
-                for (int i = 0; i < gameNbt.getList("MarketData", 10).size(); i++) {
-                    CompoundTag nbt = gameNbt.getList("MarketData", 10).getCompound(i);
-                    marketData.add(new MarkupData(nbt.getInt("id"), nbt.getInt("level"), nbt.getInt("xp")));
+                for (int i = 0; i < gameNbt.getListOrEmpty("MarketData").size(); i++) {
+                    CompoundTag nbt = gameNbt.getListOrEmpty("MarketData").getCompoundOrEmpty(i);
+                    marketData.add(new MarkupData(nbt.getIntOr("id", 0), nbt.getIntOr("level", 0), nbt.getIntOr("xp", 0)));
                 }
             }
             logPos = null;
             logPosDimID = Level.OVERWORLD;
-            if (gameNbt.contains("LoginPos", 9) && gameNbt.getList("LoginPos", 6).size() > 2 && gameNbt.contains("LoginDimID", 8)) {
-                ListTag list = gameNbt.getList("LoginPos", 6);
-                logPos = new double[] { list.getDouble(0), list.getDouble(1), list.getDouble(2) };
-                logPosDimID = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(gameNbt.getString("LoginDimID")));
+            if (NBTTags.has(gameNbt, "LoginPos", 9) && gameNbt.getListOrEmpty("LoginPos").size() > 2 && NBTTags.has(gameNbt, "LoginDimID", 8)) {
+                ListTag list = gameNbt.getListOrEmpty("LoginPos");
+                logPos = new double[] { list.getDoubleOr(0, 0.0D), list.getDoubleOr(1, 0.0D), list.getDoubleOr(2, 0.0D) };
+                logPosDimID = ResourceKey.create(Registries.DIMENSION, Identifier.parse(gameNbt.getStringOr("LoginDimID", "")));
             }
-            if (gameNbt.contains("Followers", 9)) {
+            if (NBTTags.has(gameNbt, "Followers", 9)) {
                 followers.clear();
-                ListTag fls = gameNbt.getList("Followers", 10);
-                for (int i = 0; i < fls.size(); i++) { followers.add(new FollowerSet(fls.getCompound(i))); }
+                ListTag fls = gameNbt.getListOrEmpty("Followers");
+                for (int i = 0; i < fls.size(); i++) { followers.add(new FollowerSet(fls.getCompoundOrEmpty(i))); }
             }
         }
     }

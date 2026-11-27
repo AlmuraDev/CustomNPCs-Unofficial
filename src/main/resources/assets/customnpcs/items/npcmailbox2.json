@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "customnpcs:item/npcmailbox2",
+    "model": {
+      "type": "customnpcs:legacy_item",
+      "kind": "block_entity"
+    }
+  }
+}

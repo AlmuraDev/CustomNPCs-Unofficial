@@ -23,37 +23,43 @@ public class TileCopy extends BlockEntity {
       super(CustomBlocks.tile_copy, pos, state);
    }
 
-   public void load(@NotNull CompoundTag compound) {
-      super.load(compound);
-      this.length = compound.getShort("Length");
-      this.width = compound.getShort("Width");
-      this.height = compound.getShort("Height");
-      this.name = compound.getString("Name");
+   protected void loadAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput input) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(input);
+      super.loadAdditional(input);
+      this.length = compound.getShortOr("Length", (short) 0);
+      this.width = compound.getShortOr("Width", (short) 0);
+      this.height = compound.getShortOr("Height", (short) 0);
+      this.name = compound.getStringOr("Name", "");
    }
 
-   public void saveAdditional(CompoundTag compound) {
+   protected void saveAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueOutput output) {
+      CompoundTag compound = new CompoundTag();
+      try {
       compound.putShort("Length", this.length);
       compound.putShort("Width", this.width);
       compound.putShort("Height", this.height);
       compound.putString("Name", this.name);
-      super.saveAdditional(compound);
+      super.saveAdditional(output);
+   }
+      finally { noppes.npcs.util.Compat.writeAll(output, compound); }
    }
 
-   public void handleUpdateTag(CompoundTag compound) {
-      this.length = compound.getShort("Length");
-      this.width = compound.getShort("Width");
-      this.height = compound.getShort("Height");
+   public void handleUpdateTag(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput updateInput) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(updateInput);
+      this.length = compound.getShortOr("Length", (short) 0);
+      this.width = compound.getShortOr("Width", (short) 0);
+      this.height = compound.getShortOr("Height", (short) 0);
    }
 
-   public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
-      this.handleUpdateTag(Objects.requireNonNull(pkt.getTag()));
+   public void onDataPacket(Connection net, net.minecraft.world.level.storage.ValueInput pktInput) {
+      handleUpdateTag(pktInput);
    }
 
    public ClientboundBlockEntityDataPacket getUpdatePacket() {
       return ClientboundBlockEntityDataPacket.create(this);
    }
 
-   public @NotNull CompoundTag getUpdateTag() {
+   public @NotNull CompoundTag getUpdateTag(@javax.annotation.Nonnull net.minecraft.core.HolderLookup.Provider registries) {
       CompoundTag compound = new CompoundTag();
       compound.putInt("x", this.worldPosition.getX());
       compound.putInt("y", this.worldPosition.getY());

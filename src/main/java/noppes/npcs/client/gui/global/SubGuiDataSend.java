@@ -2,7 +2,7 @@ package noppes.npcs.client.gui.global;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import noppes.npcs.client.gui.util.GuiNPCInterface;
 import noppes.npcs.shared.client.gui.components.GuiButtonNop;
@@ -34,14 +34,14 @@ public class SubGuiDataSend extends GuiNPCInterface implements ITextfieldListene
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(guiLeft, guiTop, 0.0f);
         matrixStack.scale(bgScale, bgScale, bgScale);
-        RenderSystem.setShaderColor(2.0F, 2.0F, 2.0F, 1.0F);
-        graphics.blit(background, 0, imageHeight - 1, 0, 218, imageWidth, 4);
+        noppes.npcs.client.util.GuiDraw.setColor(2.0F, 2.0F, 2.0F, 1.0F);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, imageHeight - 1, 0, 218, imageWidth, 4);
         matrixStack.popPose();
     }
 
@@ -82,7 +82,7 @@ public class SubGuiDataSend extends GuiNPCInterface implements ITextfieldListene
                 .setMinMaxDefault(min, max, year)
                 .setHoverTexts(Component.translatable("hover.data.year", "" + min, "" + max));
         addButton(0, guiLeft + 4, guiTop + 44, "gui.done")
-                .setSize(80, 20)
+                .setSizes(80, 20)
                 .setHoverTexts("hover.back");
         addButton(1, guiLeft + 90, guiTop + 44, "gui.cancel")
                 .setSize(80, 20);

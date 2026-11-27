@@ -1,9 +1,10 @@
 package noppes.npcs.api.event;
 
+import net.neoforged.bus.api.ICancellableEvent;
+
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.eventbus.api.Cancelable;
 import noppes.npcs.api.entity.IPlayer;
 import noppes.npcs.api.handler.data.ICustomParticle;
 import noppes.npcs.api.interfaces.EventFunction;
@@ -34,15 +35,13 @@ public class CustomParticleEvent extends CustomNPCsEvent {
         public CreateEvent(@Nonnull CustomParticle particle) { super(particle, CREATE); }
     }
 
-    @Cancelable
-    @EventFunction(TICK)
-    public static class UpdateEvent extends CustomParticleEvent {
+        @EventFunction(TICK)
+    public static class UpdateEvent extends CustomParticleEvent implements ICancellableEvent {
         public UpdateEvent(@Nonnull CustomParticle particle) { super(particle, TICK); }
     }
 
-    @Cancelable
-    @EventFunction(RENDER)
-    public static class RenderEvent extends CustomParticleEvent {
+        @EventFunction(RENDER)
+    public static class RenderEvent extends CustomParticleEvent implements ICancellableEvent {
 
         public @Nonnull VertexConsumer consumer;
         public @Nonnull Camera camera;

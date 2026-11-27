@@ -10,7 +10,7 @@ import noppes.npcs.shared.client.model.NopModelPart;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
 
-public class ModelNpcCrystal<T extends EntityNpcCrystal> extends EntityModel<T> {
+public class ModelNpcCrystal<T extends EntityNpcCrystal> extends LegacyModel<T> {
 
    private static final float SIN_45 = (float)Math.sin(0.7853981633974483D);
    private final NopModelPart field_41057_g;
@@ -45,18 +45,18 @@ public class ModelNpcCrystal<T extends EntityNpcCrystal> extends EntityModel<T> 
       f1 += f1 * f1;
       float par3 = f * 3.0F;
       float par4 = f1 * 0.2F;
-      mStack.mulPose(Axis.YP.rotationDegrees(par3));
+      mStack.rotate(Axis.YP.rotationDegrees(par3));
       mStack.translate(0.0F, 0.1F + par4, 0.0F);
-      mStack.mulPose((new Quaternionf()).setAngleAxis(1.0471976F, SIN_45, 0.0F, SIN_45));
+      mStack.rotate((new Quaternionf()).setAngleAxis(1.0471976F, SIN_45, 0.0F, SIN_45));
       this.field_41058_h.render(mStack, iVertex, lightMapUV, packedOverlayIn, red, green, blue, alpha);
       float sca = 0.875F;
       mStack.scale(sca, sca, sca);
-      mStack.mulPose((new Quaternionf()).setAngleAxis(1.0471976F, SIN_45, 0.0F, SIN_45));
-      mStack.mulPose(Axis.YP.rotationDegrees(par3));
+      mStack.rotate((new Quaternionf()).setAngleAxis(1.0471976F, SIN_45, 0.0F, SIN_45));
+      mStack.rotate(Axis.YP.rotationDegrees(par3));
       this.field_41058_h.render(mStack, iVertex, lightMapUV, packedOverlayIn, red, green, blue, alpha);
       mStack.scale(sca, sca, sca);
-      mStack.mulPose((new Quaternionf()).setAngleAxis(1.0471976F, SIN_45, 0.0F, SIN_45));
-      mStack.mulPose(Axis.YP.rotationDegrees(par3));
+      mStack.rotate((new Quaternionf()).setAngleAxis(1.0471976F, SIN_45, 0.0F, SIN_45));
+      mStack.rotate(Axis.YP.rotationDegrees(par3));
       this.field_41057_g.render(mStack, iVertex, lightMapUV, packedOverlayIn, red, green, blue, alpha);
       mStack.popPose();
    }

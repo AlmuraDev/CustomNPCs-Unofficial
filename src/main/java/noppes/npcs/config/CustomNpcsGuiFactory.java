@@ -1,13 +1,13 @@
 package noppes.npcs.config;
 
-import net.minecraftforge.client.ConfigScreenHandler;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.config.CustomNpcsConfigGui;
 
-import java.util.function.Supplier;
-
+/** The mod list's config button (client only: registered by the client proxy). */
 public class CustomNpcsGuiFactory {
 
-    public static final Supplier<ConfigScreenHandler.ConfigScreenFactory> FACTORY = () -> new ConfigScreenHandler.ConfigScreenFactory((parentScreen) -> new CustomNpcsConfigGui(parentScreen, CustomNpcs.Config.getChildElements(), CustomNpcs.MODNAME));
+    public static final IConfigScreenFactory FACTORY = (container, parentScreen) ->
+            new CustomNpcsConfigGui(parentScreen, CustomNpcs.Config.getChildElements(), CustomNpcs.MODNAME);
 
 }

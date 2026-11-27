@@ -7,7 +7,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.fml.loading.FMLPaths;
+import net.neoforged.fml.loading.FMLPaths;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.controllers.ScriptController;
 import noppes.npcs.packets.Packets;
@@ -125,7 +125,7 @@ public class CmdHeapAnalyzer {
     /* ===================== PUBLIC API ===================== */
     public static LiteralArgumentBuilder<CommandSourceStack> register() {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("dump")
-                .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2));
+                .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2));
         // start
         command.then(Commands.literal("start").executes((context) -> {
             startTracking(context.getSource(), 30);

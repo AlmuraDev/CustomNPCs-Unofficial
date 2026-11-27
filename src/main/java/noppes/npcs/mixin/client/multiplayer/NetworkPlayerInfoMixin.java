@@ -3,7 +3,7 @@ package noppes.npcs.mixin.client.multiplayer;
 import com.google.common.base.MoreObjects;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.client.controllers.ClientSkinController;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,11 +19,15 @@ public abstract class NetworkPlayerInfoMixin {
 
    @Inject(
       at = {@At("RETURN")},
-      method = {"getSkinLocation"},
+      method = {"getSkin"},
       cancellable = true
    )
-   public void getSkinLocation(CallbackInfoReturnable<ResourceLocation> cir) {
-      cir.setReturnValue(MoreObjects.firstNonNull(ClientSkinController.getSkinForPlayer(profile.getName()), cir.getReturnValue()));
+   public void getSkinLocation(CallbackInfoReturnable<net.minecraft.world.entity.player.PlayerSkin> cir) {
+      Identifier custom = ClientSkinController.getSkinForPlayer(profile.name());
+      net.minecraft.world.entity.player.PlayerSkin skin = cir.getReturnValue();
+      if (custom != null && skin != null) {
+         cir.setReturnValue(net.minecraft.world.entity.player.PlayerSkin.insecure(noppes.npcs.client.SkinUtil.asset(custom), skin.cape(), skin.elytra(), skin.model()));
+      }
    }
 
 }

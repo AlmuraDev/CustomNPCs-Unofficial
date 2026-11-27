@@ -18,13 +18,13 @@ public class EntityMixin implements IEntityIMixin {
     protected final Data npcs$storeddata = new Data();
 
     @Inject(method = "saveWithoutId", at = @At("RETURN"))
-    public void npcs$saveWithoutId(CompoundTag compound, CallbackInfoReturnable<Boolean> cir) {
-        compound.put("CustomStoredData", npcs$storeddata.getNbt().getMCNBT());
+    public void npcs$saveWithoutId(net.minecraft.world.level.storage.ValueOutput output, CallbackInfo ci) {
+        output.store("CustomStoredData", CompoundTag.CODEC, npcs$storeddata.getNbt().getMCNBT());
     }
 
     @Inject(method = "load", at = @At("RETURN"))
-    public void npcs$load(CompoundTag compound, CallbackInfo ci) {
-        npcs$storeddata.setNbt(compound.getCompound("CustomStoredData"));
+    public void npcs$load(net.minecraft.world.level.storage.ValueInput input, CallbackInfo ci) {
+        npcs$storeddata.setNbt(input.read("CustomStoredData", CompoundTag.CODEC).orElseGet(CompoundTag::new));
     }
 
     @Unique

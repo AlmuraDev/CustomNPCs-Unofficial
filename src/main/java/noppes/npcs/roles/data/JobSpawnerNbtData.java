@@ -28,8 +28,8 @@ public class JobSpawnerNbtData implements IJobSpawner.IJobSpawnerData {
     @Override
     public Component getTitle() {
         if (title == null) {
-            Optional<Entity> entityO = EntityType.create(compound, parent.level());
-            title = entityO.map(Entity::getName).orElse(Component.literal(compound.getString("id")));
+            Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, parent.level()));
+            title = entityO.map(Entity::getName).orElse(Component.literal(compound.getStringOr("id", "")));
         }
         return title;
     }
@@ -45,13 +45,13 @@ public class JobSpawnerNbtData implements IJobSpawner.IJobSpawnerData {
 
     @Override
     public IEntity<?> getEntity() {
-        Optional<Entity> entityO = EntityType.create(compound, parent.level());
+        Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, parent.level()));
         return entityO.map(entity -> Objects.requireNonNull(NpcAPI.Instance()).getIEntity(entity)).orElse(null);
     }
 
     @Override
     public boolean isValid() {
-        return EntityType.create(compound, parent.level()).isPresent();
+        return java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, parent.level())).isPresent();
     }
 
     @Override
@@ -59,7 +59,7 @@ public class JobSpawnerNbtData implements IJobSpawner.IJobSpawnerData {
         if (nbt != null) { load(nbt.getMCNBT()); }
     }
 
-    public boolean isClientClone() { return compound.getBoolean("ClientClone"); }
+    public boolean isClientClone() { return compound.getBooleanOr("ClientClone", false); }
 
     public void load(@Nonnull CompoundTag nbt) { compound = nbt; }
 

@@ -5,14 +5,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.api.item.INPCToolItem;
@@ -32,31 +30,35 @@ import java.util.List;
 public class ItemNpcScripter extends Item implements INPCToolItem {
 
    public ItemNpcScripter() {
-      super((new Properties()).stacksTo(1));
+      super((noppes.npcs.util.Reg.itemProps()).stacksTo(1));
    }
 
-   @OnlyIn(Dist.CLIENT)
    @Override
-   public void appendHoverText(@Nonnull ItemStack stack, @Nullable Level levelIn, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
+   public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, net.minecraft.world.item.component.TooltipDisplay tooltipDisplay, java.util.function.Consumer<Component> tooltipAdder, net.minecraft.world.item.TooltipFlag flagIn) {
+      Level levelIn = tooltipContext.level();
+      List<Component> list = new java.util.ArrayList<>();
+      try {
       list.add(Component.translatable("info.item.scripter"));
       list.add(Component.translatable("info.item.scripter.0"));
    }
+      finally { list.forEach(tooltipAdder); }
+   }
 
    @Override
-   public @Nonnull InteractionResultHolder<ItemStack> use(Level level, Player playerIn, @Nonnull InteractionHand hand) {
+   public @Nonnull InteractionResult use(Level level, Player playerIn, @Nonnull InteractionHand hand) {
       ItemStack itemstack = playerIn.getItemInHand(hand);
       if (!level.isClientSide() && hand == InteractionHand.MAIN_HAND && playerIn instanceof ServerPlayer player) {
          if ((CustomNpcs.OpsOnly && !CommonUtil.isOp(player)) ||
                  !CustomNpcsPermissions.hasPermission(player, CustomNpcsPermissions.TOOL_SCRIPTER)) {
             player.sendSystemMessage(Component.translatable("availability.permission"));
-            return new InteractionResultHolder<>(InteractionResult.FAIL, itemstack);
+            return InteractionResult.FAIL;
          }
          IRayTraceResults rayTrace = Util.instance.rayTraceBlocksAndEntitys(player, player.getYRot(), player.getXRot(), PlayerData.get(player).game.blockReachDistance);
          if (rayTrace.getEntitys().length == 0 || !(rayTrace.getEntitys()[0].getMCEntity() instanceof EntityNPCInterface)) {
             Packets.send(player, new PacketGuiOpen(EnumGuiType.ScriptPlayers, BlockPos.ZERO));
          }
       }
-      return new InteractionResultHolder<>(InteractionResult.SUCCESS, itemstack);
+      return InteractionResult.SUCCESS;
    }
 
 }

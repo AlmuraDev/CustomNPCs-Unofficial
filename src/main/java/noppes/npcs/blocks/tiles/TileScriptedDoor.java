@@ -12,7 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 import noppes.npcs.CustomBlocks;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
@@ -49,29 +49,34 @@ public class TileScriptedDoor extends TileDoor implements IScriptBlockHandler {
    }
 
    @Override
-   public void load(@NotNull CompoundTag compound) {
-      super.load(compound);
+   protected void loadAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput input) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(input);
+      super.loadAdditional(input);
       setNBT(compound);
       timers.load(compound);
    }
 
    public void setNBT(CompoundTag compound) {
-      scripts = NBTTags.getScript(compound.getList("Scripts", 10), this);
-      scriptLanguage = compound.getString("ScriptLanguage");
-      enabled = compound.getBoolean("ScriptEnabled");
-      prevPower = compound.getInt("BlockPrevPower");
+      scripts = NBTTags.getScript(compound.getListOrEmpty("Scripts"), this);
+      scriptLanguage = compound.getStringOr("ScriptLanguage", "");
+      enabled = compound.getBooleanOr("ScriptEnabled", false);
+      prevPower = compound.getIntOr("BlockPrevPower", 0);
       if (compound.contains("BlockHardness")) {
-         blockHardness = compound.getFloat("BlockHardness");
-         blockResistance = compound.getFloat("BlockResistance");
+         blockHardness = compound.getFloatOr("BlockHardness", 0.0F);
+         blockResistance = compound.getFloatOr("BlockResistance", 0.0F);
       }
 
    }
 
    @Override
-   public void saveAdditional(@NotNull CompoundTag compound) {
+   protected void saveAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueOutput output) {
+      CompoundTag compound = new CompoundTag();
+      try {
       getNBT(compound);
       timers.save(compound);
-      super.saveAdditional(compound);
+      super.saveAdditional(output);
+   }
+      finally { noppes.npcs.util.Compat.writeAll(output, compound); }
    }
 
    public CompoundTag getNBT(CompoundTag compound) {
@@ -98,7 +103,7 @@ public class TileScriptedDoor extends TileDoor implements IScriptBlockHandler {
    }
 
    @Override
-   public boolean isEnabled() { return CustomNpcs.EnableScripting && enabled && ScriptController.HasStart && !scripts.isEmpty() && level != null && !level.isClientSide; }
+   public boolean isEnabled() { return CustomNpcs.EnableScripting && enabled && ScriptController.HasStart && !scripts.isEmpty() && level != null && !level.isClientSide(); }
 
    @Override
    public void clearConsoleText(Long key) {
@@ -122,7 +127,7 @@ public class TileScriptedDoor extends TileDoor implements IScriptBlockHandler {
    }
 
    @Override
-   public boolean isClient() { return getLevel() == null || getLevel().isClientSide; }
+   public boolean isClient() { return getLevel() == null || getLevel().isClientSide(); }
 
    @Override
    public boolean getEnabled() { return enabled; }
@@ -149,15 +154,15 @@ public class TileScriptedDoor extends TileDoor implements IScriptBlockHandler {
                  .append(Component.literal("\"; ").withStyle(ChatFormatting.DARK_GRAY));
       }
       else { message.append(Component.literal("; ").withStyle(ChatFormatting.DARK_GRAY)); }
-      String dimID = level == null ? "null" : level.dimensionTypeId().location().toString();
+      String dimID = level == null ? "null" : noppes.npcs.util.Compat.dimensionTypeId(level).identifier().toString();
       double x = Math.round(worldPosition.getX() * 100.0d) / 100.0d;
       double y = Math.round(worldPosition.getY() * 100.0d) / 100.0d;
       double z = Math.round(worldPosition.getZ() * 100.0d) / 100.0d;
       MutableComponent posClick = Component.literal("dimension ID:" + dimID + "; X:" + x + "; Y:" + y + "; Z:" + z);
       Style style = posClick.getStyle().withColor(ChatFormatting.BLUE);
       style = style.withUnderlined(true);
-      style = style.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/noppes world tp @p " + dimID + " " + x + " " + y + " "+z));
-      style = style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("script.hover.error.pos.tp")));
+      style = style.withClickEvent(new ClickEvent.RunCommand( "/noppes world tp @p " + dimID + " " + x + " " + y + " "+z));
+      style = style.withHoverEvent(new HoverEvent.ShowText( Component.translatable("script.hover.error.pos.tp")));
       posClick.setStyle(style);
       message.append(Component.literal("in ").withStyle(ChatFormatting.DARK_GRAY))
               .append(posClick);

@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -24,8 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.HitResult.Type;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.api.item.INPCToolItem;
@@ -40,31 +38,35 @@ import javax.annotation.Nullable;
 
 public class ItemTeleporter extends Item implements INPCToolItem {
 
-   public ItemTeleporter() { super((new Properties()).stacksTo(1)); }
+   public ItemTeleporter() { super((noppes.npcs.util.Reg.itemProps()).stacksTo(1)); }
 
-   @OnlyIn(Dist.CLIENT)
    @Override
-   public void appendHoverText(@Nonnull ItemStack stack, @Nullable Level levelIn, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
+   public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, net.minecraft.world.item.component.TooltipDisplay tooltipDisplay, java.util.function.Consumer<Component> tooltipAdder, net.minecraft.world.item.TooltipFlag flagIn) {
+      Level levelIn = tooltipContext.level();
+      List<Component> list = new java.util.ArrayList<>();
+      try {
       list.add(Component.translatable("info.item.teleporter"));
       list.add(Component.translatable("info.item.teleporter.0"));
    }
+      finally { list.forEach(tooltipAdder); }
+   }
 
    @Override
-   public @Nonnull InteractionResultHolder<ItemStack> use(@Nonnull Level level, Player playerIn, @Nonnull InteractionHand hand) {
+   public @Nonnull InteractionResult use(@Nonnull Level level, Player playerIn, @Nonnull InteractionHand hand) {
       ItemStack stack = playerIn.getItemInHand(hand);
       if (!level.isClientSide() && playerIn instanceof ServerPlayer player && hand == InteractionHand.MAIN_HAND) {
          if ((CustomNpcs.OpsOnly && !CommonUtil.isOp(player)) ||
                  !CustomNpcsPermissions.hasPermission(player, CustomNpcsPermissions.TOOL_TELEPORTER)) {
             player.sendSystemMessage(Component.translatable("availability.permission"));
-            return new InteractionResultHolder<>(InteractionResult.FAIL, stack);
+            return InteractionResult.FAIL;
          }
          Packets.send(player, new PacketGuiOpen(EnumGuiType.NpcDimensions, BlockPos.ZERO));
       }
-      return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+      return InteractionResult.SUCCESS;
    }
 
    @Override
-   public boolean onEntitySwing(ItemStack stack, LivingEntity livingEntity) {
+   public boolean onEntitySwing(ItemStack stack, LivingEntity livingEntity, net.minecraft.world.InteractionHand hand) {
       if (livingEntity instanceof ServerPlayer player) {
          if ((CustomNpcs.OpsOnly && !CommonUtil.isOp(player)) ||
                  !CustomNpcsPermissions.hasPermission(player, CustomNpcsPermissions.TOOL_TELEPORTER)) {
@@ -88,7 +90,7 @@ public class ItemTeleporter extends Item implements INPCToolItem {
          float f9 = 1.0F;
          List<Entity> list = player.level().getEntities(player, player.getBoundingBox().inflate(vec32.x * d0, vec32.y * d0, vec32.z * d0).inflate(f9, f9, f9));
          for (Entity entity : list) {
-            if (entity.canBeCollidedWith()) {
+            if (entity.canBeCollidedWith(null)) {
                float f10 = entity.getPickRadius();
                AABB axisAlignedBB = entity.getBoundingBox().inflate(f10, f10, f10);
                if (axisAlignedBB.contains(vector3d)) { flag = true; }

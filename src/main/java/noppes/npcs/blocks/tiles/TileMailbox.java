@@ -21,15 +21,20 @@ public class TileMailbox extends TileNpcEntity {
    public int getModel() { return type; }
 
    @Override
-   public void load(@Nonnull CompoundTag compound) {
-      super.load(compound);
-      type = compound.getInt("Type");
+   protected void loadAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueInput input) {
+      CompoundTag compound = noppes.npcs.util.Compat.readAll(input);
+      super.loadAdditional(input);
+      type = compound.getIntOr("Type", 0);
    }
 
    @Override
-   public void saveAdditional(@Nonnull CompoundTag compound) {
+   protected void saveAdditional(@javax.annotation.Nonnull net.minecraft.world.level.storage.ValueOutput output) {
+      CompoundTag compound = new CompoundTag();
+      try {
       compound.putInt("Type", type);
-      super.saveAdditional(compound);
+      super.saveAdditional(output);
+   }
+      finally { noppes.npcs.util.Compat.writeAll(output, compound); }
    }
 
 }

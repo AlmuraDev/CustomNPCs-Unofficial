@@ -3,7 +3,7 @@ package noppes.npcs.packets.server;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.entity.data.DropSet;
@@ -44,8 +44,8 @@ public class SPacketNpcInvDropSetSave extends PacketServerBasic {
     @Override
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        int slot = compound.getInt("Slot");
-        ItemStack stack = ItemStack.of(compound.getCompound("Item"));
+        int slot = compound.getIntOr("Slot", 0);
+        ItemStack stack = noppes.npcs.util.Compat.loadStack(compound.getCompoundOrEmpty("Item"));
         if (stack.isEmpty()) { npc.inventory.removeDrop(slot); } // remove
         else if (slot == -1) {
             DropSet drop = (DropSet) npc.inventory.addDropItem(stack, 1.0d);

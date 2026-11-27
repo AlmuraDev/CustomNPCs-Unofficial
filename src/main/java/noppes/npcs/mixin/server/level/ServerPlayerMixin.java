@@ -7,19 +7,19 @@ import noppes.npcs.util.GameProfileAlt;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = ServerPlayer.class, priority = 498)
 public class ServerPlayerMixin {
 
     @Inject(
-            method = {"fudgeSpawnLocation"},
+            method = {"adjustSpawnLocation"},
             at = {@At("HEAD")},
             cancellable = true
     )
-    private void npcs$fudgeSpawnLocation(ServerLevel p_9202_, CallbackInfo ci) {
-        if (((Player) (Object) this).getGameProfile() instanceof GameProfileAlt) {
-            ci.cancel();
+    private void npcs$fudgeSpawnLocation(ServerLevel level, net.minecraft.core.BlockPos spawnSuggestion, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.core.BlockPos> ci) {
+        // NPC fake players spawn where they are put
+        if (GameProfileAlt.isFake(((Player) (Object) this).getGameProfile())) {
+            ci.setReturnValue(spawnSuggestion);
         }
     }
 

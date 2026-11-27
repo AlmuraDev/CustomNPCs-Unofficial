@@ -4,7 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.controllers.BorderController;
@@ -40,7 +40,7 @@ public class SPacketRegionRemove extends PacketServerBasic {
         CustomNpcs.debugData.start("Packets");
         if (BorderController.getInstance().regions.containsKey(regionID)) {
             if (!player.getMainHandItem().isEmpty() && player.getMainHandItem().getItem() instanceof ItemBoundary) {
-                CompoundTag compound = player.getMainHandItem().getOrCreateTag();
+                CompoundTag compound = noppes.npcs.util.Compat.getOrCreateTag(player.getMainHandItem());
                 compound.remove("RegionID");
             }
             if (BorderController.getInstance().removeRegion(regionID)) {

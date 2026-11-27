@@ -2,11 +2,9 @@ package noppes.npcs.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
-import java.io.IOException;
 
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import noppes.npcs.CustomNpcs;
@@ -27,13 +25,7 @@ public class CustomNpcResourceListener implements ResourceManagerReloadListener 
 
       ResourceSelection.resourcesData.clear();
       MpmPartReader.reload();
-      RenderSystem.recordRenderCall(() -> {
-         try {
-            CustomRenderStates.posTexNormalShader = new ShaderInstance(manager, new ResourceLocation("moreplayermodels", "position_tex_normal"), CustomRenderStates.POS_TEX_NORMAL);
-         } catch (IOException e) {
-            LogWriter.error(e);
-         }
-      });
+      // 26.3: no custom shader to load (Model2DRenderer draws with the entity pipelines)
    }
 
 }

@@ -3,7 +3,7 @@ package noppes.npcs.client.gui.global;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.api.constants.OptionType;
 import noppes.npcs.client.gui.select.SubGuiColorSelector;
 import noppes.npcs.client.gui.availability.SubGuiNpcAvailability;
@@ -64,24 +64,24 @@ public class SubGuiNpcDialogOption
       while (color.length() < 6) { color.insert(0, 0); }
       addLabel(2, x0, guiTop + 45, "gui.color");
       addButton(2, x1, guiTop + 40, color.toString())
-              .setSize(92, 20)
+              .setSizes(92, 20)
               .setColor(option.optionColor)
               .setHoverTexts("color.hover");
       List<Object> list = new ArrayList<>();
       list.add("");
-      for (ResourceLocation res : GuiDialogInteract.icons.values()) {
+      for (Identifier res : GuiDialogInteract.icons.values()) {
          list.add(res.getPath().substring(res.getPath().lastIndexOf("/") + 1, res.getPath().lastIndexOf(".")));
       }
       addLabel(9, x2 + 10, guiTop + 61, "dialog.icon");
       addButton(9, x3 + 10, guiTop + 45, false, option.iconId, list.toArray(new Object[0]))
-              .setSize(32, 32)
+              .setSizes(32, 32)
               .setTexture(GuiDialogInteract.icons.get(option.iconId))
               .setDefBack(true)
               .setUV(0, 0, 256, 256)
               .setHoverTexts("dialog.option.hover.icon");
       addLabel(1, x0, guiTop + 67, "dialog.optiontype");
       addButton(1, x1, guiTop + 62, false, option.optionType.get(), options)
-              .setSize(92, 20)
+              .setSizes(92, 20)
               .setHoverTexts("dialog.option.hover.type." + option.optionType.get());
 
       data.clear();
@@ -115,26 +115,26 @@ public class SubGuiNpcDialogOption
       if (option.optionType == OptionType.DIALOG_OPTION) {
          addLabel(4, x0, guiTop + 84, "gui.options");
          addButton(3, x2, guiTop + 96, "gui.add")
-                 .setSize(50, 20)
+                 .setSizes(50, 20)
                  .setHoverTexts("dialog.option.hover.add");
          addButton(4, x3, guiTop + 96, "gui.remove")
-                 .setSize(50, 20)
+                 .setSizes(50, 20)
                  .setIsEnabled(scroll.hasSelected())
                  .setHoverTexts("dialog.option.hover.del");
          addButton(5, x2, guiTop + 118, "gui.edit")
-                 .setSize(80, 20)
+                 .setSizes(80, 20)
                  .setIsEnabled(scroll.hasSelected())
                  .setHoverTexts("dialog.option.hover.edit");
          addButton(6, x2, guiTop + 140, "type.up")
-                 .setSize(50, 20)
+                 .setSizes(50, 20)
                  .setIsEnabled(scroll.hasSelected() && pos != 0)
                  .setHoverTexts("dialog.option.hover.up");
          addButton(7, x3, guiTop + 140, "type.down")
-                 .setSize(50, 20)
+                 .setSizes(50, 20)
                  .setIsEnabled(scroll.hasSelected() && pos > -1 && pos < data.size() - 1)
                  .setHoverTexts("dialog.option.hover.down");
          addButton(8, x2, guiTop + 162, "availability.available")
-                 .setSize(80, 20)
+                 .setSizes(80, 20)
                  .setIsEnabled(scroll.hasSelected())
                  .setHoverTexts(Component.translatable("dialog.option.hover.availability",
                          Util.instance.getOldFormattedText(select)));
@@ -145,7 +145,7 @@ public class SubGuiNpcDialogOption
                  .setHoverTexts(Component.translatable("command.hover.text", Short.MAX_VALUE));
       }
       addButton(66, guiLeft + 149, guiTop + 192, "gui.done")
-              .setSize(80, 20)
+              .setSizes(80, 20)
               .setHoverTexts("hover.back");
    }
 

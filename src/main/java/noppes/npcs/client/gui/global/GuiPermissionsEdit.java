@@ -1,7 +1,7 @@
 package noppes.npcs.client.gui.global;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -70,15 +70,15 @@ public class GuiPermissionsEdit extends GuiBasic implements ICustomScrollListene
                 .setSize(w - 14, 12);
         int y = guiTop + imageHeight - 25;
         addButton(0, names.getX(), y, "gui.add")
-                .setSize(w / 2 - 1, 20)
+                .setSizes(w / 2 - 1, 20)
                 .setIsEnabled(permissions.hasSelected())
                 .setHoverTexts("permission.hover.add");
         addButton(1, names.getX() + w / 2 + 1, y, "gui.remove")
-                .setSize(w / 2 - 1, 20)
+                .setSizes(w / 2 - 1, 20)
                 .setIsEnabled(names.hasSelected())
                 .setHoverTexts("permission.hover.del");
         addButton(66, guiLeft + imageWidth - 16, guiTop + 4, "X")
-                .setSize(12, 12)
+                .setSizes(12, 12)
                 .setHoverTexts("hover.exit");
     }
 
@@ -102,7 +102,7 @@ public class GuiPermissionsEdit extends GuiBasic implements ICustomScrollListene
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (wait) { drawWait(graphics); }
         else { super.render(graphics, mouseX, mouseY, partialTicks); }
     }

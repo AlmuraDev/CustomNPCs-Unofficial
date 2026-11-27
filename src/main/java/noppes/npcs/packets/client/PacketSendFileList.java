@@ -2,8 +2,7 @@ package noppes.npcs.packets.client;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.ClientProxy;
 import noppes.npcs.client.ClientTickHandler;
@@ -24,12 +23,11 @@ public class PacketSendFileList extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        for (int i = 0; i < compound.getList("FileList", 10).size(); i++) {
-            CompoundTag tempFile = compound.getList("FileList", 10).getCompound(i);
-            String name = tempFile.getString("name");
+        for (int i = 0; i < compound.getListOrEmpty("FileList").size(); i++) {
+            CompoundTag tempFile = compound.getListOrEmpty("FileList").getCompoundOrEmpty(i);
+            String name = tempFile.getStringOr("name", "");
             if (!ClientProxy.loadFiles.containsKey(name)) { ClientProxy.loadFiles.put(name, new TempFile()); }
             TempFile file = ClientProxy.loadFiles.get(name);
             file.setTitle(tempFile);

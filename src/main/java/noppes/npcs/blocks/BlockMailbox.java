@@ -36,30 +36,28 @@ public class BlockMailbox extends BlockInterface {
    public final int type;
 
    public BlockMailbox(int typeIn) {
-      super(Properties.copy(Blocks.IRON_BLOCK).sound(SoundType.METAL).strength(5.0F, 10.0F));
+      super(noppes.npcs.util.Reg.blockPropsFrom(Blocks.IRON_BLOCK).sound(SoundType.METAL).strength(5.0F, 10.0F));
       type = typeIn;
    }
 
-   @Override
-   public @Nonnull String getDescriptionId() { return "block." + CustomNpcs.MODID + ".npcmailbox"; }
 
    @Override
    @SuppressWarnings("deprecation")
-   public @Nonnull VoxelShape getOcclusionShape(@Nonnull BlockState state, @Nonnull BlockGetter getter, @Nonnull BlockPos pos) {
+   protected @Nonnull VoxelShape getOcclusionShape(BlockState state) {
       return Shapes.empty();
    }
 
    @Override
    @SuppressWarnings("deprecation")
-   public boolean isPathfindable(@Nonnull BlockState state, @Nonnull BlockGetter getter, @Nonnull BlockPos pos, @Nonnull PathComputationType pathType) {
+   protected boolean isPathfindable(BlockState state, PathComputationType pathType) {
       return false;
    }
 
    @Override
    @SuppressWarnings("deprecation")
-   public @Nonnull InteractionResult use(@Nonnull BlockState state, Level level, @Nonnull BlockPos pos, @Nonnull Player playerIn,
-                                         @Nonnull InteractionHand hand, @Nonnull BlockHitResult ray) {
-      if (!level.isClientSide && playerIn instanceof ServerPlayer player) {
+   protected @Nonnull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player playerIn, BlockHitResult ray) {
+      InteractionHand hand = InteractionHand.MAIN_HAND;
+      if (!level.isClientSide() && playerIn instanceof ServerPlayer player) {
          Packets.send(player, new PacketGuiOpen(EnumGuiType.PlayerMailbox, pos));
       }
       return InteractionResult.SUCCESS;

@@ -3,8 +3,7 @@ package noppes.npcs.packets.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.client.gui.listeners.IScrollData;
 import noppes.npcs.shared.common.PacketBasic;
@@ -29,10 +28,9 @@ public class PacketGuiScrollSelected extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
-      Screen gui = Minecraft.getInstance().screen;
+      Screen gui = Minecraft.getInstance().gui.screen();
       if (gui instanceof IScrollData scroll) { scroll.setSelected(selected); }
       CustomNpcs.debugData.end("Packets");
    }

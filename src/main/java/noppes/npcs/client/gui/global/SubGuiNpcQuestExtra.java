@@ -4,10 +4,10 @@ import java.awt.*;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import noppes.npcs.client.gui.player.GuiLog;
@@ -30,8 +30,8 @@ import javax.annotation.Nonnull;
 // New from Unofficial (BetaZavr)
 public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldListener {
 
-    protected static final ResourceLocation SHEET = new ResourceLocation(CustomNpcs.MODID, "textures/quest/log/q_log_3.png");
-    protected static final ResourceLocation TABS = new ResourceLocation(CustomNpcs.MODID, "textures/quest/log/q_log_4.png");
+    protected static final Identifier SHEET = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/quest/log/q_log_3.png");
+    protected static final Identifier TABS = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/quest/log/q_log_4.png");
 
     protected EntityNPCInterface showNpc;
     public Quest quest;
@@ -68,7 +68,7 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
     }
 
     @Override
-    public void renderBackground(@Nonnull GuiGraphics graphics) {
+    public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
         super.renderBackground(graphics);
         int u = guiLeft + 182;
         int v = guiTop + 97;
@@ -76,22 +76,22 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
             u = getButton(2).getX() + getButton(2).getWidth() + 7;
             v = getButton(2).getY() + 2;
         }
-        PoseStack matrixStack = graphics.pose();
-        RenderSystem.enableBlend();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
+        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
         // Back on NPC
         int color = new Color(0xFF404040).getRGB();
         matrixStack.pushPose();
         matrixStack.translate(u + 5.0f, v + 3.0f, 1.0f);
         graphics.fill(-6, -6, 61, 61, color);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        graphics.blit(SHEET, -5, -5, 34, 54, 65, 65);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, SHEET, -5, -5, 34, 54, 65, 65);
         matrixStack.popPose();
 
         if (showNpc != null && !hasSubGui()) {
             // NPC
             matrixStack.pushPose();
-            graphics.enableScissor((u + 10), (v + 11), (u + 54), (v + 44));
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            noppes.npcs.client.util.GuiDraw.scissor(graphics, (u + 10), (v + 11), (u + 54), (v + 44));
+            noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             matrixStack.translate(0.0f, 0.0f, 10.0f);
             String modelName;
             if (showNpc.display.getModel() != null) { modelName = showNpc.display.getModel(); }
@@ -104,12 +104,12 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
             matrixStack.popPose();
 
             // Fase
-            RenderSystem.enableBlend();
+            // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
             matrixStack.pushPose();
-            RenderSystem.disableDepthTest();
+            // 26.3: GUI pipelines set this state: RenderSystem.disableDepthTest();
             matrixStack.translate(u + 1.0f, v + 1.0f, 150.0f);
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-            graphics.blit(TABS, 0, 0, 193, 0, 63, 52);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, TABS, 0, 0, 193, 0, 63, 52);
             matrixStack.popPose();
 
             // Name
@@ -117,7 +117,7 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
             u += 1;
             v += 51;
             matrixStack.pushPose();
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
             matrixStack.translate(0.0f, 0.0f, 200.0f);
             GuiButtonNop.renderString(graphics, name, u, v, u + 63, v +10,
                     CustomNpcs.QuestLogColor.getRGB(), false,
@@ -134,9 +134,9 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
             }
             matrixStack.pushPose();
             matrixStack.translate(u, v, 100.0f);
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-            graphics.blit(SHEET, -1, -1, 34, 20, 11, 11);
-            graphics.blit(TABS, 0, 0, 116 + quest.extraButton * 9, 0, 9, 9);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, SHEET, -1, -1, 34, 20, 11, 11);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, TABS, 0, 0, 116 + quest.extraButton * 9, 0, 9, 9);
             matrixStack.popPose();
         }
         // quest icon
@@ -150,16 +150,16 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
 
         matrixStack.translate(u + 1.0f, v + 1.0f, 1.0f);
         graphics.fill(-1, -1,  33, 33, color);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        graphics.blit(SHEET, 0, 0, 34, 54, 32, 32);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, SHEET, 0, 0, 34, 54, 32, 32);
         matrixStack.popPose();
 
         if (quest.icon != null) {
             matrixStack.pushPose();
             matrixStack.translate(u + 1.0f, v + 1.0f, 1.0f);
             matrixStack.scale(0.125f, 0.125f, 1.0f);
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-            graphics.blit(quest.icon, 0, 0, 0, 0, 256, 256);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, quest.icon, 0, 0, 0, 0, 256, 256);
             matrixStack.popPose();
         }
 
@@ -173,16 +173,16 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
         matrixStack.pushPose();
         matrixStack.translate(u + 1.0f, v + 1.0f, 1.0f);
         graphics.fill(-1, -1, 33, 33, color);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        graphics.blit(SHEET, 0, 0, 34, 54, 32, 32);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, SHEET, 0, 0, 34, 54, 32, 32);
         matrixStack.popPose();
 
         if (quest.texture != null) {
             matrixStack.pushPose();
             matrixStack.translate(u + 1.0f, v + 1.0f, 1.0f);
             matrixStack.scale(0.125f, 0.125f, 1.0f);
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-            graphics.blit(quest.texture, 0, 0, 0, 0, 256, 256);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, quest.texture, 0, 0, 0, 0, 256, 256);
             matrixStack.popPose();
         }
     }
@@ -199,7 +199,7 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
         addLabel(lId++, x0, y + 2, "quest.icon")
                 .setSize(142, 10);
         addButton(0, x2, y, "availability.select")
-                .setSize(60, 14)
+                .setSizes(60, 14)
                 .setHoverTexts("quest.hover.edit.quest.icon.sel");
         addTextField(0, x0, y += 16, 203, 16, quest.icon.toString())
                 .setHoverTexts("quest.hover.edit.quest.icon.path");
@@ -207,48 +207,48 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
         addLabel(lId++, x0, (y += 18) + 2, "quest.texture")
                 .setSize(142, 10);
         addButton(3, x2, y, "availability.select")
-                .setSize(60, 14)
+                .setSizes(60, 14)
                 .setHoverTexts("quest.hover.edit.quest.texture.sel");
         addTextField(1, x0, y += 16, 203, 16, quest.texture)
                 .setHoverTexts("quest.hover.edit.quest.texture.path");
         // completion npc
         addButton(1, x0, y += 19, false, quest.completion.ordinal(), "quest.npc", "quest.instant")
-                .setSize(108, 14)
+                .setSizes(108, 14)
                 .setHoverTexts("quest.hover.edit.quest.completion");
         addButton(2, x1, y, "availability.select")
-                .setSize(60, 14)
+                .setSizes(60, 14)
                 .setHoverTexts("quest.hover.edit.quest.completion.npc");
         addCheckBox(9, guiLeft + 5, y += 18, "quest.completer.strict.true", "quest.completer.strict.false", quest.completer.isStrict())
-                .setSize(170, 14)
+                .setSizes(170, 14)
                 .setHoverTexts("quest.hover.completer.strict");
         // reward text
         addLabel(lId++, guiLeft + 5, (y += 16) + 2, "quest.questrewardtext")
                 .setSize(108, 10);
         addButton(4, x1, y, quest.rewardText.isEmpty() ? "selectServer.edit" : "advanced.editing mode")
-                .setSize(60, 14)
+                .setSizes(60, 14)
                 .setHoverTexts("quest.hover.edit.reward.text");
         // extra button
         addLabel(lId++, guiLeft + 5, (y += 16) + 2, "quest.extra.button.type")
                 .setSize(108, 10);
         addButton(5, x1, y, true, quest.extraButton, "gui.none", "1", "2", "3", "4", "5")
-                .setSize(60, 14)
+                .setSizes(60, 14)
                 .setHoverTexts("quest.hover.extra.button.type", EnumScriptType.QUEST_LOG_BUTTON.function);
         // extra button text
         addLabel(lId, guiLeft + 5, (y += 16) + 2, "quest.extra.button.text")
                 .setSize(108, 10);
         addButton(6, x1, y, "selectServer.edit")
-                .setSize(60, 14)
+                .setSizes(60, 14)
                 .setIsEnabled(quest.extraButton > 0).setHoverTexts("quest.hover.extra.button.text");
         // progress in chat / window
         addCheckBox(7, x0, (y += 17), "quest.show.progress.in.chat", null, quest.showProgressInChat)
-                .setSize(242, 14)
+                .setSizes(242, 14)
                 .setHoverTexts("quest.hover.show.in.chat");
         addCheckBox(8, x0, y + 16, "quest.show.progress.in.window", null, quest.showProgressInWindow)
-                .setSize(242, 14)
+                .setSizes(242, 14)
                 .setHoverTexts("quest.hover.show.in.window");
         // exit
         addButton(66, x0, guiTop + imageHeight - 19, "gui.done")
-                .setSize(60, 14)
+                .setSizes(60, 14)
                 .setHoverTexts("hover.back");
     }
 
@@ -292,7 +292,7 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
             if (gui.id == 0) {
                 quest.icon = gui.resource;
                 if (quest.icon == null) {
-                    quest.icon = new ResourceLocation(CustomNpcs.MODID, "textures/quest icon/q_0.png");
+                    quest.icon = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/quest icon/q_0.png");
                 }
             } else {
                 quest.texture = gui.resource;
@@ -315,13 +315,13 @@ public class SubGuiNpcQuestExtra extends GuiNPCInterface implements ITextfieldLi
     @Override
     public void unFocused(GuiTextFieldNop textField) {
         if (textField.id == 0) {
-            if (textField.getValue().isEmpty()) { quest.icon = new ResourceLocation(CustomNpcs.MODID, "textures/quest icon/q_0.png"); }
-            else { quest.icon = new ResourceLocation(textField.getValue()); }
+            if (textField.getValue().isEmpty()) { quest.icon = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/quest icon/q_0.png"); }
+            else { quest.icon = Identifier.parse(textField.getValue()); }
             textField.setValue(quest.icon.toString());
         }
         else if (textField.id == 1) {
             if (textField.getValue().isEmpty()) { quest.texture = null; }
-            else { quest.texture = new ResourceLocation(textField.getValue()); }
+            else { quest.texture = Identifier.parse(textField.getValue()); }
             textField.setValue(quest.texture == null ? "" : quest.texture.toString());
         }
     }

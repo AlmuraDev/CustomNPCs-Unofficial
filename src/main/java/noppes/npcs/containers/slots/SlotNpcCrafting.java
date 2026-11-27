@@ -22,13 +22,13 @@ public class SlotNpcCrafting extends ResultSlot {
          ItemStack itemstack1 = this.craftMatrix.getItem(i);
          if (!NoppesUtilServer.isItemStackNull(itemstack1)) {
             this.craftMatrix.removeItem(i, 1);
-            if (itemstack1.getItem().hasCraftingRemainingItem(itemstack1)) {
-               ItemStack itemstack2 = itemstack1.getItem().getCraftingRemainingItem(itemstack1);
+            if (itemstack1.getItem().getCraftingRemainder() != null) {
+               ItemStack itemstack2 = itemstack1.getItem().getCraftingRemainder().create();
                if ((NoppesUtilServer.isItemStackNull(itemstack2) || !itemstack2.isDamageableItem() || itemstack2.getDamageValue() <= itemstack2.getMaxDamage()) && !player.getInventory().add(itemstack2)) {
                   if (NoppesUtilServer.isItemStackNull(this.craftMatrix.getItem(i))) {
                      this.craftMatrix.setItem(i, itemstack2);
                   } else {
-                     player.drop(itemstack2, false);
+                     player.drop(itemstack2, false, net.minecraft.util.Prediction.SERVER_ONLY);
                   }
                }
             }

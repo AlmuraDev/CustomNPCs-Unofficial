@@ -3,7 +3,7 @@ package noppes.npcs.packets.server;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.controllers.BorderController;
@@ -42,7 +42,7 @@ public class SPacketRegionSetOnItem extends PacketServerBasic {
         if (BorderController.getInstance().regions.containsKey(regionID)) { BorderController.getInstance().sendTo(player); }
         else {
             if (!player.getMainHandItem().isEmpty() && player.getMainHandItem().getItem() instanceof ItemBoundary) {
-                CompoundTag compound = player.getMainHandItem().getOrCreateTag();
+                CompoundTag compound = noppes.npcs.util.Compat.getOrCreateTag(player.getMainHandItem());
                 compound.putInt("RegionID", regionID);
             }
         }

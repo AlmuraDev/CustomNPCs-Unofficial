@@ -3,14 +3,14 @@ package noppes.npcs.client.gui;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.client.gui.util.GuiNPCInterface;
 import noppes.npcs.packets.Packets;
 import noppes.npcs.packets.server.SPacketGiveStack;
@@ -77,13 +77,13 @@ public class GuiNbtBook extends GuiNPCInterface implements IGuiData {
       if (stack != null) {
          h = 118;
          scroll.setSize(188, h - 20);
-         addLabel(11, guiLeft + 60, guiTop + 6, "id: \"" + ForgeRegistries.ITEMS.getKey(stack.getItem()) + "\"");
+         addLabel(11, guiLeft + 60, guiTop + 6, "id: \"" + BuiltInRegistries.ITEM.getKey(stack.getItem()) + "\"");
          addButton(1, guiLeft + 38, guiTop + 144, "gui.copy").setSize(180, 20);
          setObjectToScroll(stack);
       }
       else if (state != null) {
          addLabel(11, guiLeft + 60, guiTop + 6, "x: " + pos.getX() + ", y: " + pos.getY() + ", z: " + pos.getZ());
-         addLabel(12, guiLeft + 60, guiTop + 16, "id: " + ForgeRegistries.BLOCKS.getKey(state.getBlock()));
+         addLabel(12, guiLeft + 60, guiTop + 16, "id: " + BuiltInRegistries.BLOCK.getKey(state.getBlock()));
          addLabel(13, guiLeft + 60, guiTop + 26, "meta: " + Block.getId(state));
          setObjectToScroll(state);
       }
@@ -91,7 +91,7 @@ public class GuiNbtBook extends GuiNPCInterface implements IGuiData {
          h = 140;
          scroll.setSize(188, h - 20);
          String name;
-         ResourceLocation key = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+         Identifier key = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
          if (key == null) {
             name = "Not registered name!";
             onlyClient = true;
@@ -102,36 +102,36 @@ public class GuiNbtBook extends GuiNPCInterface implements IGuiData {
       }
       addLabel(2, guiLeft + 4, guiTop + 172, "nbt.edit");
       addButton(0, guiLeft + 128, guiTop + 166, "nbt.edit")
-              .setSize(59, 20)
+              .setSizes(59, 20)
               .setIsEnabled(compound != null && !compound.isEmpty());
       addButton(2, guiLeft + 189, guiTop + 166, "gui.fast")
-              .setSize(59, 20)
+              .setSizes(59, 20)
               .setIsEnabled(compound != null && !compound.isEmpty());
       addLabel(0, guiLeft + 4, guiTop + 167, "")
-              .setSize(58, 12)
+              .setSizes(58, 12)
               .setAlignLeft()
               .setColor(0xFFA00000);
       addLabel(1, guiLeft + 4, guiTop + 177, "")
-              .setSize(imageWidth - 8, 12)
+              .setSizes(imageWidth - 8, 12)
               .setAlignLeft()
               .setColor(0xFFA00000);
       addButton(66, guiLeft + 128, guiTop + 190, "gui.close")
               .setSize(120, 20);
       GuiButtonNop button = addButton(67, guiLeft + 4, guiTop + 190, "gui.save")
-              .setSize(120, 20)
+              .setSizes(120, 20)
               .setIsEnabled(!onlyClient);
       if (!onlyClient) {
          if (errorMessage != null) {
             button.setIsEnabled(false);
             int i = errorMessage.indexOf(" at: ");
             if (i > 0) {
-               getLabel(0).setSize(58, 12)
+               getLabel(0).setSizes(58, 12)
                        .setMessage(errorMessage.substring(0, i));
-               getLabel(1).setSize(imageWidth - 8, 12)
+               getLabel(1).setSizes(imageWidth - 8, 12)
                        .setMessage(errorMessage.substring(i));
             }
             else {
-               getLabel(0).setSize(imageWidth - 8, 12)
+               getLabel(0).setSizes(imageWidth - 8, 12)
                        .setMessage(errorMessage);
             }
          }
@@ -158,7 +158,7 @@ public class GuiNbtBook extends GuiNPCInterface implements IGuiData {
             break;
          } // edit
          case 1: {
-            if (stack != null && !stack.isEmpty()) { Packets.sendServer(new SPacketGiveStack(stack.save(new CompoundTag()))); }
+            if (stack != null && !stack.isEmpty()) { Packets.sendServer(new SPacketGiveStack(noppes.npcs.util.Compat.saveStack(stack))); }
             break;
          } // copy stack
          case 2: {
@@ -192,9 +192,9 @@ public class GuiNbtBook extends GuiNPCInterface implements IGuiData {
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!hasSubGui()) {
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          if (stack != null || blockStack != null) {
             // background
             matrixStack.pushPose();
@@ -218,7 +218,7 @@ public class GuiNbtBook extends GuiNPCInterface implements IGuiData {
             drawNpc(graphics, entity, x, y, s, 0, 0, entity instanceof LivingEntity ? 0 : 1);
             matrixStack.translate(0.0f, 0.0f, 1.0f);
             int color = 0xFF808080;
-            if (ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()) == null) { color = 0xFFFF4040; }
+            if (BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()) == null) { color = 0xFFFF4040; }
             graphics.fill(guiLeft + 5, guiTop + 11, guiLeft + 55, guiTop + 97, color);
             graphics.fill(guiLeft + 6, guiTop + 12, guiLeft + 54, guiTop + 96, 0xFF000000);
             matrixStack.popPose();
@@ -231,7 +231,7 @@ public class GuiNbtBook extends GuiNPCInterface implements IGuiData {
    public void subGuiClosed(Screen subgui) {
       if (subgui instanceof GuiTextAreaScreen gui) {
          try {
-            compound = TagParser.parseTag(gui.text);
+            compound = TagParser.parseCompoundFully(gui.text);
             errorMessage = faultyText = null;
          } catch (CommandSyntaxException e) {
             errorMessage = e.getLocalizedMessage();
@@ -243,16 +243,16 @@ public class GuiNbtBook extends GuiNPCInterface implements IGuiData {
 
    @Override
    public void setGuiData(CompoundTag nbt) {
-      if (nbt.contains("Item") && nbt.getBoolean("Item")) { stack = ItemStack.of(nbt.getCompound("Data")); }
+      if (nbt.contains("Item") && nbt.getBooleanOr("Item", false)) { stack = noppes.npcs.util.Compat.loadStack(nbt.getCompoundOrEmpty("Data")); }
       else if (nbt.contains("EntityId")) {
-         entityId = nbt.getInt("EntityId");
+         entityId = nbt.getIntOr("EntityId", 0);
          entity = player.level().getEntity(entityId);
       } else {
          tile = player.level().getBlockEntity(pos);
          state = player.level().getBlockState(pos);
          blockStack = new ItemStack(Item.BY_BLOCK.get(state.getBlock()));
       }
-      originalCompound = nbt.getCompound("Data");
+      originalCompound = nbt.getCompoundOrEmpty("Data");
       compound = originalCompound.copy();
       init();
    }

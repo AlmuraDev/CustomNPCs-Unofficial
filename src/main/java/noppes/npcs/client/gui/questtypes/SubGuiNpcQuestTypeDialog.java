@@ -1,17 +1,19 @@
 package noppes.npcs.client.gui.questtypes;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.api.gui.IDimensionGetter;
 import noppes.npcs.api.handler.data.IDialog;
@@ -45,7 +47,7 @@ public class SubGuiNpcQuestTypeDialog
 
    protected Screen parent;
    protected final QuestObjective task;
-   protected final Map<Integer, ResourceLocation> dataDimIDs = new HashMap<>();
+   protected final Map<Integer, Identifier> dataDimIDs = new HashMap<>();
    protected String data = "";
 
    public SubGuiNpcQuestTypeDialog(EntityNPCInterface npcIn, QuestObjective taskObj, Screen gui) {
@@ -65,16 +67,16 @@ public class SubGuiNpcQuestTypeDialog
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       // Back
       if (!hasSubGui()) {
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
          matrixStack.translate(guiLeft, guiTop + imageHeight, 0.0f);
          matrixStack.scale(bgScale, bgScale, bgScale);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         graphics.blit(background, 0, 0, 0, 213, imageWidth, 4);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 0, 0, 213, imageWidth, 4);
          matrixStack.popPose();
       }
    }
@@ -86,11 +88,11 @@ public class SubGuiNpcQuestTypeDialog
       int y = guiTop + 15;
       // add
       addButton(1, x + 24, y, data.isEmpty() ? "dialog.selectoption" : data)
-              .setSize(210, 20)
+              .setSizes(210, 20)
               .setHoverTexts("quest.hover.edit.dialog.add");
       // del
       addButton(2, x, y, "X")
-              .setSize(20, 20)
+              .setSizes(20, 20)
               .setHoverTexts("quest.hover.edit.dialog.del");
       // X
       Component compass = Component.translatable("quest.hover.compass");
@@ -127,7 +129,7 @@ public class SubGuiNpcQuestTypeDialog
               Component.translatable("minecraft:any").getString() :
               (String) dimIDs[p];
       addButton(4, x + 9, y - 1, false, p, dimIDs)
-              .setSize(180, 16)
+              .setSizes(180, 16)
               .setHoverTexts(Component.translatable("quest.hover.compass.dim", hover).append(compass));
       // region ID
       addLabel(lId++, x, (y += 17) + 2, "P:")
@@ -141,7 +143,7 @@ public class SubGuiNpcQuestTypeDialog
       addTextField(15, x + 54, y, 101, 14, task.compassEntityName)
               .setHoverTexts(Component.translatable("quest.hover.compass.entity").append(compass));
       addButton(9, x + 220, y, "")
-              .setSize(14, 14)
+              .setSizes(14, 14)
               .setIsAnim(true)
               .setTexture(GuiBasic.ANIMATION_BUTTONS)
               .setUV(220, 96, 36, 36)
@@ -149,19 +151,19 @@ public class SubGuiNpcQuestTypeDialog
               .layerColor = task.colorCompass | 0xFF000000;
       // mini map point
       addCheckBox(5, x, y += 17, "quest.set.minimap.point", null, task.isSetPointOnMiniMap())
-              .setSize(194, 16)
+              .setSizes(194, 16)
               .setHoverTexts("quest.hover.set.minimap.point");
       // tp
       addButton(11, x + 196, y, "TP")
-              .setSize(20, 16)
+              .setSizes(20, 16)
               .setHoverTexts("hover.teleport");
       // set player pos
       addButton(10, x + 218, y, "S")
-              .setSize(16, 16)
+              .setSizes(16, 16)
               .setHoverTexts(Component.translatable("quest.hover.compass.set").append(compass));
       // exit
       addButton(66, x, y + 17, "gui.back")
-              .setSize(40, 20)
+              .setSizes(40, 20)
               .setHoverTexts("hover.back");
    }
 
@@ -193,7 +195,7 @@ public class SubGuiNpcQuestTypeDialog
          } // TP
          case 10: {
             task.pos = player.blockPosition();
-            task.dimension = player.level().dimension().location();
+            task.dimension = player.level().dimension().identifier();
             init();
             break;
          } // set player pos
@@ -242,14 +244,14 @@ public class SubGuiNpcQuestTypeDialog
    @Override
    public void setGuiData(CompoundTag compound) {
       data = "";
-      if (compound.contains("Title", 8)) {
-         int id = compound.getInt("DialogID");
+      if (NBTTags.has(compound, "Title", 8)) {
+         int id = compound.getIntOr("DialogID", 0);
          for (QuestObjective taskObj : NoppesUtilServer.getEditingQuest(player).questInterface.tasks) {
             if (taskObj == task || taskObj.getEnumType() != EnumQuestTask.DIALOG) { continue; }
             if (taskObj.getTargetID() == id) { return; }
          }
          task.setTargetID(id);
-         data = compound.getString("Title");
+         data = compound.getStringOr("Title", "");
       }
       init();
    }

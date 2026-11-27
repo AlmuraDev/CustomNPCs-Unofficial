@@ -1,6 +1,6 @@
 package noppes.npcs.shared.client.gui.components;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
@@ -31,20 +31,17 @@ public class YDEAreaNop extends AbstractWidget implements IComponentGui {
     }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-        isHovered = false;
+    public void extractWidgetRenderState(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (visible) {
-            super.render(graphics, mouseX, mouseY, partialTicks);
+            renderWidget(graphics, mouseX, mouseY, partialTicks);
             if (isHovered && !hoverText.isEmpty()) { listener.setHoverText(hoverText); }
         }
     }
 
-    @Override
-    public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+        public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
 
     }
 
-    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
         if (isHovered) {
             listener.setActive(area.id);
@@ -53,8 +50,11 @@ public class YDEAreaNop extends AbstractWidget implements IComponentGui {
             }
             else { lastClicked = System.currentTimeMillis(); }
         }
-        return super.mouseClicked(mouseX, mouseY, mouseButton);
+        return super.mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false);
     }
+
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseClicked(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
 
     @Override
     protected void updateWidgetNarration(@Nonnull NarrationElementOutput narrationElementOutput) { }
@@ -109,7 +109,7 @@ public class YDEAreaNop extends AbstractWidget implements IComponentGui {
     public YDEAreaNop setIsFocused(boolean isFocused) { return this; }
 
     @Override
-    public YDEAreaNop setSize(int width, int height) {
+    public YDEAreaNop setSizes(int width, int height) {
         area.width = width;
         area.height = height;
         font = new ClientProxy.FontContainer("JetBrainsMono", area.height / 6);

@@ -2,10 +2,11 @@ package noppes.npcs.client.gui.util;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.util.FastColor;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.util.ARGB;
 import noppes.npcs.entity.EntityNPCInterface;
 import noppes.npcs.shared.client.gui.GuiBasic;
 import org.joml.Matrix4f;
@@ -31,28 +32,28 @@ public abstract class GuiNPCInterface extends GuiBasic {
       super.setSubGui(gui);
    }
 
-   public void drawNpc(GuiGraphics graphics, int x, int y) {
+   public void drawNpc(GuiGraphicsExtractor graphics, int x, int y) {
       if (npc == null) { return; }
       drawNpc(graphics, npc, x, y, 1.0F, 0, 0, 0);
    }
 
-   public static void fill(GuiGraphics graphics, float left, float top, float right, float bottom, int colorLeft, int colorRight) {
-      VertexConsumer vertexconsumer = graphics.bufferSource().getBuffer(RenderType.gui());
-      float leftA = (float) FastColor.ARGB32.alpha(colorLeft) / 255.0F;
-      float leftR = (float) FastColor.ARGB32.red(colorLeft) / 255.0F;
-      float leftG = (float) FastColor.ARGB32.green(colorLeft) / 255.0F;
-      float leftB = (float) FastColor.ARGB32.blue(colorLeft) / 255.0F;
+   public static void fill(GuiGraphicsExtractor graphics, float left, float top, float right, float bottom, int colorLeft, int colorRight) {
+      VertexConsumer vertexconsumer = noppes.npcs.client.util.GuiDraw.guiQuads(graphics);
+      float leftA = (float) ARGB.alpha(colorLeft) / 255.0F;
+      float leftR = (float) ARGB.red(colorLeft) / 255.0F;
+      float leftG = (float) ARGB.green(colorLeft) / 255.0F;
+      float leftB = (float) ARGB.blue(colorLeft) / 255.0F;
 
-      float rightA = (float) FastColor.ARGB32.alpha(colorRight) / 255.0F;
-      float rightR = (float) FastColor.ARGB32.red(colorRight) / 255.0F;
-      float rightG = (float) FastColor.ARGB32.green(colorRight) / 255.0F;
-      float rightB = (float) FastColor.ARGB32.blue(colorRight) / 255.0F;
+      float rightA = (float) ARGB.alpha(colorRight) / 255.0F;
+      float rightR = (float) ARGB.red(colorRight) / 255.0F;
+      float rightG = (float) ARGB.green(colorRight) / 255.0F;
+      float rightB = (float) ARGB.blue(colorRight) / 255.0F;
 
-      Matrix4f matrix4f = graphics.pose().last().pose();
-      vertexconsumer.vertex(matrix4f, left, top, 0.0f).color(leftR, leftG, leftB, leftA).endVertex();
-      vertexconsumer.vertex(matrix4f, left, bottom, 0.0f).color(leftR, leftG, leftB, leftA).endVertex();
-      vertexconsumer.vertex(matrix4f, right, bottom, 0.0f).color(rightR, rightG, rightB, rightA).endVertex();
-      vertexconsumer.vertex(matrix4f, right, top, 0.0f).color(rightR, rightG, rightB, rightA).endVertex();
+      Matrix4f matrix4f = new org.joml.Matrix4f();
+      vertexconsumer.addVertex(matrix4f, left, top, 0.0f).setColor(leftR, leftG, leftB, leftA);
+      vertexconsumer.addVertex(matrix4f, left, bottom, 0.0f).setColor(leftR, leftG, leftB, leftA);
+      vertexconsumer.addVertex(matrix4f, right, bottom, 0.0f).setColor(rightR, rightG, rightB, rightA);
+      vertexconsumer.addVertex(matrix4f, right, top, 0.0f).setColor(rightR, rightG, rightB, rightA);
    }
 
 }

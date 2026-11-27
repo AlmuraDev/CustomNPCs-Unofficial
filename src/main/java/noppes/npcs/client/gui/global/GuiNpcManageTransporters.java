@@ -2,7 +2,7 @@ package noppes.npcs.client.gui.global;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -73,11 +73,11 @@ public class GuiNpcManageTransporters extends GuiContainerNPCInterface2<Containe
         addLabel(0, guiLeft + 5, y - 10, "gui.categories");
         y += categories.height + 24;
         addButton(0, x, y, "gui.add")
-                .setSize(49, 16)
+                .setSizes(49, 16)
                 .setHoverTexts("manager.hover.transport.add");
 
         addButton(1, x + 51, y, "gui.remove")
-                .setSize(49, 16)
+                .setSizes(49, 16)
                 .setIsEnabled(categories.hasSelected())
                 .setHoverTexts(Component.translatable("manager.hover.transport.del", "\"" + categories.getSelected() + "\""));
 
@@ -92,7 +92,7 @@ public class GuiNpcManageTransporters extends GuiContainerNPCInterface2<Containe
         addLabel(1, guiLeft + 113, y - 10, "gui.location");
         y += locations.height + 24;
         addButton(2, x, y, "transporter.travel")
-                .setSize(100, 16)
+                .setSizes(100, 16)
                 .setIsEnabled(locations.hasSelected())
                 .setHoverTexts("hover.teleport");
 
@@ -144,7 +144,7 @@ public class GuiNpcManageTransporters extends GuiContainerNPCInterface2<Containe
                 y += 34;
                 addLabel(11, x + 2, y - 11, Component.translatable("gui.type").append(":"));
                 addButton(3, x, y, false, container.location.type, "transporter.discovered", "transporter.start", "transporter.interaction")
-                        .setSize(140, 20)
+                        .setSizes(140, 20)
                         .setHoverTexts("manager.hover.transport.type");
             }
         }
@@ -173,27 +173,27 @@ public class GuiNpcManageTransporters extends GuiContainerNPCInterface2<Containe
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
         super.renderBg(graphics, partialTicks, mouseX, mouseY);
         if (locations != null && locations.hasSelected()) {
             for (int slotId = 0; slotId < 10; ++slotId) {
-                graphics.blit(GuiBasic.RESOURCE_SLOT, guiLeft + container.getSlot(slotId).x - 1, guiTop + container.getSlot(slotId).y - 1,
+                noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.RESOURCE_SLOT, guiLeft + container.getSlot(slotId).x - 1, guiTop + container.getSlot(slotId).y - 1,
                         0, 0, 18, 18);
             }
         }
     }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
         if (categories != null && categories.hasSelected()) {
-            graphics.hLine(guiLeft + 212, guiLeft + imageWidth - 3, guiTop + 178, 0x80000000);
-            graphics.vLine(guiLeft + 211, guiTop + 4, guiTop + imageHeight + 12, 0x80000000);
+            graphics.horizontalLine(guiLeft + 212, guiLeft + imageWidth - 3, guiTop + 178, 0x80000000);
+            graphics.verticalLine(guiLeft + 211, guiTop + 4, guiTop + imageHeight + 12, 0x80000000);
             if (locations.hasSelected()) {
-                graphics.vLine(guiLeft + 271, guiTop + 4, guiTop + 111, 0x80000000);
-                graphics.hLine(guiLeft + 212, guiLeft + 270, guiTop + 110, 0x80000000);
+                graphics.verticalLine(guiLeft + 271, guiTop + 4, guiTop + 111, 0x80000000);
+                graphics.horizontalLine(guiLeft + 212, guiLeft + 270, guiTop + 110, 0x80000000);
             }
-            graphics.vLine(guiLeft + 418, guiTop + 4, guiTop + imageHeight + 12, 0x80000000);
+            graphics.verticalLine(guiLeft + 418, guiTop + 4, guiTop + imageHeight + 12, 0x80000000);
         }
     }
     @Override

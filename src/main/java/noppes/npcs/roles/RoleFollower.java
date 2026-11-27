@@ -75,26 +75,26 @@ public class RoleFollower extends RoleInterface implements IRoleFollower {
    public void load(CompoundTag compound) {
       super.load(compound);
       type = RoleType.FOLLOWER;
-      ownerUUID = compound.getString("MercenaryOwner");
-      daysHired = compound.getInt("MercenaryDaysHired");
-      hiredTime = compound.getLong("MercenaryHiredTime");
-      rates = NBTTags.getIntegerIntegerMap(compound.getList("MercenaryDayRates", 10));
-      if (compound.contains("MercenaryInventory", 10)) {
-         int size = compound.getCompound("MercenaryInventory").getInt("NpcMiscInvSize");
+      ownerUUID = compound.getStringOr("MercenaryOwner", "");
+      daysHired = compound.getIntOr("MercenaryDaysHired", 0);
+      hiredTime = compound.getLongOr("MercenaryHiredTime", 0L);
+      rates = NBTTags.getIntegerIntegerMap(compound.getListOrEmpty("MercenaryDayRates"));
+      if (NBTTags.has(compound, "MercenaryInventory", 10)) {
+         int size = compound.getCompoundOrEmpty("MercenaryInventory").getIntOr("NpcMiscInvSize", 0);
          inventory = new NpcMiscInventory(size);
-         inventory.load(compound.getCompound("MercenaryInventory"));
+         inventory.load(compound.getCompoundOrEmpty("MercenaryInventory"));
       }
-      isFollowing = compound.getBoolean("MercenaryIsFollowing");
-      disableGui = compound.getBoolean("MercenaryDisableGui");
-      infiniteDays = compound.getBoolean("MercenaryInfiniteDays");
-      refuseSoulStone = compound.getBoolean("MercenaryRefuseSoulstone");
-      dialogHire = compound.getString("MercenaryDialogHired");
-      dialogFarewell = compound.getString("MercenaryDialogFarewell");
+      isFollowing = compound.getBooleanOr("MercenaryIsFollowing", false);
+      disableGui = compound.getBooleanOr("MercenaryDisableGui", false);
+      infiniteDays = compound.getBooleanOr("MercenaryInfiniteDays", false);
+      refuseSoulStone = compound.getBooleanOr("MercenaryRefuseSoulstone", false);
+      dialogHire = compound.getStringOr("MercenaryDialogHired", "");
+      dialogFarewell = compound.getStringOr("MercenaryDialogFarewell", "");
       // New from Unofficial (BetaZavr)
-      rentalItems.load(compound.getCompound("MercenaryInv"));
-      rentalMoney = compound.getInt("MercenaryMoney");
-      if (compound.contains("MercenaryDialogFired", 8)) {
-         dialogFired = compound.getString("MercenaryDialogFired");
+      rentalItems.load(compound.getCompoundOrEmpty("MercenaryInv"));
+      rentalMoney = compound.getIntOr("MercenaryMoney", 0);
+      if (NBTTags.has(compound, "MercenaryDialogFired", 8)) {
+         dialogFired = compound.getStringOr("MercenaryDialogFired", "");
       }
    }
 
@@ -123,7 +123,7 @@ public class RoleFollower extends RoleInterface implements IRoleFollower {
    public boolean aiShouldExecute() {
       // New from Unofficial (BetaZavr)
       if (npc.getHealth() <= 0.0f) { return false; }
-      if ((ownerUUID == null || ownerUUID.isEmpty()) && !npc.level().dimension().location().equals(npc.homeDimensionId.location())) {
+      if ((ownerUUID == null || ownerUUID.isEmpty()) && !npc.level().dimension().identifier().equals(npc.homeDimensionId.identifier())) {
          npc = (EntityNPCInterface) Util.instance.teleportEntity(npc.level().getServer(), npc,
                  npc.homeDimensionId, npc.getStartXPos(), npc.getStartYPos(), npc.getStartZPos());
          return false;
@@ -135,10 +135,10 @@ public class RoleFollower extends RoleInterface implements IRoleFollower {
       }
       PlayerGameData.FollowerSet fs = plData.game.getFollower(npc);
       if (fs == null) { fs = plData.game.addFollower(npc); }
-      fs.dimId = npc.level().dimension().location();
+      fs.dimId = npc.level().dimension().identifier();
       fs.npc = npc;
       owner = getOwner();
-      if (!infiniteDays && (getCurrentTime() - hiredTime) > (long) getDays() * (long) Level.TICKS_PER_DAY) {
+      if (!infiniteDays && (getCurrentTime() - hiredTime) > (long) getDays() * (long) net.minecraft.SharedConstants.TICKS_PER_GAME_DAY) {
          RoleEvent.FollowerFinishedEvent event = new RoleEvent.FollowerFinishedEvent(owner, npc.wrappedNPC);
          EventHooks.onNPCRole(npc, event);
          if (owner != null && owner.containerMenu instanceof ContainerNPCFollowerHire) { owner.closeContainer(); }
@@ -153,9 +153,9 @@ public class RoleFollower extends RoleInterface implements IRoleFollower {
       }
       if (owner == null) { return false; }
       double dist = npc.distanceTo(owner);
-      if (!owner.level().dimension().location().equals(npc.level().dimension().location())) {
+      if (!owner.level().dimension().identifier().equals(npc.level().dimension().identifier())) {
          npc = (EntityNPCInterface) Util.instance.teleportEntity(npc.level().getServer(), npc, owner.level().dimension(), owner.getX(), owner.getY(), owner.getZ());
-         fs.dimId = npc.level().dimension().location();
+         fs.dimId = npc.level().dimension().identifier();
          fs.id = npc.getUUID();
          fs.npc = npc;
          npc.getNavigation().moveTo(owner, npc.ais.canSprint ? 1.3 : 1.0d);
@@ -182,7 +182,7 @@ public class RoleFollower extends RoleInterface implements IRoleFollower {
 
    @SuppressWarnings("ConstantConditions")
    public Player getOwner() {
-      if (npc != null && npc.level() != null && !npc.level().isClientSide && (ownerUUID != null && !ownerUUID.isEmpty())) {
+      if (npc != null && npc.level() != null && !npc.level().isClientSide() && (ownerUUID != null && !ownerUUID.isEmpty())) {
          try {
             UUID uuid = UUID.fromString(ownerUUID);
              return npc.level().getPlayerByUUID(uuid);
@@ -205,7 +205,7 @@ public class RoleFollower extends RoleInterface implements IRoleFollower {
             for (int i = 0; i < inventory.getContainerSize(); i++) {
                ItemStack stack = inventory.getItem(i);
                if (!stack.isEmpty()) {
-                  npc.spawnAtLocation(stack, 0.0f);
+                  if (npc.level() instanceof net.minecraft.server.level.ServerLevel sl) { npc.spawnAtLocation(sl, stack, 0.0f); }
                }
             }
          }
@@ -254,7 +254,7 @@ public class RoleFollower extends RoleInterface implements IRoleFollower {
    @Override
    public boolean isFollowing() {
       return ownerUUID != null && !ownerUUID.isEmpty() && isFollowing &&
-              (getCurrentTime() - hiredTime) < (long) getDays() * (long) Level.TICKS_PER_DAY;
+              (getCurrentTime() - hiredTime) < (long) getDays() * (long) net.minecraft.SharedConstants.TICKS_PER_GAME_DAY;
    }
 
    public void setOwner(@Nullable Player player) {
@@ -333,7 +333,7 @@ public class RoleFollower extends RoleInterface implements IRoleFollower {
    public int getDaysLeft() {
       if (infiniteDays) { return 100; }
       if (daysHired <= 0) { return 0; }
-      int daysPassed = (int) Math.floor((double) (getCurrentTime() - hiredTime) / (double) Level.TICKS_PER_DAY);
+      int daysPassed = (int) Math.floor((double) (getCurrentTime() - hiredTime) / (double) net.minecraft.SharedConstants.TICKS_PER_GAME_DAY);
       return Math.max(daysHired - daysPassed, 0);
    }
 

@@ -1,5 +1,7 @@
 package noppes.npcs.client.gui.mainmenu;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -81,12 +83,12 @@ public class GuiNpcStats extends GuiNPCInterface2 implements ITextfieldListener,
       addLabel(34, x4, y + 5, "stats.creaturetype")
               .setSize(lw, 10);
       addButton(8, x5, y, false, stats.getCreatureType(), "stats.normal", "stats.undead", "stats.arthropod")
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setHoverTexts("stats.hover.type");
       // respawn
       addLabel(2, x0, (y += 22) + 5, "stats.respawn");
       addButton(0, x1, y, "selectServer.edit")
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setHoverTexts("stats.hover.respawn");
       // melee properties
       MutableComponent hover = Component.translatable("stats.hover.melee");
@@ -97,7 +99,7 @@ public class GuiNpcStats extends GuiNPCInterface2 implements ITextfieldListener,
       addLabel(5, x0, (y += 22) + 5, "stats.meleeproperties")
               .setSize(lw, 10);
       addButton(2, x1, y, "selectServer.edit")
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setIsEnabled(!ais.aiDisabled)
               .setHoverTexts(hover);
       // ranged properties
@@ -109,7 +111,7 @@ public class GuiNpcStats extends GuiNPCInterface2 implements ITextfieldListener,
       addLabel(6, x0, (y += 22) + 5, "stats.rangedproperties")
               .setSize(lw, 10);
       addButton(3, x1, y, "selectServer.edit")
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setIsEnabled(!ais.aiDisabled)
               .setHoverTexts(hover);
       // projectile properties
@@ -121,26 +123,26 @@ public class GuiNpcStats extends GuiNPCInterface2 implements ITextfieldListener,
       addLabel(7, x2, y + 5, "stats.projectileproperties")
               .setSize(lw, 10);
       addButton(9, x3, y, "selectServer.edit")
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setIsEnabled(!ais.aiDisabled)
               .setHoverTexts(hover);
       // resistance
       addLabel(15, x0, (y += 34) + 5, "effect.minecraft.resistance")
               .setSize(lw, 10);
       addButton(15, x1, y, "selectServer.edit")
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setHoverTexts("stats.hover.resists");
       // fire immune
       addLabel(10, x0, (y += 34) + 5, "stats.fireimmune")
               .setSize(lw, 10);
       addYesNo(4, x1, y, npc.fireImmune())
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setHoverTexts("stats.hover.resist.fire");
       // can drown
       addLabel(11, x2, y + 5, "stats.candrown")
               .setSize(lw, 10);
       addYesNo(5, x3, y, stats.canDrown)
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setHoverTexts("stats.hover.water");
       // regen health
       addLabel(14, x4, y + 5, "stats.regenhealth")
@@ -152,13 +154,13 @@ public class GuiNpcStats extends GuiNPCInterface2 implements ITextfieldListener,
       addLabel(12, x0, (y += 22) + 5, "stats.burninsun")
               .setSize(lw, 10);
       addYesNo(6, x1, y, stats.burnInSun)
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setHoverTexts("stats.hover.resist.sun");
       // no fall damage
       addLabel(13, x2, y + 5, "stats.nofalldamage")
               .setSize(lw, 10);
       addYesNo(7, x3, y, stats.noFallDamage)
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setHoverTexts("stats.hover.fall");
       // combat regen
       addLabel(16, x4, y + 5, "stats.combatregen")
@@ -170,13 +172,13 @@ public class GuiNpcStats extends GuiNPCInterface2 implements ITextfieldListener,
       addLabel(17, x0, (y += 22) + 5, "stats.potionImmune")
               .setSize(lw, 10);
       addYesNo(17, x1, y, stats.potionImmune)
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setHoverTexts("stats.hover.potion");
       // cobweb affected
       addLabel(22, x2, y + 5, "ai.cobwebAffected")
               .setSize(lw, 10);
       addYesNo(22, x3, y, stats.ignoreCobweb)
-              .setSize(bw, 20)
+              .setSizes(bw, 20)
               .setHoverTexts("stats.hover.web");
       // New from Unofficial (BetaZavr)
       // level
@@ -184,16 +186,16 @@ public class GuiNpcStats extends GuiNPCInterface2 implements ITextfieldListener,
       for (int g = 0; g < CustomNpcs.MaxLv; g++) { lvls[g] = "" + (g + 1); }
       addLabel(42, x2, guiTop + 37, "stats.level");
       addButton(41, x3, guiTop + 32, true, level, lvls)
-              .setSize(56, 20)
+              .setSizes(56, 20)
               .setHoverTexts("stats.hover.level");
       // rarity
       addButton(43, x3, guiTop + 54, false, rarity, "stats.rarity.normal", "stats.rarity.elite", "stats.rarity.boss")
-              .setSize(56, 20)
+              .setSizes(56, 20)
               .setHoverTexts("stats.hover.rarity");
       addLabel(44, x2, guiTop + 61, "stats.rarity");
       addLabel(45, x4, guiTop + 37, "stats.calmdown");
       addYesNo(44, x5, guiTop + 32, stats.calmdown)
-              .setSize(56, 20)
+              .setSizes(56, 20)
               .setHoverTexts("stats.hover.battle");
    }
 
@@ -225,10 +227,10 @@ public class GuiNpcStats extends GuiNPCInterface2 implements ITextfieldListener,
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      if (compound.contains("CreatureType", 3)) { stats.load(compound); }
-      else if (compound.contains("MarkovGeneratorId", 3)) { display.load(compound); }
-      else if (compound.contains("NpcInv", 9)) { inventory.load(compound); }
-      else if (compound.contains("MovementType", 3)) { ais.load(compound); }
+      if (NBTTags.has(compound, "CreatureType", 3)) { stats.load(compound); }
+      else if (NBTTags.has(compound, "MarkovGeneratorId", 3)) { display.load(compound); }
+      else if (NBTTags.has(compound, "NpcInv", 9)) { inventory.load(compound); }
+      else if (NBTTags.has(compound, "MovementType", 3)) { ais.load(compound); }
       init();
    }
 

@@ -5,8 +5,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import noppes.npcs.shared.client.util.GuiNpcPngAnimation;
 import noppes.npcs.shared.common.util.LogWriter;
@@ -19,11 +19,11 @@ import java.util.*;
 
 public class GuiNpcUtil {
 
-    private static final Map<ResourceLocation, GuiNpcPngAnimation> itemsMap = new HashMap<>(); // Items or Blocks [texture, settings]
-    private static final Map<ResourceLocation, GuiNpcPngAnimation> entitysMap = new HashMap<>(); // [texture, [frame ID, settings]]
-    private static final List<ResourceLocation> notAnimated = new ArrayList<>();
+    private static final Map<Identifier, GuiNpcPngAnimation> itemsMap = new HashMap<>(); // Items or Blocks [texture, settings]
+    private static final Map<Identifier, GuiNpcPngAnimation> entitysMap = new HashMap<>(); // [texture, [frame ID, settings]]
+    private static final List<Identifier> notAnimated = new ArrayList<>();
 
-    public static void drawTexturedModalRect(GuiGraphics graphics, ResourceLocation textureLocation, int textureU, int textureV, int textureWidth, int textureHeight, float scaleSize) {
+    public static void drawTexturedModalRect(GuiGraphicsExtractor graphics, Identifier textureLocation, int textureU, int textureV, int textureWidth, int textureHeight, float scaleSize) {
         Minecraft.getInstance().getTextureManager().getTexture(textureLocation);
         int addV = 0;
         int drawHeight = textureHeight;
@@ -37,16 +37,16 @@ public class GuiNpcUtil {
                 float scale = (float) pngAnimation.height / (float) pngAnimation.width;
                 drawHeight = (int) (scaleSize / scale);
                 addV = (int) (frame * (float) drawHeight);
-                graphics.pose().scale(1.0f, scale, 1.0f);
+                noppes.npcs.client.util.GuiPose.of(graphics).scale(1.0f, scale, 1.0f);
             }
         }
-        graphics.blit(textureLocation, 0, 0, textureU, textureV + addV, textureWidth, drawHeight);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, textureLocation, 0, 0, textureU, textureV + addV, textureWidth, drawHeight);
     }
 
-    public static void load(ResourceLocation textureLocation, boolean isItem) {
+    public static void load(Identifier textureLocation, boolean isItem) {
         Minecraft mc = Minecraft.getInstance();
         try {
-            Optional<Resource> res = mc.getResourceManager().getResource(new ResourceLocation(textureLocation.getNamespace(), textureLocation.getPath() + ".mcmeta"));
+            Optional<Resource> res = mc.getResourceManager().getResource(Identifier.fromNamespaceAndPath(textureLocation.getNamespace(), textureLocation.getPath() + ".mcmeta"));
             if (res.isEmpty()) { return; }
             try (InputStreamReader reader = new InputStreamReader(res.get().open(), StandardCharsets.UTF_8)) {
                 JsonElement json = JsonParser.parseReader(reader);

@@ -1,15 +1,16 @@
 package noppes.npcs.packets.client;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.toasts.ToastComponent;
+import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.handler.data.IQuest;
 import noppes.npcs.client.gui.GuiAchievement;
@@ -40,94 +41,98 @@ public class PacketAchievement extends PacketBasic {
    }
 
    public static void encode(PacketAchievement msg, FriendlyByteBuf buf) {
-      buf.writeComponent(msg.title);
-      buf.writeComponent(msg.message);
+      noppes.npcs.util.Compat.writeComponent(buf, msg.title);
+      noppes.npcs.util.Compat.writeComponent(buf, msg.message);
       buf.writeInt(msg.type);
       buf.writeNbt(msg.compound);
    }
 
    public static PacketAchievement decode(FriendlyByteBuf buf) {
-      return new PacketAchievement(buf.readComponent(), buf.readComponent(), buf.readInt(), buf.readNbt(new NbtAccounter(Long.MAX_VALUE)));
+      return new PacketAchievement(noppes.npcs.util.Compat.readComponent(buf), noppes.npcs.util.Compat.readComponent(buf), buf.readInt(), buf.readNbt());
    }
 
    @Override
    public int getChannelId() { return channelId; }
 
    @SuppressWarnings("rawtypes")
-   @OnlyIn(Dist.CLIENT)
-   protected void handle() {
-      CustomNpcs.debugData.start("Packets");
-      Minecraft minecraft = Minecraft.getInstance();
-      MutableComponent showTitle = Component.empty().append(title);
-      MutableComponent showMessage = Component.empty().append(message);
-      // has quest
-      if (compound.contains("questID", 3) && compound.getInt("questID") >= 0) {
-         IQuest quest = QuestController.instance.get(compound.getInt("questID"));
-         if (quest == null) {
-            CustomNpcs.debugData.end("Packets");
-            return;
-         }
-         showTitle = Component.translatable("quest.name")
-                 .append(Component.literal(": "))
-                 .append(quest.getTitle());
-         int[] pr = compound.getIntArray("Progress");
-         if (compound.getString("Type").equalsIgnoreCase("craft")) {
-            ItemStack item = ItemStack.of(compound.getCompound("Item"));
-            showMessage = (MutableComponent) item.getDisplayName();
-         } else {
-            showMessage = Component.translatable(compound.getString("TargetName"));
-         }
-         if (pr[0] >= pr[1]) { // is complete
-            showMessage.append(Component.literal(" -"));
-            showMessage.append(Component.translatable("quest.task." + compound.getString("Type") + ".0"));
-         } else {
-            showMessage.append(Component.literal(" = " + pr[0] + "/" + pr[1]));
-         }
-      }
-      // get all toasts
-      List visible = null; // List<ToastComponent.ToastInstance<?>>
-      for (Field f : ToastComponent.class.getDeclaredFields()) {
-         if (f.getType().getName().contains("ToastInstance")) {
-            try {
-               f.setAccessible(true);
-               visible = (List) f.get(minecraft.getToasts());
-            } catch (Exception e) {
-               LogWriter.debug(e.toString());
-            }
-         }
-      }
-      if (visible == null) {
-         CustomNpcs.debugData.end("Packets");
-         return;
-      }
-      // change old or add new toast
-      boolean found = false;
-      for (Object obj : visible) {
-         if (obj == null) { continue; }
-         Field toast = obj.getClass().getDeclaredFields()[1];
-         toast.setAccessible(true);
-         try {
-            if (toast.get(obj) instanceof GuiAchievement gui) {
-               Field titleF = GuiAchievement.class.getDeclaredFields()[0];
-               Field subtitleF = GuiAchievement.class.getDeclaredFields()[1];
-               Field typeF = GuiAchievement.class.getDeclaredFields()[2];
-               Field newDisplayF = GuiAchievement.class.getDeclaredFields()[4];
-               titleF.setAccessible(true);
-               typeF.setAccessible(true);
+   protected void handle() { new Client().run(); }
 
-               String titleD = Util.instance.deleteColor((String) titleF.get(gui));
-               int typeD = (int) typeF.get(gui);
-               if (!titleD.equals(Util.instance.deleteColor(showTitle.getString())) || type != typeD) { continue; }
-               titleF.set(gui, showTitle.getString());
-               subtitleF.set(gui, showMessage.getString());
-               newDisplayF.set(gui, true);
-               found = true;
-            }
-         }
-         catch (Exception ignored) { }
-      }
-      if (!found) { minecraft.getToasts().addToast(new GuiAchievement(showTitle, showMessage, type)); }
-      CustomNpcs.debugData.end("Packets");
+   /** Client-only handling, in its own class so a dedicated server never loads or verifies it (1.20 stripped it with @OnlyIn). */
+   private final class Client {
+       void run() {
+          CustomNpcs.debugData.start("Packets");
+          Minecraft minecraft = Minecraft.getInstance();
+          MutableComponent showTitle = Component.empty().append(title);
+          MutableComponent showMessage = Component.empty().append(message);
+          // has quest
+          if (NBTTags.has(compound, "questID", 3) && compound.getIntOr("questID", 0) >= 0) {
+             IQuest quest = QuestController.instance.get(compound.getIntOr("questID", 0));
+             if (quest == null) {
+                CustomNpcs.debugData.end("Packets");
+                return;
+             }
+             showTitle = Component.translatable("quest.name")
+                     .append(Component.literal(": "))
+                     .append(quest.getTitle());
+             int[] pr = compound.getIntArray("Progress").orElse(new int[0]);
+             if (compound.getStringOr("Type", "").equalsIgnoreCase("craft")) {
+                ItemStack item = noppes.npcs.util.Compat.loadStack(compound.getCompoundOrEmpty("Item"));
+                showMessage = (MutableComponent) item.getDisplayName();
+             } else {
+                showMessage = Component.translatable(compound.getStringOr("TargetName", ""));
+             }
+             if (pr[0] >= pr[1]) { // is complete
+                showMessage.append(Component.literal(" -"));
+                showMessage.append(Component.translatable("quest.task." + compound.getStringOr("Type", "") + ".0"));
+             } else {
+                showMessage.append(Component.literal(" = " + pr[0] + "/" + pr[1]));
+             }
+          }
+          // get all toasts
+          List visible = null; // List<ToastComponent.ToastInstance<?>>
+          for (Field f : ToastManager.class.getDeclaredFields()) {
+             if (f.getType().getName().contains("ToastInstance")) {
+                try {
+                   f.setAccessible(true);
+                   visible = (List) f.get(minecraft.gui.toastManager());
+                } catch (Exception e) {
+                   LogWriter.debug(e.toString());
+                }
+             }
+          }
+          if (visible == null) {
+             CustomNpcs.debugData.end("Packets");
+             return;
+          }
+          // change old or add new toast
+          boolean found = false;
+          for (Object obj : visible) {
+             if (obj == null) { continue; }
+             Field toast = obj.getClass().getDeclaredFields()[1];
+             toast.setAccessible(true);
+             try {
+                if (toast.get(obj) instanceof GuiAchievement gui) {
+                   Field titleF = GuiAchievement.class.getDeclaredFields()[0];
+                   Field subtitleF = GuiAchievement.class.getDeclaredFields()[1];
+                   Field typeF = GuiAchievement.class.getDeclaredFields()[2];
+                   Field newDisplayF = GuiAchievement.class.getDeclaredFields()[4];
+                   titleF.setAccessible(true);
+                   typeF.setAccessible(true);
+
+                   String titleD = Util.instance.deleteColor((String) titleF.get(gui));
+                   int typeD = (int) typeF.get(gui);
+                   if (!titleD.equals(Util.instance.deleteColor(showTitle.getString())) || type != typeD) { continue; }
+                   titleF.set(gui, showTitle.getString());
+                   subtitleF.set(gui, showMessage.getString());
+                   newDisplayF.set(gui, true);
+                   found = true;
+                }
+             }
+             catch (Exception ignored) { }
+          }
+          if (!found) { minecraft.gui.toastManager().addToast(new GuiAchievement(showTitle, showMessage, type)); }
+          CustomNpcs.debugData.end("Packets");
+       }
    }
 
 }

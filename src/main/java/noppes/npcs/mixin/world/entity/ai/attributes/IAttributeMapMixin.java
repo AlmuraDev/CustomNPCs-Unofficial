@@ -13,9 +13,8 @@ import java.util.Set;
 @Mixin(value = AttributeMap.class, priority = 502)
 public interface IAttributeMapMixin {
 
-    @Accessor Map<Attribute, AttributeInstance> getAttributes();
+    @Accessor Map<net.minecraft.core.Holder<Attribute>, AttributeInstance> getAttributes();
 
-    @Accessor Set<AttributeInstance> getDirtyAttributes();
 
     @Accessor AttributeSupplier getSupplier();
 

@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -58,11 +58,11 @@ public class SPacketPlayerDataRemove extends PacketServerBasic {
    @Override
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
-      MinecraftServer server = player.getServer();
+      MinecraftServer server = noppes.npcs.util.Compat.getServer(player);
       if (server == null) { server = CustomNpcs.Server; }
       if (name != null && !name.isEmpty() && server != null) {
          ServerPlayer pl = server.getPlayerList().getPlayerByName(name);
-         PlayerData playerdata = PlayerDataController.instance.getDataFromUsername(player.getServer(), name);
+         PlayerData playerdata = PlayerDataController.instance.getDataFromUsername(noppes.npcs.util.Compat.getServer(player), name);
          switch (type) {
             case Players: {
                if (playerdata != null) {
@@ -139,7 +139,7 @@ public class SPacketPlayerDataRemove extends PacketServerBasic {
                Collections.addAll(list, server.getPlayerList().getPlayerNamesArray());
                for (String name : list) {
                   ServerPlayer p = server.getPlayerList().getPlayerByName(name);
-                  PlayerData pData = PlayerDataController.instance.getDataFromUsername(player.getServer(), name);
+                  PlayerData pData = PlayerDataController.instance.getDataFromUsername(noppes.npcs.util.Compat.getServer(player), name);
                   if (pData != null) {
                      pData.clear();
                      if (p != null) {

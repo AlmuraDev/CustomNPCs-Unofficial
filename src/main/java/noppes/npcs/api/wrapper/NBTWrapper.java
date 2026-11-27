@@ -1,5 +1,7 @@
 package noppes.npcs.api.wrapper;
 
+import noppes.npcs.NBTTags;
+
 import java.util.Objects;
 
 import net.minecraft.nbt.*;
@@ -10,14 +12,22 @@ import noppes.npcs.util.NBTJsonUtil;
 public class NBTWrapper implements INbt {
 
    private final CompoundTag compound;
+   /** Runs after every change: item stacks write their copy of the tag back (26.3 stack data is immutable). */
+   private final Runnable onChange;
 
-   public NBTWrapper(CompoundTag compoundIn) {
+   public NBTWrapper(CompoundTag compoundIn) { this(compoundIn, null); }
+
+   public NBTWrapper(CompoundTag compoundIn, Runnable onChangeIn) {
       compound = compoundIn;
+      onChange = onChangeIn;
    }
+
+   private void changed() { if (onChange != null) { onChange.run(); } }
 
    @Override
    public void remove(String key) {
       compound.remove(key);
+      changed();
    }
 
    @Override
@@ -27,141 +37,151 @@ public class NBTWrapper implements INbt {
 
    @Override
    public boolean has(String key, int type) {
-      return compound.contains(key, type);
+      return NBTTags.has(compound, key, type);
    }
 
    @Override
    public boolean getBoolean(String key) {
-      return compound.getBoolean(key);
+      return compound.getBooleanOr(key, false);
    }
 
    @Override
    public void setBoolean(String key, boolean value) {
       compound.putBoolean(key, value);
+      changed();
    }
 
    @Override
    public short getShort(String key) {
-      return compound.getShort(key);
+      return compound.getShortOr(key, (short) 0);
    }
 
    @Override
    public void setShort(String key, short value) {
       compound.putShort(key, value);
+      changed();
    }
 
    @Override
    public int getInteger(String key) {
-      return compound.getInt(key);
+      return compound.getIntOr(key, 0);
    }
 
    @Override
    public void setInteger(String key, int value) {
       compound.putInt(key, value);
+      changed();
    }
 
    @Override
    public byte getByte(String key) {
-      return compound.getByte(key);
+      return compound.getByteOr(key, (byte) 0);
    }
 
    @Override
    public void setByte(String key, byte value) {
       compound.putByte(key, value);
+      changed();
    }
 
    @Override
    public long getLong(String key) {
-      return compound.getLong(key);
+      return compound.getLongOr(key, 0L);
    }
 
    @Override
    public void setLong(String key, long value) {
       compound.putLong(key, value);
+      changed();
    }
 
    @Override
    public double getDouble(String key) {
-      return compound.getDouble(key);
+      return compound.getDoubleOr(key, 0.0D);
    }
 
    @Override
    public void setDouble(String key, double value) {
       compound.putDouble(key, value);
+      changed();
    }
 
    @Override
    public float getFloat(String key) {
-      return compound.getFloat(key);
+      return compound.getFloatOr(key, 0.0F);
    }
 
    @Override
    public void setFloat(String key, float value) {
       compound.putFloat(key, value);
+      changed();
    }
 
    @Override
    public String getString(String key) {
-      return compound.getString(key);
+      return compound.getStringOr(key, "");
    }
 
    @Override
    public void setString(String key, String value) {
       compound.putString(key, value);
+      changed();
    }
 
    @Override
    public byte[] getByteArray(String key) {
-      return compound.getByteArray(key);
+      return compound.getByteArray(key).orElse(new byte[0]);
    }
 
    @Override
    public void setByteArray(String key, byte[] value) {
       compound.putByteArray(key, value);
+      changed();
    }
 
    @Override
    public int[] getIntegerArray(String key) {
-      return compound.getIntArray(key);
+      return compound.getIntArray(key).orElse(new int[0]);
    }
 
    @Override
    public void setIntegerArray(String key, int[] value) {
       compound.putIntArray(key, value);
+      changed();
    }
 
    @Override
    public Object[] getList(String key, int type) {
-      ListTag list = compound.getList(key, type);
+      ListTag list = compound.getListOrEmpty(key);
       Object[] nbts = new Object[list.size()];
       for(int i = 0; i < list.size(); ++i) {
-         switch (list.getElementType()) {
+         switch (NBTTags.listType(list)) {
             case 0: {
                nbts[i] = 0;
                break;
             }
             case 1: {
-               nbts[i] = ((ByteTag) list.get(i)).getAsByte();
+               nbts[i] = ((ByteTag) list.get(i)).value();
                break;
             }
             case 2: {
-               nbts[i] = ((ShortTag) list.get(i)).getAsShort();
+               nbts[i] = ((ShortTag) list.get(i)).value();
                break;
             }
             case 3: {
-               nbts[i] = list.getInt(i);
+               nbts[i] = list.getIntOr(i, 0);
                break;
             }
             case 4: {
-               nbts[i] = ((LongTag) list.get(i)).getAsShort();
+               nbts[i] = ((LongTag) list.get(i)).value();
                break;
             }
             case 5: {
-               nbts[i] = list.getFloat(i);
+               nbts[i] = list.getFloatOr(i, 0.0F);
                break;
             }
             case 6: {
-               nbts[i] = list.getDouble(i);
+               nbts[i] = list.getDoubleOr(i, 0.0D);
                break;
             }
             case 7: {
@@ -169,15 +189,15 @@ public class NBTWrapper implements INbt {
                break;
             }
             case 8: {
-               nbts[i] = list.getString(i);
+               nbts[i] = list.getStringOr(i, "");
                break;
             }
             case 10: {
-               nbts[i] = new NBTWrapper(list.getCompound(i));
+               nbts[i] = new NBTWrapper(list.getCompoundOrEmpty(i), onChange);
                break;
             }
             case 11: {
-               nbts[i] = list.getIntArray(i);
+               nbts[i] = list.getIntArray(i).orElse(new int[0]);
                break;
             }
             case 12: {
@@ -185,7 +205,7 @@ public class NBTWrapper implements INbt {
                break;
             }
             case 99: {
-               nbts[i] = ((NumericTag) list.get(i)).getAsNumber();
+               nbts[i] = ((NumericTag) list.get(i)).box();
                break;
             }
             default: { break; }
@@ -202,7 +222,7 @@ public class NBTWrapper implements INbt {
       } else if (b.getId() != 9) {
          throw new CustomNPCsException("NBT tag " + key + " isn't a list");
       } else {
-         return ((ListTag)b).getElementType();
+         return NBTTags.listType((ListTag) b);
       }
    }
 
@@ -219,6 +239,7 @@ public class NBTWrapper implements INbt {
          list.add(tag);
       }
       compound.put(key, list);
+      changed();
    }
 
    private Tag getListTag(Object value, int type) {
@@ -280,21 +301,23 @@ public class NBTWrapper implements INbt {
       if (((ListTag) list).isEmpty()) {
          Tag tag = getListTag(value, -1);
          if (tag != null) { ((ListTag) list).add(tag); }
+         changed();
          return;
       }
       Tag tag = getListTag(value, -1);
       if (tag == null) {
          throw new CustomNPCsException("Value \"" + value + "\" - cannot be converted to tag from \"" + keyList + "\" ListTag!");
       }
-      if (tag.getId() != ((ListTag) list).getElementType()) {
+      if (tag.getId() != NBTTags.listType((ListTag) list)) {
          throw new CustomNPCsException("Value \"" + value + "\" - does not match storage type in \"" + keyList + "\"ListTag!");
       }
       ((ListTag) list).add(tag);
+      changed();
    }
 
    @Override
    public INbt getCompound(String key) {
-      return new NBTWrapper(compound.getCompound(key));
+      return new NBTWrapper(compound.getCompoundOrEmpty(key), onChange);
    }
 
    @Override
@@ -304,11 +327,12 @@ public class NBTWrapper implements INbt {
       } else {
          compound.put(key, value.getMCNBT());
       }
+      changed();
    }
 
    @Override
    public String[] getKeys() {
-      return compound.getAllKeys().toArray(new String[0]);
+      return compound.keySet().toArray(new String[0]);
    }
 
    @Override
@@ -334,7 +358,8 @@ public class NBTWrapper implements INbt {
 
    @Override
    public void clear() {
-      for (String name : compound.getAllKeys()) { compound.remove(name); }
+      for (String name : new java.util.ArrayList<>(compound.keySet())) { compound.remove(name); }
+      changed();
    }
 
    @Override
@@ -345,11 +370,13 @@ public class NBTWrapper implements INbt {
    @Override
    public void merge(INbt nbt) {
       compound.merge(nbt.getMCNBT());
+      changed();
    }
 
    @Override
    public void mcSetTag(String key, Tag tag) {
       compound.put(key, tag);
+      changed();
    }
 
    @Override

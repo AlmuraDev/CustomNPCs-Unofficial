@@ -3,7 +3,7 @@ package noppes.npcs.client.gui;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
@@ -59,7 +59,7 @@ public class GuiBuilderSchematic extends GuiBasic implements ICustomScrollListen
                 if (f.isFile() && (f.getName().endsWith(".schematic") || f.getName().endsWith(".schem"))) {
                     try {
                         InputStream stream = Files.newInputStream(f.toPath());
-                        CompoundTag compound = NbtIo.readCompressed(stream);
+                        CompoundTag compound = noppes.npcs.util.Compat.readCompressed(stream);
                         stream.close();
                         SchematicWrapper schema;
                         if (f.getName().toLowerCase().endsWith(".schem")) {
@@ -103,22 +103,22 @@ public class GuiBuilderSchematic extends GuiBasic implements ICustomScrollListen
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
         if (builder != null) {
             int lineColor = new Color(0xFF808080).getRGB();
             // Borders
-            graphics.hLine(guiLeft + 118, guiLeft + 223, guiTop + 36, lineColor);
-            graphics.vLine(guiLeft + 117, guiTop + 3, guiTop + 212, lineColor);
+            graphics.horizontalLine(guiLeft + 118, guiLeft + 223, guiTop + 36, lineColor);
+            graphics.verticalLine(guiLeft + 117, guiTop + 3, guiTop + 212, lineColor);
             if (minecraft == null) { minecraft = Minecraft.getInstance(); }
             if (files.containsKey(schematics.getSelected())) {
                 SchematicWrapper schem = files.get(schematics.getSelected());
-                PoseStack matrixStack = graphics.pose();
+                com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
                 matrixStack.pushPose();
                 matrixStack.translate(guiLeft + imageWidth, guiTop + 26.0f, 0.0f);
                 // background
-                graphics.blit(background, 0, 0, 172, 0, 84, 80);
-                graphics.blit(background, 0, 80, 172, 213, 84, 4);
+                noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 0, 172, 0, 84, 80);
+                noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 80, 172, 213, 84, 4);
                 // schem
                 int w = schem.schema.getWidth();
                 int l = schem.schema.getLength();
@@ -128,18 +128,18 @@ public class GuiBuilderSchematic extends GuiBasic implements ICustomScrollListen
                 float scale;
                 if (sW > sH) { scale = 84.0f / sW; } else { scale = 84.0f / sH; }
 
-                graphics.enableScissor(guiLeft + imageWidth + 2, guiTop + 30, guiLeft + imageWidth + 78, guiTop + 106);
+                noppes.npcs.client.util.GuiDraw.scissor(graphics, guiLeft + imageWidth + 2, guiTop + 30, guiLeft + imageWidth + 78, guiTop + 106);
                 matrixStack.translate(42.0f - (w / 2.0f) * scale, 41.0f + (h / 2.0f) * scale, 150.0f);
                 matrixStack.scale(scale, -scale, -scale);
 
                 matrixStack.pushPose();
                 matrixStack.translate(w / 2.0f, h / 2.0f, l / 2.0f);
                 float f0 = ((minecraft.level != null ? minecraft.level.getGameTime() : 0) % 360.0f) * 2.0f;
-                matrixStack.mulPose(Axis.XP.rotationDegrees(30));
-                matrixStack.mulPose(Axis.YP.rotationDegrees(f0));
+                matrixStack.rotate(Axis.XP.rotationDegrees(30));
+                matrixStack.rotate(Axis.YP.rotationDegrees(f0));
                 matrixStack.translate(-w / 2.0f, -h / 2.0f, -l / 2.0f);
 
-                ClientEventHandler.renderSchem(matrixStack, graphics.bufferSource(), partialTicks, schem, 0, 0, 0, 0);
+                ClientEventHandler.renderSchem(noppes.npcs.client.util.GuiPose.of(graphics), noppes.npcs.client.util.GuiPip.buffers(graphics), partialTicks, schem, 0, 0, 0, 0); noppes.npcs.client.util.GuiPip.flush(graphics);
                 matrixStack.popPose();
 
                 graphics.disableScissor();
@@ -179,13 +179,13 @@ public class GuiBuilderSchematic extends GuiBasic implements ICustomScrollListen
                 .setHoverTexts("builder.hover.list", "" + maxRange);
         if (type == 3) {
             addCheckBox(5, guiLeft + 120, guiTop + 72, "block.minecraft.air", null, builder.addAir)
-                    .setSize(99, 15)
+                    .setSizes(99, 15)
                     .setHoverTexts("schematic.schem.air");
             addCheckBox(6, guiLeft + 120, guiTop + 87, "drop.type.all", null, builder.replaceAir)
-                    .setSize(70, 15)
+                    .setSizes(70, 15)
                     .setHoverTexts("schematic.schem.replace");
             addCheckBox(7, guiLeft + 120, guiTop + 102,  "gui.solid", null, builder.isSolid)
-                    .setSize(70, 15)
+                    .setSizes(70, 15)
                     .setHoverTexts("schematic.schem.solid");
         }
     }

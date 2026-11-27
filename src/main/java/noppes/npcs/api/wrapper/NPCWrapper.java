@@ -1,5 +1,6 @@
 package noppes.npcs.api.wrapper;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import noppes.npcs.EventHooks;
@@ -171,7 +172,7 @@ public class NPCWrapper<T extends EntityNPCInterface> extends EntityLivingWrappe
    }
 
    public String executeCommand(String command) {
-      if (!Objects.requireNonNull(this.entity.getServer()).isCommandBlockEnabled()) {
+      if (!(this.entity.level() instanceof ServerLevel sl) || !sl.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.COMMAND_BLOCKS_WORK)) {
          throw new CustomNPCsException("Command blocks need to be enabled to executeCommands");
       } else {
          return NoppesUtilServer.runCommand(this.entity, this.entity.getName().getString(), command, null);

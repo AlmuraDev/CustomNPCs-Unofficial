@@ -1,5 +1,7 @@
 package noppes.npcs.util;
 
+import noppes.npcs.NBTTags;
+
 import com.google.gson.*;
 import com.google.gson.internal.LinkedTreeMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -12,7 +14,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,11 +38,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.fml.ModContainer;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLEnvironment;
 import noppes.npcs.CustomEntities;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilPlayer;
@@ -386,13 +387,13 @@ public class Util implements IMethods {
         if (tag == null) { return null; }
         if (tag instanceof CompoundTag compound) {
             if (compound.isEmpty()) { return null; }
-            if (compound.getBoolean("IsBindings")) {
+            if (compound.getBooleanOr("IsBindings", false)) {
                 ScriptEngine engine = ScriptController.Instance.getEngineByName("ECMAScript");
                 if (engine == null) { return null; }
-                boolean isArray = compound.getBoolean("IsArray");
+                boolean isArray = compound.getBooleanOr("IsArray", false);
                 try {
                     StringBuilder str = new StringBuilder("JSON.parse('" + (isArray ? "[" : "{"));
-                    Set<String> sets = ((CompoundTag) tag).getAllKeys();
+                    Set<String> sets = ((CompoundTag) tag).keySet();
                     Map<String, Object> map = new TreeMap<>();
                     for (String k : sets) {
                         if (k.equals("IsArray") || k.equals("IsBindings")) { continue; }
@@ -413,25 +414,25 @@ public class Util implements IMethods {
                     return null;
                 } catch (Exception e) { LogWriter.error(e); }
             }
-            else if (compound.getBoolean("IsList")) {
+            else if (compound.getBooleanOr("IsList", false)) {
                 Map<Integer, Object> map = new TreeMap<>();
-                for (String k : compound.getAllKeys()) {
+                for (String k : compound.keySet()) {
                     try { map.put(Integer.parseInt(k.replace("K", "")), readObjectFromNbt(Objects.requireNonNull(compound.get(k)))); }
                     catch (Exception e) { map.put(map.size(), null); }
                 }
                 return new ArrayList<>(map.values());
             }
-            else if (compound.contains("IsMap", 3)) {
-                Map<Object, Object> map = switch (compound.getInt("IsMap")) {
+            else if (NBTTags.has(compound, "IsMap", 3)) {
+                Map<Object, Object> map = switch (compound.getIntOr("IsMap", 0)) {
                     case 1 -> new TreeMap<>();
                     case 2 -> new LinkedHashMap<>();
                     case 3 -> new LinkedTreeMap<>();
                     default -> new HashMap<>();
                 };
-                CompoundTag content = compound.getCompound("Content");
+                CompoundTag content = compound.getCompoundOrEmpty("Content");
                 Map<Integer, CompoundTag> keys = new TreeMap<>();
-                for (String key : content.getAllKeys()) {
-                    try	{ keys.put( Integer.parseInt(key.replace("Slot_", "")), content.getCompound(key)); } catch (Exception ignored) { }
+                for (String key : content.keySet()) {
+                    try	{ keys.put( Integer.parseInt(key.replace("Slot_", "")), content.getCompoundOrEmpty(key)); } catch (Exception ignored) { }
                 }
                 for (CompoundTag nbt : keys.values()) {
                     Object k = readObjectFromNbt(nbt.get("K"));
@@ -440,28 +441,28 @@ public class Util implements IMethods {
                 }
                 return map;
             }
-            else if (compound.contains("IsNBT", 1)) {
+            else if (NBTTags.has(compound, "IsNBT", 1)) {
                 Tag nbt = compound.get("V");
-                if (!compound.getBoolean("IsNBT") && nbt instanceof CompoundTag) { return new NBTWrapper((CompoundTag) nbt); }
+                if (!compound.getBooleanOr("IsNBT", false) && nbt instanceof CompoundTag) { return new NBTWrapper((CompoundTag) nbt); }
                 return nbt;
             }
-            else if (compound.getBoolean("IsJSON")) {
+            else if (compound.getBooleanOr("IsJSON", false)) {
                 try {
-                    Class<?> clss = Class.forName(compound.getString("Class"));
-                    return gson.fromJson(compound.getString("Content"), clss);
+                    Class<?> clss = Class.forName(compound.getStringOr("Class", ""));
+                    return gson.fromJson(compound.getStringOr("Content", ""), clss);
                 } catch (Exception ignored) { }
             }
-            else if (compound.getBoolean("IsColor")) { return new Color(compound.getInt("V")); }
-            else if (compound.getBoolean("IsBoolean")) { return compound.getBoolean("V"); }
+            else if (compound.getBooleanOr("IsColor", false)) { return new Color(compound.getIntOr("V", 0)); }
+            else if (compound.getBooleanOr("IsBoolean", false)) { return compound.getBooleanOr("V", false); }
         }
         else if (tag instanceof EndTag) { return null; }
-        else if (tag instanceof ByteTag) { return ((ByteTag) tag).getAsByte(); }
-        else if (tag instanceof ShortTag) { return ((ShortTag) tag).getAsShort(); }
-        else if (tag instanceof IntTag) { return ((IntTag) tag).getAsInt(); }
-        else if (tag instanceof LongTag) { return ((LongTag) tag).getAsLong(); }
-        else if (tag instanceof FloatTag) { return ((FloatTag) tag).getAsFloat(); }
-        else if (tag instanceof DoubleTag) { return ((DoubleTag) tag).getAsDouble(); }
-        else if (tag instanceof StringTag) { return tag.getAsString(); }
+        else if (tag instanceof ByteTag) { return ((ByteTag) tag).byteValue(); }
+        else if (tag instanceof ShortTag) { return ((ShortTag) tag).shortValue(); }
+        else if (tag instanceof IntTag) { return ((IntTag) tag).intValue(); }
+        else if (tag instanceof LongTag) { return ((LongTag) tag).longValue(); }
+        else if (tag instanceof FloatTag) { return ((FloatTag) tag).floatValue(); }
+        else if (tag instanceof DoubleTag) { return ((DoubleTag) tag).doubleValue(); }
+        else if (tag instanceof StringTag stringTag) { return stringTag.value(); }
         else if (tag instanceof ByteArrayTag) { return ((ByteArrayTag) tag).getAsByteArray(); }
         else if (tag instanceof IntArrayTag) { return ((IntArrayTag) tag).getAsIntArray(); }
         else if (tag instanceof LongArrayTag) { return ((LongArrayTag) tag).getAsLongArray(); }
@@ -481,7 +482,7 @@ public class Util implements IMethods {
     @Override
     public @NotNull IEntity<?> transferEntity(IEntity<?> entity, String dimensionId, IPos pos) {
         if (entity.getWorld().getMCLevel().isClientSide() || entity.getWorld().getMCLevel().getServer() == null) { return entity; }
-        ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(dimensionId));
+        ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, Identifier.parse(dimensionId));
         ServerLevel level = entity.getWorld().getMCLevel().getServer().getLevel(dimension);
         if (level == null) { return entity; }
         return Objects.requireNonNull(NpcAPI.Instance()).getIEntity(transferEntity(entity.getMCEntity(), level, pos.getX(), pos.getY(), pos.getZ(), entity.getRotation(), entity.getPitch()));
@@ -495,24 +496,16 @@ public class Util implements IMethods {
         else {
             // e.teleportTo()
             if (level == entity.level()) {
-                entity.moveTo(x, y, z, yaw, pitch);
+                entity.snapTo(x, y, z, yaw, pitch);
                 // teleportPassengers()
-                entity.getSelfAndPassengers().forEach((passenger) -> {
-                    Entity.MoveFunction moveFunction = Entity::moveTo;
-                    for (Entity newPass : passenger.getPassengers()) {
-                        if (newPass.hasPassenger(newPass)) {
-                            double d0 = entity.getY() + entity.getPassengersRidingOffset() + newPass.getMyRidingOffset();
-                            moveFunction.accept(newPass, entity.getX(), d0, entity.getZ());
-                        }
-                    }
-                });
+                entity.getSelfAndPassengers().forEach((passenger) -> passenger.getPassengers().forEach(passenger::positionRider));
                 entity.setYHeadRot(yaw);
             } else {
                 entity.unRide();
-                Entity newE = entity.getType().create(level);
+                Entity newE = entity.getType().create(level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.COMMAND, true));
                 if (newE == null) { return entity; }
                 newE.restoreFrom(entity);
-                newE.moveTo(x, y, z, yaw, pitch);
+                newE.snapTo(x, y, z, yaw, pitch);
                 newE.setYHeadRot(yaw);
                 newE.setRemoved(Entity.RemovalReason.CHANGED_DIMENSION);
                 level.addDuringTeleport(newE);
@@ -878,7 +871,7 @@ public class Util implements IMethods {
     }
 
     public Dist getSide() {
-        if (FMLEnvironment.dist == Dist.DEDICATED_SERVER) {
+        if (net.neoforged.fml.loading.FMLEnvironment.getDist() == Dist.DEDICATED_SERVER) {
             return Dist.DEDICATED_SERVER;
         }
         if ("Server thread".equals(Thread.currentThread().getName())) {
@@ -1145,10 +1138,10 @@ public class Util implements IMethods {
 
     public EntityNPCInterface copyToGUI(EntityNPCInterface npcParent, Level level, boolean copyRotation) {
         CompoundTag npcNbt = new CompoundTag();
-        if (npcParent == null) { npcParent = CustomEntities.entityCustomNpc.create(level); }
+        if (npcParent == null) { npcParent = CustomEntities.entityCustomNpc.create(level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.COMMAND, true)); }
         if (npcParent == null) { return null; }
-        npcParent.saveAsPassenger(npcNbt);
-        Optional<Entity> type = EntityType.create(npcNbt, level);
+        noppes.npcs.util.Compat.saveEntity(npcParent, npcNbt);
+        Optional<Entity> type = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(npcNbt, level));
         EntityNPCInterface npc = null;
         if (type.isPresent()) { npc = (EntityNPCInterface) type.get(); }
         if (npc == null) { return npcParent; }
@@ -1262,8 +1255,8 @@ public class Util implements IMethods {
 
     public boolean removeItem(ServerPlayer player, ItemStack stack, int count, boolean ignoreDamage, boolean ignoreNBT) {
         if (player == null || stack == null || stack.isEmpty()) { return false; }
-        for (int i = 0; i < player.getInventory().items.size(); ++i) {
-            ItemStack is = player.getInventory().items.get(i);
+        for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); ++i) {
+            ItemStack is = player.getInventory().getNonEquipmentItems().get(i);
             if (NoppesUtilServer.isItemStackNull(is)) { continue; }
             if (NoppesUtilPlayer.compareItems(stack, is, ignoreDamage, ignoreNBT)) {
                 if (count < is.getCount()) {
@@ -1323,7 +1316,7 @@ public class Util implements IMethods {
     public int inventoryItemCount(Player player, ItemStack stack, Availability availability, boolean ignoreDamage, boolean ignoreNBT) {
         if (player == null || (availability != null && !availability.isAvailable(player)) || stack.isEmpty()) { return 0; }
         int count = 0;
-        for (ItemStack is : player.getInventory().items) {
+        for (ItemStack is : player.getInventory().getNonEquipmentItems()) {
             if (!NoppesUtilServer.isItemStackNull(is) && NoppesUtilPlayer.compareItems(stack, is, ignoreDamage, ignoreNBT)) {
                 count += is.getCount();
             }
@@ -1366,13 +1359,26 @@ public class Util implements IMethods {
     }
 
     public String getOldFormattedText(Component component) {
-        return parseJson(gson.fromJson(Component.Serializer.toJson(component), JsonElement.class).getAsJsonObject());
+        return parseJson(gson.fromJson(noppes.npcs.util.Compat.componentToJson(component), JsonElement.class));
+    }
+
+    /** 26.3 writes plain text as a JSON string and a list of parts as an array (1.20 always wrote an object). */
+    private String parseJson(JsonElement element) {
+        if (element == null || element.isJsonNull()) { return ""; }
+        if (element.isJsonPrimitive()) { return element.getAsString(); }
+        if (element.isJsonArray()) {
+            StringBuilder sb = new StringBuilder();
+            for (JsonElement e : element.getAsJsonArray()) { sb.append(parseJson(e)); }
+            return sb.toString();
+        }
+        return parseJson(element.getAsJsonObject());
     }
 
     private String parseJson(JsonObject js) {
         StringBuilder temp = new StringBuilder();
         if (js.has("color")) {
-            ChatFormatting c = ChatFormatting.getByName(js.get("color").getAsString());
+            String colorName = js.get("color").getAsString();
+            ChatFormatting c = java.util.Arrays.stream(ChatFormatting.values()).filter(f -> f.name().equalsIgnoreCase(colorName)).findFirst().orElse(null);
             if (c != null) { temp.append(c); }
         }
         if (js.has("translate")) {
@@ -1381,8 +1387,7 @@ public class Util implements IMethods {
                 with = new Object[js.getAsJsonArray("with").size()];
                 for (int i = 0; i < with.length; i++) {
                     JsonElement element = js.getAsJsonArray("with").get(i);
-                    if (element.isJsonObject()) { with[i] = parseJson((JsonObject) element); }
-                    else { with[i] = element.getAsString(); }
+                    with[i] = parseJson(element);
                 }
             }
             temp.append(Component.translatable(js.get("translate").getAsString(), with).getString());
@@ -1390,14 +1395,13 @@ public class Util implements IMethods {
         else if (js.has("text")) { temp.append(js.get("text").getAsString()); }
         if (js.has("extra")) {
             for (JsonElement element : js.getAsJsonArray("extra").asList()) {
-                if (element.isJsonObject()) { temp.append(parseJson((JsonObject) element)); }
+                temp.append(parseJson(element));
                 temp.append(ChatFormatting.RESET);
             }
         }
         return temp.toString();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void putHovers(List<Component> hoverText, Object... components) {
         if (hoverText == null || components == null) { return; }
         for (Object component : components) {
@@ -1454,7 +1458,7 @@ public class Util implements IMethods {
     }
 
     public Entity teleportEntity(MinecraftServer server, Entity entity, String dimensionIn, double x, double y, double z) {
-        ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(dimensionIn));
+        ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, Identifier.parse(dimensionIn));
         return teleportEntity(server, entity, dimension, x, y, z);
     }
 
@@ -1463,15 +1467,15 @@ public class Util implements IMethods {
         if (server != null) {
             y = ValueUtil.correctDouble(y, -4096, 4096);
             ServerLevel level = server.getLevel(dimension);
-            if (level != null && !entity.level().dimension().location().equals(dimension.location())) {
+            if (level != null && !entity.level().dimension().identifier().equals(dimension.identifier())) {
                 if (entity instanceof ServerPlayer player) {
                     SPacketDimensionTeleport.teleportPlayer(player, dimension, x, y, z, player.getYRot(), player.getXRot());
                     return player;
                 }
-                else { newEntity = entity.changeDimension(level); }
+                else { newEntity = entity.teleport(noppes.npcs.CustomTeleporter.to(level, new net.minecraft.world.phys.Vec3(x, y, z), entity.getYRot(), entity.getXRot())); }
             }
             if (newEntity == null) { newEntity = entity; }
-            newEntity.moveTo(x, y, z, entity.getYRot(), entity.getXRot());
+            newEntity.snapTo(x, y, z, entity.getYRot(), entity.getXRot());
         }
         return newEntity;
     }
@@ -1625,8 +1629,8 @@ public class Util implements IMethods {
         Map<ItemStack, Boolean> map = new HashMap<>();
         for (ItemStack stack : counts.keySet()) {
             int count = 0;
-            for (int i = 0; i < player.getInventory().items.size(); ++i) {
-                ItemStack s = player.getInventory().items.get(i);
+            for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); ++i) {
+                ItemStack s = player.getInventory().getNonEquipmentItems().get(i);
                 if (NoppesUtilServer.isItemStackNull(s)) {
                     continue;
                 }
@@ -1664,7 +1668,7 @@ public class Util implements IMethods {
                 Mth.cos(yaw / 180.0F * f0) * Mth.cos(pitch / 180.0F * f0));
         motion.scale(speed);
         entity.setDeltaMovement(motion);
-        entity.hurtMarked = true;
+        entity.needsSync = true;
     }
 
     public float getPitch(float speed, double y, double horizontalDist) {

@@ -1,5 +1,7 @@
 package noppes.npcs.controllers;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
@@ -101,10 +103,10 @@ public class DropController {
         df0.chance = 2.5d;
         df0.item = new ItemStack(Items.IRON_AXE);
         df0.pos = 0;
-        EnchantSet ench0 = (EnchantSet) df0.addEnchant(Enchantments.UNBREAKING);
+        EnchantSet ench0 = (EnchantSet) df0.addEnchant(Enchantments.UNBREAKING.identifier());
         ench0.setChance(50.0d);
         ench0.setLevels(1, 5);
-        AttributeSet attr = (AttributeSet) df0.addAttribute(Attributes.ATTACK_DAMAGE.getDescriptionId());
+        AttributeSet attr = (AttributeSet) df0.addAttribute(Attributes.ATTACK_DAMAGE.value().getDescriptionId());
         attr.setChance(25.0d);
         attr.setValues(1.0d, 3.0d);
         attr.setSlot(0);
@@ -124,7 +126,7 @@ public class DropController {
             try {
                 File file = new File(CustomNpcs.Dir, "drops.dat");
                 if (file.exists()) {
-                    CompoundTag nbtFile = NbtIo.readCompressed(new FileInputStream(file));
+                    CompoundTag nbtFile = noppes.npcs.util.Compat.readCompressed(new FileInputStream(file));
                     load(nbtFile);
                 }
             } catch (Exception ignored) { }
@@ -133,7 +135,7 @@ public class DropController {
                 File file = new File(saveDir, "drops.dat");
                 if (file.exists()) {
                     try {
-                        CompoundTag nbtFile = NbtIo.readCompressed(new FileInputStream(file));
+                        CompoundTag nbtFile = noppes.npcs.util.Compat.readCompressed(new FileInputStream(file));
                         load(nbtFile);
                     } catch (IOException e) { LogWriter.error(e); }
                 }
@@ -148,7 +150,7 @@ public class DropController {
                     File file = new File(saveDir, "drops.dat_old");
                     if (file.exists()) {
                         try {
-                            CompoundTag nbtFile = NbtIo.readCompressed(new FileInputStream(file));
+                            CompoundTag nbtFile = noppes.npcs.util.Compat.readCompressed(new FileInputStream(file));
                             load(nbtFile);
                         } catch (IOException err) { LogWriter.error(err); }
                     }
@@ -163,14 +165,14 @@ public class DropController {
 
     public void load(CompoundTag nbtFile) {
         templates.clear();
-        if (nbtFile.contains("Templates", 9)) {
-            for (int i = 0; i < nbtFile.getList("Templates", 10).size(); i++) {
-                CompoundTag nbtTemplate = nbtFile.getList("Templates", 10).getCompound(i);
-                if (!nbtTemplate.contains("Name", 8)) {
+        if (NBTTags.has(nbtFile, "Templates", 9)) {
+            for (int i = 0; i < nbtFile.getListOrEmpty("Templates").size(); i++) {
+                CompoundTag nbtTemplate = nbtFile.getListOrEmpty("Templates").getCompoundOrEmpty(i);
+                if (!NBTTags.has(nbtTemplate, "Name", 8)) {
                     continue;
                 }
-                templates.put(nbtTemplate.getString("Name"),
-                        new DropsTemplate(nbtTemplate.getCompound("Groups")));
+                templates.put(nbtTemplate.getStringOr("Name", ""),
+                        new DropsTemplate(nbtTemplate.getCompoundOrEmpty("Groups")));
             }
         }
         if (templates.isEmpty()) {
@@ -202,7 +204,7 @@ public class DropController {
             File file = new File(saveDir, "drops.dat_new");
             File file1 = new File(saveDir, "drops.dat_old");
             File file2 = new File(saveDir, "drops.dat");
-            NbtIo.writeCompressed(getNBT(), new FileOutputStream(file));
+            noppes.npcs.util.Compat.writeCompressed(getNBT(), new FileOutputStream(file));
             if (file1.exists() && !file1.delete()) { LogWriter.debug("Error delete \"" + file1.getName() + "\" file"); }
             if (!file2.renameTo(file1) || (file2.exists() && !file2.delete())) { LogWriter.debug("Error delete or rename \"" + file2.getName() + "\" file"); }
             if (!file.renameTo(file2) || (file.exists() && !file.delete())) { LogWriter.debug("Error delete or rename \"" + file.getName() + "\" file"); }

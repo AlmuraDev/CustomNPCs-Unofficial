@@ -1,5 +1,7 @@
 package noppes.npcs.util;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 
 import net.minecraft.core.BlockPos;
@@ -12,7 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -495,32 +497,32 @@ public class BuilderData {
 
     public void read(CompoundTag nbtData) {
         schema = null;
-        if (nbtData.contains("BuilderType", 3)) { type = nbtData.getInt("BuilderType"); }
-        if (nbtData.contains("BuilderFasing", 3)) { facing = nbtData.getInt("BuilderFasing"); }
-        if (nbtData.contains("Region", 11)) { region = nbtData.getIntArray("Region"); }
-        if (nbtData.contains("ID", 8)) { id = nbtData.getInt("ID"); }
-        if (nbtData.contains("AddAir", 1)) { addAir = nbtData.getBoolean("AddAir"); }
-        if (nbtData.contains("ReplaceAir", 1)) { replaceAir = nbtData.getBoolean("ReplaceAir"); }
-        if (nbtData.contains("IsSolid", 1)) { isSolid = nbtData.getBoolean("IsSolid"); }
-        if (nbtData.contains("Schematic", 10)) {
-            CompoundTag sch = nbtData.getCompound("Schematic");
-            if (sch.contains("FileName", 8)) { schematicName = sch.getString("FileName"); }
-            if (sch.contains("SelectMap", 9)) {
+        if (NBTTags.has(nbtData, "BuilderType", 3)) { type = nbtData.getIntOr("BuilderType", 0); }
+        if (NBTTags.has(nbtData, "BuilderFasing", 3)) { facing = nbtData.getIntOr("BuilderFasing", 0); }
+        if (NBTTags.has(nbtData, "Region", 11)) { region = nbtData.getIntArray("Region").orElse(new int[0]); }
+        if (NBTTags.has(nbtData, "ID", 8)) { id = nbtData.getIntOr("ID", 0); }
+        if (NBTTags.has(nbtData, "AddAir", 1)) { addAir = nbtData.getBooleanOr("AddAir", false); }
+        if (NBTTags.has(nbtData, "ReplaceAir", 1)) { replaceAir = nbtData.getBooleanOr("ReplaceAir", false); }
+        if (NBTTags.has(nbtData, "IsSolid", 1)) { isSolid = nbtData.getBooleanOr("IsSolid", false); }
+        if (NBTTags.has(nbtData, "Schematic", 10)) {
+            CompoundTag sch = nbtData.getCompoundOrEmpty("Schematic");
+            if (NBTTags.has(sch, "FileName", 8)) { schematicName = sch.getStringOr("FileName", ""); }
+            if (NBTTags.has(sch, "SelectMap", 9)) {
                 schMap.clear();
-                for (int i = 0; i < sch.getList("SelectMap", 11).size(); i++) {
-                    int[] pos = sch.getList("SelectMap", 11).getIntArray(i);
+                for (int i = 0; i < sch.getListOrEmpty("SelectMap").size(); i++) {
+                    int[] pos = sch.getListOrEmpty("SelectMap").getIntArray(i).orElse(new int[0]);
                     schMap.put(i, new BlockPos(pos[0], pos[1], pos[2]));
                 }
             }
         }
-        if (nbtData.contains("Chances", 9)) {
+        if (NBTTags.has(nbtData, "Chances", 9)) {
             chances.clear();
-            for (int i = 0; i < nbtData.getList("Chances", 10).size(); i++) {
-                CompoundTag c = nbtData.getList("Chances", 10).getCompound(i);
-                chances.put(c.getInt("Slot"), c.getInt("Value"));
+            for (int i = 0; i < nbtData.getListOrEmpty("Chances").size(); i++) {
+                CompoundTag c = nbtData.getListOrEmpty("Chances").getCompoundOrEmpty(i);
+                chances.put(c.getIntOr("Slot", 0), c.getIntOr("Value", 0));
             }
         }
-        if (nbtData.contains("Inventory", 10)) { inv.load(nbtData.getCompound("Inventory")); }
+        if (NBTTags.has(nbtData, "Inventory", 10)) { inv.load(nbtData.getCompoundOrEmpty("Inventory")); }
     }
 
     public void redo() {
@@ -578,9 +580,9 @@ public class BuilderData {
                     uuid = null;
                 }
                 CompoundTag tag = new CompoundTag();
-                entity.save(tag);
-                Entity newEntity = EntityType.loadEntityRecursive(tag, level, (e) -> {
-                    e.moveTo(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
+                noppes.npcs.util.Compat.saveEntity(entity, tag);
+                Entity newEntity = EntityType.loadEntityRecursive(tag, level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true), (e) -> {
+                    e.snapTo(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
                     return e;
                 });
                 if (newEntity != null) { level.addFreshEntity(newEntity); }
@@ -601,7 +603,7 @@ public class BuilderData {
             String x = "" + pos.getX();
             String y = "" + pos.getY();
             String z = "" + pos.getZ();
-            String dimId = player.level().dimension().location().toString();
+            String dimId = player.level().dimension().identifier().toString();
             switch (schMap.size()) {
                 case 1: {
                     schMap.put(1, pos);
@@ -755,7 +757,7 @@ public class BuilderData {
                     else if (type == 1) {
                         SchematicBlockData bd = tempBlocks.get(sum - 1);
                         listB.add(new SchematicBlockData(player.level(), state, p));
-                        bd.pos = new BlockPos(p);
+                        bd.pos = new BlockPos(p.getX(), p.getY(), p.getZ());
                         bd.level = player.level();
                         bd.set(bd.pos);
                     } // set
@@ -765,7 +767,7 @@ public class BuilderData {
                         if (!tempBlocks.isEmpty()) {
                             SchematicBlockData bd = tempBlocks.get(rnd.nextInt(tempBlocks.size()));
                             listB.add(new SchematicBlockData(player.level(), state, p));
-                            bd.pos = new BlockPos(p);
+                            bd.pos = new BlockPos(p.getX(), p.getY(), p.getZ());
                             bd.level = player.level();
                             try {
                                 if (state.getBlock() instanceof SlabBlock) {
@@ -776,7 +778,7 @@ public class BuilderData {
                         } else {
                             SchematicBlockData bd = new SchematicBlockData(player.level(), ItemStack.EMPTY);
                             listB.add(new SchematicBlockData(player.level(), state, p));
-                            bd.pos = new BlockPos(p);
+                            bd.pos = new BlockPos(p.getX(), p.getY(), p.getZ());
                             bd.level = player.level();
                             bd.set(bd.pos);
                         }
@@ -847,9 +849,9 @@ public class BuilderData {
                     uuid = null;
                 }
                 CompoundTag tag = new CompoundTag();
-                entity.save(tag);
-                Entity newEntity = EntityType.loadEntityRecursive(tag, level, (e) -> {
-                    e.moveTo(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
+                noppes.npcs.util.Compat.saveEntity(entity, tag);
+                Entity newEntity = EntityType.loadEntityRecursive(tag, level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true), (e) -> {
+                    e.snapTo(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
                     return e;
                 });
                 if (newEntity != null) { level.addFreshEntity(newEntity); }

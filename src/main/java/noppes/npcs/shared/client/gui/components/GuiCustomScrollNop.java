@@ -11,14 +11,13 @@ import java.util.stream.IntStream;
 
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import noppes.npcs.CustomNpcs;
@@ -41,7 +40,7 @@ import javax.annotation.Nonnull;
 // Change from Unofficial (BetaZavr)
 public class GuiCustomScrollNop extends Screen implements IComponentGui {
 
-   public static final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "textures/gui/misc.png");
+   public static final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/misc.png");
    // standard
    public int x = 0;
    public int y = 0;
@@ -106,6 +105,11 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
       multipleSelection = isMultipleSelection;
    }
 
+   @Override
+
+   public GuiCustomScrollNop setSizes(int widthIn, int heightIn) { return setSize(widthIn, heightIn); }
+
+
    public GuiCustomScrollNop setSize(int widthIn, int heightIn) {
       textField.setWidth(widthIn - 2);
       height = heightIn - textFieldHeight();
@@ -166,14 +170,13 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
       y += addY;
    }
 
-   @Override
-   public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!visible) { return; }
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
       if (hasSearch) {
          textField.setX(x + 1);
          textField.setY(y + 1);
-         textField.render(graphics, mouseX, mouseY, partialTicks);
+         textField.extractRenderState(graphics, mouseX, mouseY, partialTicks);
       }
       y += textFieldHeight();
       mouseInList = isMouseOver(mouseX, mouseY);
@@ -186,7 +189,7 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
       }
 
       // background
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       if (border != 0xFF000000) {
          matrixStack.pushPose();
          int w = width + 1;
@@ -198,10 +201,10 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
             w *= 2;
             h *= 2;
          }
-         graphics.hLine(0, w, 0, border);
-         graphics.hLine(0, w, h, border);
-         graphics.vLine(0, 0, h, border);
-         graphics.vLine(w, 0, h, border);
+         graphics.horizontalLine(0, w, 0, border);
+         graphics.horizontalLine(0, w, h, border);
+         graphics.verticalLine(0, 0, h, border);
+         graphics.verticalLine(w, 0, h, border);
          matrixStack.popPose();
       }
       if ((colorBackS >> 24 & 255) > 0 || (colorBackE >> 24 & 255) > 0) {
@@ -209,7 +212,7 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
       }
 
       // draw scrolling
-      RenderSystem.setShader(GameRenderer::getPositionTexShader);
+      // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
       if (scrollHeight < height - 2) {
          double xPos = mouseX - x;
          double yPos = mouseY - y;
@@ -227,7 +230,7 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
       if (scrollHeight < height - 2) {
          mouseY -= y;
          if (isScrolling) {
-            isScrolling = ((IMouseHandlerMixin) minecraft.mouseHandler).getActiveButton() == 0;
+            isScrolling = noppes.npcs.client.util.InputCompat.activeButton() == 0;
             if (isScrolling) {
                scrollY = ValueUtil.correctInt((mouseY - 2) * listHeight / (height - 2) - scrollHeight, 0, maxScrollY);
             }
@@ -238,7 +241,7 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
          else if (hover >= 0 && hover < list.size() && parentAllows) {
             if (hoversTexts.containsKey(hover)) { gui.setHoverText(hoversTexts.get(hover)); }
             else if (stacks != null && hover < stacks.size() && minecraft != null) {
-               gui.setHoverText(stacks.get(hover).getTooltipLines(minecraft.player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL));
+               gui.setHoverText(stacks.get(hover).getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), minecraft.player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL));
             }
          }
       }
@@ -246,12 +249,14 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
    }
 
    @Override
+   public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { render(graphics, mouseX, mouseY, partialTick); }
+
+   @Override
    public int[] getCenter() { return new int[] { x + width / 2, y + height  / 2}; }
 
    @Override
    public List<Component> getHoversText() { return hoverText; }
 
-   @Override
    public boolean mouseScrolled(double mouseX, double mouseY, double mouseScrolled) {
       if (isHovered() && mouseScrolled != 0.0D && scrollHeight < height - 2) {
          scrollY = ValueUtil.correctInt(scrollY + (mouseScrolled > 0.0D ? -lineHeight : lineHeight), 0, maxScrollY);
@@ -259,6 +264,9 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
       }
       return false;
    }
+
+   @Override
+   public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) { return mouseScrolled(mouseX, mouseY, scrollY); }
 
    public void mouseForcedScrolled(double mouseScrolled) {
       if (visible && mouseScrolled != 0.0D && scrollHeight < height - 2) {
@@ -273,13 +281,13 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
       return mouseX >= posX - 1 && mouseX < width - 2 - xOffset && mouseY >= posY - 1 && mouseY < posY + 8;
    }
 
-   protected void drawItems(GuiGraphics graphics) {
+   protected void drawItems(GuiGraphicsExtractor graphics) {
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
       int xOffset = listHeight < height - 2 ? 0 : 10;
       int displayIndex = 0;
       int alpha = 255 << 24;
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       for(int i = 0; i < list.size(); ++i) {
          if (!isSearched(list.get(i).getString())) { continue; }
          int left = x + 3;
@@ -314,16 +322,16 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
                r = (int) ((float) (r - left) * scaleX) + 1;
                int h = (int) (lineHeight * 2.0f * scaleY) + 2;
                graphics.fill(0, 3, r, h, (c & 0xFFFFFF) | 0x60000000);
-               graphics.vLine(0, 3, h, c);
-               graphics.vLine(r, 3, h, c);
-               graphics.hLine(0, r, 3, c);
-               graphics.hLine(0, r, h, c);
+               graphics.verticalLine(0, 3, h, c);
+               graphics.verticalLine(r, 3, h, c);
+               graphics.horizontalLine(0, r, 3, c);
+               graphics.horizontalLine(0, r, h, c);
             }
             else {
-               graphics.vLine(0, 0, lineHeight + 1, -1);
-               graphics.vLine(r - left + 2, 0, lineHeight + 1, -1);
-               graphics.hLine(1, r - left + 2, 1, -1);
-               graphics.hLine(1, r - left + 2, lineHeight, -1);
+               graphics.verticalLine(0, 0, lineHeight + 1, -1);
+               graphics.verticalLine(r - left + 2, 0, lineHeight + 1, -1);
+               graphics.horizontalLine(1, r - left + 2, 1, -1);
+               graphics.horizontalLine(1, r - left + 2, lineHeight, -1);
             }
             matrixStack.popPose();
             GuiButtonNop.renderString(graphics, displayString, left, top, right, top + 10,
@@ -372,7 +380,6 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
       return -1;
    }
 
-   @Override
    public boolean keyPressed(int key, int key_1, int key_2) {
       if (hasSearch && textField.isFocused()) {
          boolean bo = textField.keyPressed(key, key_1, key_2);
@@ -417,11 +424,15 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
    }
 
    @Override
+   public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return keyPressed(event.key(), event.keycode(), event.modifiers()); }
+
    public boolean keyReleased(int p_94715_, int p_94716_, int p_94717_) {
-      return super.keyReleased(p_94715_, p_94716_, p_94717_);
+      return super.keyReleased(noppes.npcs.client.util.InputCompat.key(p_94715_, p_94716_, p_94717_));
    }
 
    @Override
+   public boolean keyReleased(net.minecraft.client.input.KeyEvent event) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return keyReleased(event.key(), event.keycode(), event.modifiers()); }
+
    public boolean charTyped(char c, int keyId) {
       if (hasSearch) {
          boolean bo = textField.charTyped(c, keyId);
@@ -434,9 +445,12 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
          }
          return bo;
       } else {
-         return super.charTyped(c, keyId);
+         return super.charTyped(noppes.npcs.client.util.InputCompat.character(c, keyId));
       }
    }
+
+   @Override
+   public boolean charTyped(net.minecraft.client.input.CharacterEvent event) { return charTyped(noppes.npcs.client.util.InputCompat.toChar(event), noppes.npcs.client.util.InputCompat.modifiers()); }
 
    @Override
    public void setFocused(boolean isFocused) {
@@ -451,7 +465,6 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
       return super.getChildAt(p_94730_, p_94731_);
    }
 
-   @Override
    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
       if (hasSearch) { textField.mouseClicked(mouseX, mouseY, mouseButton); }
       if (scrollHeight < height - 2) {
@@ -485,29 +498,34 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
    }
 
    @Override
+   public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseClicked(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button())); }
+
    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double dx, double dy) {
       return isScrolling && mouseInList;
    }
 
-   private void drawScrollBar(GuiGraphics graphics, float gray) {
-      RenderSystem.setShaderTexture(0, resource);
-      PoseStack matrixStack = graphics.pose();
+   @Override
+   public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) { noppes.npcs.client.util.InputCompat.modifiers(event.modifiers()); return mouseDragged(event.x(), event.y(), noppes.npcs.client.util.InputCompat.legacyButton(event.button()), dragX, dragY); }
+
+   private void drawScrollBar(GuiGraphicsExtractor graphics, float gray) {
+      noppes.npcs.client.util.GuiDraw.bindTexture( resource);
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       matrixStack.pushPose();
-      RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0F);
-      matrixStack.translate(x + width - 10, y, 0.0f);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0F);
+      matrixStack.translate(x + width - 10, y, 0.0F);
       int h0 = height / 2;
       int h1 = height - h0;
-      graphics.blit(resource, 0, 0, 0, 0, 10, h0);
-      graphics.blit(resource, 0, h0, 0, 256 - h1, 10, h1);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, 0, 0, 0, 10, h0);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, h0, 0, 256 - h1, 10, h1);
       matrixStack.popPose();
 
       h0 = (scrollHeight - 1) / 2;
       h1 = scrollHeight - h0;
       matrixStack.pushPose();
       matrixStack.translate(x + width - 9.0f, y + (int) ((float) scrollY / (float) listHeight * (float)(height - 2)) + 1.0f, 0.0f);
-      RenderSystem.setShaderColor(gray, gray, gray, 1.0F);
-      graphics.blit(resource, 0, 0, 10, 0, 8, h0);
-      graphics.blit(resource, 0, h0, 10, 256 - h1, 8, h1);
+      noppes.npcs.client.util.GuiDraw.setColor(gray, gray, gray, 1.0F);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, 0, 10, 0, 8, h0);
+      noppes.npcs.client.util.GuiDraw.blit(graphics, resource, 0, h0, 10, 256 - h1, 8, h1);
       matrixStack.popPose();
    }
 
@@ -721,7 +739,7 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
    @SuppressWarnings("all")
    public GuiCustomScrollNop setPrefixes(List<ResourceData> newPrefixes) { prefixes = newPrefixes; return this; }
 
-   protected void drawStacks(@Nonnull GuiGraphics graphics) {
+   protected void drawStacks(@Nonnull GuiGraphicsExtractor graphics) {
       if (stacks == null || minecraft == null) { return; }
       int displayIndex = 0;
       for (int i = 0; i < list.size() && i < stacks.size(); ++i) {
@@ -733,12 +751,12 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
       }
    }
 
-   protected void drawPrefixes(@Nonnull GuiGraphics graphics) {
+   protected void drawPrefixes(@Nonnull GuiGraphicsExtractor graphics) {
       if (prefixes == null || minecraft == null) { return; }
       int size = Math.min(list.size(), prefixes.size());
       if (size == 0) { return; }
       int displayIndex = 0;
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       for (int i = 0; i < list.size() && i < prefixes.size(); ++i) {
          if (!isSearched(list.get(i).getString())) { continue; }
          ResourceData rd = prefixes.get(i);
@@ -749,12 +767,12 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
          matrixStack.pushPose();
          if (rd.isOBJ()) {
             matrixStack.translate(x + 5.0f + rd.tW, y + k + 3.0f + rd.tH, rd.tD);
-            if (rd.rotateX != 0.0f) { matrixStack.mulPose(Axis.XP.rotationDegrees(rd.rotateX)); }
-            if (rd.rotateY != 0.0f) { matrixStack.mulPose(Axis.YP.rotationDegrees(rd.rotateY)); }
-            if (rd.rotateZ != 0.0f) { matrixStack.mulPose(Axis.ZP.rotationDegrees(rd.rotateZ)); }
+            if (rd.rotateX != 0.0f) { matrixStack.rotate(Axis.XP.rotationDegrees(rd.rotateX)); }
+            if (rd.rotateY != 0.0f) { matrixStack.rotate(Axis.YP.rotationDegrees(rd.rotateY)); }
+            if (rd.rotateZ != 0.0f) { matrixStack.rotate(Axis.ZP.rotationDegrees(rd.rotateZ)); }
             matrixStack.scale(rd.scaleX, -rd.scaleY, rd.scaleZ);
             if (rd.modelOBJ == null) { rd.modelOBJ = ModelBuffer.getParameterizedModel(rd.resource, rd.visibleMeshes, rd.materialTextures, true, 0); }
-            ModelBuffer.render(rd.modelOBJ, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(rd.modelOBJ, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
          }
          else {
             boolean hasStack = stacks != null && !stacks.isEmpty() && i < stacks.size();
@@ -768,7 +786,7 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
                matrixStack.translate(12.0f * rd.scaleX, 6.0f * rd.scaleY, 0.0f);
             }
             matrixStack.scale(scaleX, scaleY, 1.0f);
-            graphics.blit(rd.resource, 0, 0, rd.u, rd.v, rd.width, rd.height);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, rd.resource, 0, 0, rd.u, rd.v, rd.width, rd.height);
          }
          matrixStack.popPose();
       }
@@ -821,7 +839,7 @@ public class GuiCustomScrollNop extends Screen implements IComponentGui {
    public GuiComponentType getElementType() { return GuiComponentType.SCROLL; }
 
    @Override
-   public void tick() { textField.tick(); }
+   public void tick() { } // 26.3 edit boxes blink by time
 
    public GuiCustomScrollNop setPos(int xIn, int yIn) {
       x = xIn;

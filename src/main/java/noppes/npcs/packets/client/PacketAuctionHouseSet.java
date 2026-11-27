@@ -3,8 +3,7 @@ package noppes.npcs.packets.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.player.GuiNpcAuction;
 import noppes.npcs.controllers.AuctionController;
@@ -36,7 +35,6 @@ public class PacketAuctionHouseSet extends PacketBasic {
         return channelId;
     }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         if (compound.isEmpty()) {
@@ -48,10 +46,10 @@ public class PacketAuctionHouseSet extends PacketBasic {
                 auction = new AuctionHouse(auctionId);
             }
             auction.load(compound, true);
-            auction.clientAvailabilityLot = compound.getBoolean("AvailabilityLot");
-            auction.clientAvailabilityBuyout = compound.getBoolean("AvailabilityBuyout");
+            auction.clientAvailabilityLot = compound.getBooleanOr("AvailabilityLot", false);
+            auction.clientAvailabilityBuyout = compound.getBooleanOr("AvailabilityBuyout", false);
             AuctionController.getInstance().auctionHouses.put(auctionId, auction);
-            if (Minecraft.getInstance().screen instanceof GuiNpcAuction gui) { gui.update(); }
+            if (Minecraft.getInstance().gui.screen() instanceof GuiNpcAuction gui) { gui.update(); }
         }
         CustomNpcs.debugData.end("Packets");
     }

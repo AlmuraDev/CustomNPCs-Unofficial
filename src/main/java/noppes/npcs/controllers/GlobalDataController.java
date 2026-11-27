@@ -39,8 +39,8 @@ public class GlobalDataController {
    }
 
    private void loadData(File file) throws Exception {
-      CompoundTag compound = NbtIo.readCompressed(new FileInputStream(file));
-      this.itemGiverId = compound.getInt("itemGiverId");
+      CompoundTag compound = noppes.npcs.util.Compat.readCompressed(new FileInputStream(file));
+      this.itemGiverId = compound.getIntOr("itemGiverId", 0);
    }
 
    public void saveData() {
@@ -51,7 +51,7 @@ public class GlobalDataController {
          File file = new File(saveDir, "global.dat_new");
          File file1 = new File(saveDir, "global.dat_old");
          File file2 = new File(saveDir, "global.dat");
-         NbtIo.writeCompressed(compound, new FileOutputStream(file));
+         noppes.npcs.util.Compat.writeCompressed(compound, new FileOutputStream(file));
          if (file1.exists()) {
             file1.delete();
          }

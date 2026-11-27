@@ -4,14 +4,14 @@ import java.util.*;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.api.gui.IDimensionGetter;
 import noppes.npcs.client.NoppesUtil;
@@ -39,7 +39,7 @@ public class SubGuiNpcQuestTypeManual
 
    protected Screen parent;
    protected final QuestObjective task;
-   protected final Map<Integer, ResourceLocation> dataDimIDs = new HashMap<>();
+   protected final Map<Integer, Identifier> dataDimIDs = new HashMap<>();
 
    public SubGuiNpcQuestTypeManual(EntityNPCInterface npcIn, QuestObjective taskObj, Screen gui) {
       super(npcIn);
@@ -55,18 +55,18 @@ public class SubGuiNpcQuestTypeManual
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       super.render(graphics, mouseX, mouseY, partialTicks);
       // Back
       if (!hasSubGui()) {
          int u = guiLeft + imageWidth - 1;
          int v = guiTop;
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
-         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderSystem.setShaderTexture(0, background);
-         graphics.blit(background, u, v, 252, 0, 4, imageHeight);
+         // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiDraw.bindTexture( background);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, u, v, 252, 0, 4, imageHeight);
          matrixStack.popPose();
       }
    }
@@ -123,7 +123,7 @@ public class SubGuiNpcQuestTypeManual
               Component.translatable("minecraft:any").getString() :
               (String) dimIDs[p];
       addButton(4, x + 9, y - 1, false, p, dimIDs)
-              .setSize(180, 16)
+              .setSizes(180, 16)
               .setHoverTexts(Component.translatable("quest.hover.compass.dim", hover).append(compass));
       // region ID
       addLabel(lId, x + 40, (y += 17) + 2, "P:")
@@ -137,7 +137,7 @@ public class SubGuiNpcQuestTypeManual
       addTextField(15, x + 89, y, 101, 14, task.compassEntityName)
               .setHoverTexts(Component.translatable("quest.hover.compass.entity").append(compass));
       addButton(9, x + 192, y, "")
-              .setSize(14, 14)
+              .setSizes(14, 14)
               .setIsAnim(true)
               .setTexture(GuiBasic.ANIMATION_BUTTONS)
               .setUV(220, 96, 36, 36)
@@ -145,19 +145,19 @@ public class SubGuiNpcQuestTypeManual
               .layerColor = task.colorCompass | 0xFF000000;
       // mini map point
       addCheckBox(5, x, y += 17, "quest.set.minimap.point", null, task.isSetPointOnMiniMap())
-              .setSize(166, 16)
+              .setSizes(166, 16)
               .setHoverTexts("quest.hover.set.minimap.point");
       // tp
       addButton(11, x + 168, y, "TP")
-              .setSize(20, 16)
+              .setSizes(20, 16)
               .setHoverTexts("hover.teleport");
       // set player pos
       addButton(10, x + 190, y, "S")
-              .setSize(16, 16)
+              .setSizes(16, 16)
               .setHoverTexts(Component.translatable("quest.hover.compass.set").append(compass));
       // exit
       addButton(66, x, guiTop + imageHeight - 25, "gui.back")
-              .setSize(98, 20)
+              .setSizes(98, 20)
               .setHoverTexts("hover.back");
    }
 
@@ -187,7 +187,7 @@ public class SubGuiNpcQuestTypeManual
          } // TP
          case 10: {
             task.pos = player.blockPosition();
-            task.dimension = player.level().dimension().location();
+            task.dimension = player.level().dimension().identifier();
             init();
             break;
          } // set player pos

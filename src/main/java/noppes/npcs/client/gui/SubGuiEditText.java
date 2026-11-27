@@ -2,7 +2,7 @@ package noppes.npcs.client.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import noppes.npcs.controllers.PlayerDataController;
@@ -83,7 +83,7 @@ public class SubGuiEditText extends GuiBasic implements ITextfieldListener {
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       synchronized (hovers) {
          for (int i : hovers.keySet()) {
             if (hovers.get(i) == null || hovers.get(i).isEmpty() || getTextField(i) == null) { continue; }
@@ -94,16 +94,16 @@ public class SubGuiEditText extends GuiBasic implements ITextfieldListener {
          }
       }
       super.render(graphics, mouseX, mouseY, partialTicks);
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       matrixStack.pushPose();
       matrixStack.translate(guiLeft, guiTop, 0.0f);
       matrixStack.scale(bgScale, bgScale, bgScale);
-      RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+      noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
       if (imageWidth > 256) {
-         graphics.blit(background, 0, imageHeight - 1, 0, 218, 250, imageHeight);
-         graphics.blit(background, 250, imageHeight - 1, 256 - (imageWidth - 250), 218, imageWidth - 250, imageHeight);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, imageHeight - 1, 0, 218, 250, imageHeight);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, 250, imageHeight - 1, 256 - (imageWidth - 250), 218, imageWidth - 250, imageHeight);
       }
-      else { graphics.blit(background, 0, imageWidth - 1, 0, 218, imageWidth, 4); }
+      else { noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, imageWidth - 1, 0, 218, imageWidth, 4); }
       matrixStack.popPose();
    }
 

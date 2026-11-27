@@ -17,7 +17,7 @@ public class ComponentWrapper implements IComponent {
         MutableComponent component;
         if (text == null || text.isEmpty()) { component = Component.empty(); }
         else {
-            try { component = Component.Serializer.fromJson(text); }
+            try { component = noppes.npcs.util.Compat.componentFromJson(text); }
             catch (Exception e) {
                 component = Component.translatable(text);
                 if (component.getString().equals(text)) { component = Component.literal(text); }
@@ -32,11 +32,11 @@ public class ComponentWrapper implements IComponent {
     @Override
     public String getKey() {
         if (component.getContents() instanceof TranslatableContents tr) { return tr.getKey(); }
-        else if (component.getContents() instanceof LiteralContents lc) { return lc.text(); }
+        else if (component.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents lc) { return lc.text(); }
         else if (component.getContents() instanceof KeybindContents kc) { return kc.getName(); }
-        else if (component.getContents() instanceof NbtContents nc) { return nc.getNbtPath(); }
-        else if (component.getContents() instanceof ScoreContents sc) { return sc.getName(); }
-        else if (component.getContents() instanceof SelectorContents pc) { return pc.getPattern(); }
+        else if (component.getContents() instanceof NbtContents nc) { return nc.nbtPath().source(); }
+        else if (component.getContents() instanceof ScoreContents sc) { return sc.name().map(net.minecraft.util.CompilableString::source, n -> n); }
+        else if (component.getContents() instanceof SelectorContents pc) { return pc.selector().source(); }
         return getString();
     }
 
@@ -68,6 +68,6 @@ public class ComponentWrapper implements IComponent {
     public String getFormattedText() { return Util.instance.getOldFormattedText(component); }
 
     @Override
-    public String toJson() { return Component.Serializer.toJson(component); }
+    public String toJson() { return noppes.npcs.util.Compat.componentToJson(component); }
 
 }

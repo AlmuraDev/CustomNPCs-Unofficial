@@ -7,8 +7,7 @@ import java.util.Vector;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.client.gui.listeners.IGuiInterface;
 import noppes.npcs.shared.client.gui.listeners.IScrollData;
@@ -49,13 +48,12 @@ public class PacketGuiScrollList extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       if (!listData.containsKey(id)) { listData.put(id, new Vector<>()); }
       listData.get(id).addAll(data);
       if (step == size) {
-         Screen gui = Minecraft.getInstance().screen;
+         Screen gui = Minecraft.getInstance().gui.screen();
          while (gui instanceof IGuiInterface guiMod && guiMod.hasSubGui()) { gui = guiMod.getSubGui(); }
          Vector<String> list = listData.getOrDefault(id, new Vector<>());
          if (gui instanceof IScrollData guiData) { guiData.setData(list, null); }

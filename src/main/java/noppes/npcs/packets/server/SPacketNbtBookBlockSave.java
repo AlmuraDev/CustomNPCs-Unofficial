@@ -5,7 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -50,9 +50,9 @@ public class SPacketNbtBookBlockSave extends PacketServerBasic {
       CustomNpcs.debugData.start("Packets");
       BlockEntity tile = player.level().getBlockEntity(pos);
       if (tile != null) {
-         tile.load(data);
+         noppes.npcs.util.Compat.loadBlockEntity(tile, data);
          tile.setChanged();
-         LogWriter.info(player.getName() + " edited NBT of BlockEntity in dimension ID:\"" + player.level().dimension().location() + "\" at " + pos);
+         LogWriter.info(player.getName() + " edited NBT of BlockEntity in dimension ID:\"" + player.level().dimension().identifier() + "\" at " + pos);
       }
       CustomNpcs.debugData.end("Packets");
    }

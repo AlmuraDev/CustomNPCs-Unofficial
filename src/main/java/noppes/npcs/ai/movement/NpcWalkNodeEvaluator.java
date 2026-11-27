@@ -1,22 +1,18 @@
 package noppes.npcs.ai.movement;
 
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.PathNavigationRegion;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
-import org.jetbrains.annotations.NotNull;
 
+/** Keeps its context after a search (1.20 kept the level and mob so the NPC navigator could keep asking about nodes). */
 public class NpcWalkNodeEvaluator extends WalkNodeEvaluator {
 
-   public @NotNull BlockPathTypes getCachedBlockType(@NotNull Mob mob, int x, int y, int z) {
-      return super.getCachedBlockType(mob, x, y, z);
-   }
-
+   @Override
    public void done() {
-      PathNavigationRegion level = this.level;
+      PathfindingContext context = this.currentContext;
       Mob mob = this.mob;
       super.done();
-      this.level = level;
+      this.currentContext = context;
       this.mob = mob;
    }
 

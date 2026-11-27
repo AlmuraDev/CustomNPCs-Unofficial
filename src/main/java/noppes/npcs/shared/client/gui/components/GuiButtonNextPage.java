@@ -1,14 +1,14 @@
 package noppes.npcs.shared.client.gui.components;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.shared.client.gui.listeners.IGuiInterface;
 import org.jetbrains.annotations.NotNull;
 
 public class GuiButtonNextPage extends GuiButtonNop {
 
-   protected static final ResourceLocation resource = new ResourceLocation("textures/gui/book.png");
+   protected static final Identifier resource = Identifier.parse("textures/gui/book.png");
    protected final boolean isLeftButton;
 
    public GuiButtonNextPage(IGuiInterface gui, int id, int x, int y, boolean isLeft, OnPress press) {
@@ -19,7 +19,7 @@ public class GuiButtonNextPage extends GuiButtonNop {
    }
 
    @Override
-   public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void renderWidget(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (offsetHoverX != 0 || offsetHoverY != 0) {
          mouseX -= offsetHoverX;
          mouseY -= offsetHoverY;
@@ -32,7 +32,7 @@ public class GuiButtonNextPage extends GuiButtonNop {
          int v = 192;
          if (isHovered) { u += width; }
          if (!isLeftButton) { v += height; }
-         graphics.blit(resource, x, y, u, v, width, height);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, resource, x, y, u, v, width, height);
       }
    }
 

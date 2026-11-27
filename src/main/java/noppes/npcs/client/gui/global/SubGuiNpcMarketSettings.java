@@ -1,6 +1,6 @@
 package noppes.npcs.client.gui.global;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -91,13 +91,13 @@ public class SubGuiNpcMarketSettings extends GuiNPCInterface
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
         if (hasSubGui()) { return; }
         if (getButton(4) != null) {
             int color = new Color(0x80000000).getRGB();
-            graphics.hLine(guiLeft + 4, guiLeft + imageWidth - 4, guiTop + 47, color);
-            graphics.hLine(guiLeft + 4, guiLeft + imageWidth - 4, guiTop + 133, color);
+            graphics.horizontalLine(guiLeft + 4, guiLeft + imageWidth - 4, guiTop + 47, color);
+            graphics.horizontalLine(guiLeft + 4, guiLeft + imageWidth - 4, guiTop + 133, color);
         }
         int u = 0;
         int v = 0;
@@ -106,7 +106,7 @@ public class SubGuiNpcMarketSettings extends GuiNPCInterface
             u = (icon % 10) * 24;
             v = (int) Math.floor((float) icon / 10.0f) * 72;
         }
-        graphics.blit(GuiNPCTrader.ICONS, guiLeft + 180, guiTop + 178, u, v, 24, 24);
+        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiNPCTrader.ICONS, guiLeft + 180, guiTop + 178, u, v, 24, 24);
     }
 
     @Override
@@ -130,7 +130,7 @@ public class SubGuiNpcMarketSettings extends GuiNPCInterface
         if (marcet.updateTime >= 5) {
             y += 22;
             addButton(0, x, y, false, marcet.limitedType, "market.limited.0", "market.limited.1", "market.limited.2")
-                    .setSize(170, 20)
+                    .setSizes(170, 20)
                     .setHoverTexts("market.hover.only.currency." + marcet.limitedType);
         }
         // tabs
@@ -157,23 +157,23 @@ public class SubGuiNpcMarketSettings extends GuiNPCInterface
         if (!scroll.hasSelected()) { scroll.setSelected(0); }
         // update message
         addButton(1, x, y += 22, "lines.title")
-                .setSize(170, 20)
+                .setSizes(170, 20)
                 .setHoverTexts("market.hover.message");
         // isLimited
         addCheckBox(2, x, y += 20, "market.select.limited.true", "market.select.limited.false", marcet.isLimited)
-                .setSize(170, 18)
+                .setSizes(170, 18)
                 .setHoverTexts("market.hover.limited");
         // show XP
         addCheckBox(3, x, y += 20, "market.select.show.xp.true", "market.select.show.xp.false", marcet.showXP)
-                .setSize(170, 18)
+                .setSizes(170, 18)
                 .setHoverTexts("market.hover.show.xp");
         // add new section
         addButton(5, x + 175, y, "type.add")
-                .setSize(37, 20)
+                .setSizes(37, 20)
                 .setHoverTexts("market.hover.section.add");
         // del section
         addButton(6, x + 213, y, "type.del")
-                .setSize(35, 20)
+                .setSizes(35, 20)
                 .setIsEnabled(marcet.sections.size() > 1 && scroll.hasSelected())
                 .setHoverTexts("market.hover.section.del");
         // levels
@@ -186,7 +186,7 @@ public class SubGuiNpcMarketSettings extends GuiNPCInterface
         addLabel(lID++, x + 2, (y += 25) + 5, "gui.type")
                 .setSize(48, 12);
         addButton(4, x + 22, y, true, level, values)
-                .setSize(50, 20)
+                .setSizes(50, 20)
                 .setHoverTexts("market.hover.extra.slot");
         // extra markup
         MarkupData md = marcet.markup.get(level);
@@ -221,12 +221,12 @@ public class SubGuiNpcMarketSettings extends GuiNPCInterface
             addLabel(lID, x + 76, (y += 22) + 5, "dialog.icon")
                     .setSize(42, 12);
             addButton(7, x + 120, y, true, icon, icons)
-                    .setSize(50, 20)
+                    .setSizes(50, 20)
                     .setHoverTexts("market.hover.section.icon");
         }
         // exit
         addButton(66, x, guiTop + imageHeight - 24, "gui.done")
-                .setSize(60, 20)
+                .setSizes(60, 20)
                 .setHoverTexts("hover.back");
     }
 

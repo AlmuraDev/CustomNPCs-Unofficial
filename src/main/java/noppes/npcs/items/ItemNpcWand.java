@@ -4,7 +4,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -13,8 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomEntities;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -34,17 +32,17 @@ import java.util.List;
 
 public class ItemNpcWand extends Item implements INPCToolItem {
 
-   public ItemNpcWand() { super((new Properties()).stacksTo(1)); }
+   public ItemNpcWand() { super((noppes.npcs.util.Reg.itemProps()).stacksTo(1)); }
 
    @Override
-   public @NotNull InteractionResultHolder<ItemStack> use(Level level, Player player, @NotNull InteractionHand hand) {
+   public @NotNull InteractionResult use(Level level, Player player, @NotNull InteractionHand hand) {
       ItemStack itemstack = player.getItemInHand(hand);
       if (level.isClientSide()) { CustomNpcs.proxy.openGui(player, EnumGuiType.NpcRemote); }
-      return new InteractionResultHolder<>(InteractionResult.SUCCESS, itemstack);
+      return InteractionResult.SUCCESS;
    }
 
    @Override
-   public int getUseDuration(@NotNull ItemStack itemStack) { return 72000; }
+   public int getUseDuration(ItemStack itemStack, LivingEntity user) { return 72000; }
 
    @Override
    public @NotNull InteractionResult useOn(UseOnContext context) {
@@ -69,7 +67,7 @@ public class ItemNpcWand extends Item implements INPCToolItem {
          // create new
          EntityCustomNpc npc = new EntityCustomNpc(CustomEntities.entityCustomNpc, context.getLevel());
          npc.ais.setStartPos(context.getClickedPos().above());
-         npc.moveTo(context.getClickedPos().getX() + 0.5D, npc.getStartYPos(), context.getClickedPos().getZ() + 0.5D, player.getYRot(), player.getXRot());
+         npc.snapTo(context.getClickedPos().getX() + 0.5D, npc.getStartYPos(), context.getClickedPos().getZ() + 0.5D, player.getYRot(), player.getXRot());
          context.getLevel().addFreshEntity(npc);
          npc.setHealth(npc.getMaxHealth());
          CustomNPCsScheduler.runTack(() -> NoppesUtilServer.sendOpenGui(player, EnumGuiType.MainMenuDisplay, npc), 100);
@@ -81,11 +79,15 @@ public class ItemNpcWand extends Item implements INPCToolItem {
    public @NotNull ItemStack finishUsingItem(@NotNull ItemStack stack, @NotNull Level worldIn, @NotNull LivingEntity playerIn) { return stack; }
 
    // New from Unofficial (BetaZavr)
-   @OnlyIn(Dist.CLIENT)
    @Override
-   public void appendHoverText(@Nonnull ItemStack stack, @Nullable Level worldIn, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
+   public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, net.minecraft.world.item.component.TooltipDisplay tooltipDisplay, java.util.function.Consumer<Component> tooltipAdder, net.minecraft.world.item.TooltipFlag flagIn) {
+      Level worldIn = tooltipContext.level();
+      List<Component> list = new java.util.ArrayList<>();
+      try {
       list.add(Component.translatable("info.item.wand"));
       for (int i = 0; i < 3; i++) { list.add(Component.translatable("info.item.wand." + i)); }
+   }
+      finally { list.forEach(tooltipAdder); }
    }
 
 }

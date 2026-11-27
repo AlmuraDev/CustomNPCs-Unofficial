@@ -7,10 +7,10 @@ import java.util.List;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.constants.OptionType;
@@ -39,7 +39,7 @@ public class GuiDialogModern
         extends GuiNPCInterface
         implements IGuiClose {
 
-    public static final ResourceLocation DECOMPOSED = new ResourceLocation(CustomNpcs.MODID, "textures/gui/dialog_menu_decomposed.png");
+    public static final Identifier DECOMPOSED = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/dialog_menu_decomposed.png");
 
     private List<Integer> options = new ArrayList<>();
     private boolean isGrabbed = false;
@@ -74,7 +74,7 @@ public class GuiDialogModern
     }
 
     @Override
-    public void renderBackground(@Nonnull GuiGraphics graphics) {
+    public void renderBackground(@Nonnull GuiGraphicsExtractor graphics) {
         graphics.fillGradient(0, 0, width, height, 0x66000000, 0x66000000);
         if (!dialog.hideNPC && dialogNpc != null) {
             drawNpc(graphics, dialogNpc,
@@ -87,21 +87,21 @@ public class GuiDialogModern
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         renderBackground(graphics);
         int textBlockWidth = (int)(700.0 * wScale);
         int lineCount = getLineCount(dialog.text, textBlockWidth);
         int gap = Math.max(16, Math.min((int)(2.6f * (float)lineCount), 32));
         int textPartHeight = 26 + lineCount * ClientProxy.Font.height(null) + 2 * gap;
 
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(0.0, 0.5, 2000.0D);
         graphics.fillGradient(0, height - textPartHeight, width, height, 0x99000000, 0x99000000);
         drawLine(graphics, 23, height - textPartHeight + 23, width - 23);
 
         matrixStack.scale(1.5f, 1.5f, 1.0f);
-        graphics.drawString(font, npc.getDisplayName(), 31, (int)((double)(height - textPartHeight + 5) / 1.5), -1);
+        graphics.text(font, npc.getDisplayName(), 31, (int)((double)(height - textPartHeight + 5) / 1.5), noppes.npcs.client.util.GuiDraw.argb(-1));
         matrixStack.scale(0.6666667f, 0.6666667f, 1.0f);
         drawTextBlock(graphics, dialog.text, (width - textBlockWidth) / 2, height - textPartHeight + 23 + 3 + gap, textBlockWidth);
         selected = -1;
@@ -117,18 +117,18 @@ public class GuiDialogModern
             if ((double)mouseX >= 723.0 * wScale && (double)mouseX <= 946.0 * wScale && (double)mouseY >= (double)optionHeight * wScale && (double)mouseY <= (double)(optionHeight + 13) * wScale) {
                 selected = i;
             }
-            RenderSystem.enableBlend();
-            graphics.blit(DECOMPOSED, 723, optionHeight, 0.0f, i == selected ? (float)optionBackHeight : 0.0f, 223, optionBackHeight, 256, (int)(256.0f * (float)optionBackHeight / 13.0f));
-            RenderSystem.disableBlend();
+            // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+            noppes.npcs.client.util.GuiDraw.blit(graphics, DECOMPOSED, 723, optionHeight, 0.0f, i == selected ? (float)optionBackHeight : 0.0f, 223, optionBackHeight, 256, (int)(256.0f * (float)optionBackHeight / 13.0f));
+            // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
             if (getQuestByOptionId(optionNum) != null) {
-                graphics.drawString(font, "!", 727, optionHeight + 3, 7792731);
+                graphics.text(font, "!", 727, optionHeight + 3, noppes.npcs.client.util.GuiDraw.argb(7792731));
             } else {
-                graphics.drawString(font, ">", 727, optionHeight + 3, -1);
+                graphics.text(font, ">", 727, optionHeight + 3, noppes.npcs.client.util.GuiDraw.argb(-1));
             }
             int lineOffset = 0;
             for (String line : titleLines) {
                 if (line.isEmpty()) continue;
-                graphics.drawString(font, Component.translatable(line), 735, optionHeight + 3 + lineOffset, option.optionColor);
+                graphics.text(font, Component.translatable(line), 735, optionHeight + 3 + lineOffset, noppes.npcs.client.util.GuiDraw.argb(option.optionColor));
                 lineOffset += 12;
             }
             accumulatedHeight += 19 + lineOffset;
@@ -172,7 +172,7 @@ public class GuiDialogModern
         return null;
     }
 
-    public void drawLine(GuiGraphics graphics, int x, int y, int width) {
+    public void drawLine(GuiGraphicsExtractor graphics, int x, int y, int width) {
         if (npc.display.getLineColors() == null || npc.display.getLineColors().length != 3) {
             npc.display.setLineColors(0xFF8D3800, 0xFFFEA53B, 0xFFAE5301);
         }
@@ -187,7 +187,7 @@ public class GuiDialogModern
         if (dialog.showWheel) { optionId = selected; }
         else if (!options.isEmpty()) { optionId = options.get(selected); }
         if (getQuestByOptionId(optionId) == null) { Packets.sendServer(new SPacketDialogSelected(dialog.id, optionId)); }
-        else { minecraft.setScreen(new GuiQuestModern(npc, getQuestByOptionId(optionId), dialog, optionId)); }
+        else { minecraft.gui.setScreen(new GuiQuestModern(npc, getQuestByOptionId(optionId), dialog, optionId)); }
         if (dialog != null && !dialog.notHasOtherOptions() && !options.isEmpty()) {
             DialogOption option = dialog.options.get(optionId);
             if (option != null && option.optionType == OptionType.DIALOG_OPTION) { NoppesUtil.clickSound(); }
@@ -196,12 +196,12 @@ public class GuiDialogModern
         else if (closeOnEsc) { onClose(); }
     }
 
-    public void drawTextBlock(GuiGraphics graphics, String text, int x, int y, int width) {
+    public void drawTextBlock(GuiGraphicsExtractor graphics, String text, int x, int y, int width) {
         TextBlockClient block = new TextBlockClient(null, text, width, -1, null, player, npc);
         int count = 0;
         for (Component line : block.lines) {
             int height = y + count * ClientProxy.Font.height(null);
-            graphics.drawCenteredString(font, line, x + width / 2, height, -1);
+            graphics.centeredText(font, line, x + width / 2, height, noppes.npcs.client.util.GuiDraw.argb(-1));
             ++count;
         }
     }
@@ -236,7 +236,7 @@ public class GuiDialogModern
             mouse.setGrabbed(false);
             mouse.setX(0.0D);
             mouse.setY(0.0D);
-            InputConstants.grabOrReleaseMouse(minecraft.getWindow().getWindow(), 212995, 0.0D, 0.0D);
+            InputConstants.releaseMouse(minecraft.getWindow(), 0.0D, 0.0D);
             isGrabbed = true;
         }
         else if (!grab && isGrabbed) {

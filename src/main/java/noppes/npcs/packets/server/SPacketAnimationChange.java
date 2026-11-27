@@ -3,7 +3,7 @@ package noppes.npcs.packets.server;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -58,8 +58,8 @@ public class SPacketAnimationChange extends PacketServerBasic {
                 break;
             } // clear
             case 1: {
-                aData.removeAnimation(data.getInt("ID"));
-                aData.sendAnimationToAll(data.getInt("ID"));
+                aData.removeAnimation(data.getIntOr("ID", 0));
+                aData.sendAnimationToAll(data.getIntOr("ID", 0));
                 break;
             } // delete
             case 2: {
@@ -68,7 +68,7 @@ public class SPacketAnimationChange extends PacketServerBasic {
             } // save all
             case 3: {
                 aData.loadAnimation(data);
-                aData.sendAnimationToAll(data.getInt("ID"));
+                aData.sendAnimationToAll(data.getIntOr("ID", 0));
                 break;
             } // load
         }

@@ -1,6 +1,8 @@
 package noppes.npcs.api.constants;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 
 public enum PotionEffectType {
@@ -40,8 +42,28 @@ public enum PotionEffectType {
    HERO_OF_THE_VILLAGE(32),
    FIRE(666);
 
+   /** 1.20 effect ids by number, as 1.12 and 1.20 numbered them (26.3 ids are registration order). */
+   private static final String[] NAMES = { "", "speed", "slowness", "haste", "mining_fatigue", "strength", "instant_health",
+           "instant_damage", "jump_boost", "nausea", "regeneration", "resistance", "fire_resistance", "water_breathing",
+           "invisibility", "blindness", "night_vision", "hunger", "weakness", "poison", "wither", "health_boost", "absorption",
+           "saturation", "glowing", "levitation", "luck", "unluck", "slow_falling", "conduit_power", "dolphins_grace", "bad_omen",
+           "hero_of_the_village" };
+
+   public static Holder<MobEffect> getMCHolder(int effect) {
+      if (effect <= 0 || effect >= NAMES.length) { return null; }
+      return BuiltInRegistries.MOB_EFFECT.get(Identifier.withDefaultNamespace(NAMES[effect])).map(h -> (Holder<MobEffect>) h).orElse(null);
+   }
+
    public static MobEffect getMCType(int effect) {
-      return effect != 0 && effect != 666 ? BuiltInRegistries.MOB_EFFECT.byId(effect) : null;
+      Holder<MobEffect> holder = getMCHolder(effect);
+      return holder == null ? null : holder.value();
+   }
+
+   /** The 1.20 number of an effect, 0 for effects without one. */
+   public static int getId(Holder<MobEffect> effect) {
+      String path = effect.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
+      for (int i = 1; i < NAMES.length; i++) { if (NAMES[i].equals(path)) { return i; } }
+      return 0;
    }
 
    final int type;

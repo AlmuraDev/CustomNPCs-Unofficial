@@ -2,7 +2,7 @@ package noppes.npcs.client.gui.config;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import noppes.npcs.CustomNpcs;
@@ -69,11 +69,11 @@ public class CustomNpcsConfigGui extends GuiBasic {
     }
 
     @Override
-    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
         renderBackground(graphics);
-        graphics.drawCenteredString(font, titleLine, width / 2, 8, 0xFFFFFF);
-        if (titleLine2 != null) { graphics.drawCenteredString(font, titleLine2, width / 2, 20, 0xFFFFFF); }
+        graphics.centeredText(font, titleLine, width / 2, 8, noppes.npcs.client.util.GuiDraw.argb(0xFFFFFF));
+        if (titleLine2 != null) { graphics.centeredText(font, titleLine2, width / 2, 20, noppes.npcs.client.util.GuiDraw.argb(0xFFFFFF)); }
 
         super.render(graphics, mouseX, mouseY, partialTicks);
     }
@@ -99,17 +99,17 @@ public class CustomNpcsConfigGui extends GuiBasic {
         addButton(2000, width / 2 - buttonWidthHalf, height - 29, "gui.done")
                 .setSize(100, 20);
         addLabel(2001, width / 2 - buttonWidthHalf + 105, height - 25, "☄")
-                .setSize(8, 12)
+                .setSizes(8, 12)
                 .setColor(0xFFFFFF);
         addButton(2001, width / 2 - buttonWidthHalf + 115, height - 29, "gui.default")
-                .setSize(90, 20)
+                .setSizes(90, 20)
                 .setHoverTexts("fml.configgui.tooltip.resetToDefault");
 
         addLabel(2002, width / 2 - buttonWidthHalf + 210, height - 25, "↶")
-                .setSize(8, 12)
+                .setSizes(8, 12)
                 .setColor(0xFFFFFF);
         addButton(2002, width / 2 - buttonWidthHalf + 220, height - 29, "gui.restore")
-                .setSize(90, 20)
+                .setSizes(90, 20)
                 .setHoverTexts("fml.configgui.tooltip.undoChanges");
         addCheckBox(2003, width / 2 - buttonWidthHalf + 315, height - 26, "fml.configgui.applyGlobally", null, true);
         if (getSubGui() instanceof GuiBasic subgui) {
@@ -123,7 +123,7 @@ public class CustomNpcsConfigGui extends GuiBasic {
     public boolean keyPressed(int key_0, int key_1, int key_2) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
         if (hasSubGui()) {
-            getSubGui().keyPressed(key_0, key_1, key_2);
+            getSubGui().keyPressed(noppes.npcs.client.util.InputCompat.key(key_0, key_1, key_2));
             return true;
         }
         if (entryList.keyPressed(key_0, key_1, key_2)) { return true; }
@@ -146,7 +146,7 @@ public class CustomNpcsConfigGui extends GuiBasic {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
         if (hasSubGui()) {
-            getSubGui().mouseClicked(mouseX, mouseY, mouseButton);
+            getSubGui().mouseClicked(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton), false);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, mouseButton);
@@ -155,7 +155,7 @@ public class CustomNpcsConfigGui extends GuiBasic {
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
         if (hasSubGui()) {
-            getSubGui().mouseReleased(mouseX, mouseY, mouseButton);
+            getSubGui().mouseReleased(noppes.npcs.client.util.InputCompat.mouse(mouseX, mouseY, mouseButton));
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, mouseButton);
@@ -164,7 +164,7 @@ public class CustomNpcsConfigGui extends GuiBasic {
     @Override
     public boolean mouseDragged(double x, double y, int mouseButton, double dx, double dy) {
         if (hasSubGui()) {
-            getSubGui().mouseDragged(x, y, mouseButton, dx, dy);
+            getSubGui().mouseDragged(noppes.npcs.client.util.InputCompat.mouse(x, y, mouseButton), dx, dy);
             return true;
         }
         return super.mouseDragged(x, y, mouseButton, dx, dy);
@@ -175,7 +175,7 @@ public class CustomNpcsConfigGui extends GuiBasic {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
         CustomNpcs.Config.updateConfig();
         CustomNpcs.resetChars();
-        minecraft.setScreen(this.lastScreen);
+        minecraft.gui.setScreen(this.lastScreen);
     }
 
 }

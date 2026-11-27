@@ -11,7 +11,7 @@ import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -20,7 +20,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Ghast;
@@ -28,7 +28,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.entity.EntityNPCInterface;
 
@@ -45,12 +45,12 @@ public class CmdSlay {
       slayMap.put("xporbs", ExperienceOrb.class);
       slayMap.put("npcs", EntityNPCInterface.class);
 
-      for (ResourceLocation resource : ForgeRegistries.ENTITY_TYPES.getKeys()) {
-         EntityType<?> ent = ForgeRegistries.ENTITY_TYPES.getValue(resource);
+      for (Identifier resource : BuiltInRegistries.ENTITY_TYPE.keySet()) {
+         EntityType<?> ent = BuiltInRegistries.ENTITY_TYPE.getValue(resource);
          if (ent != null && ent.getCategory() != MobCategory.MISC) {
             String name = ent.getDescriptionId();
             try {
-               Entity e = ent.create(level);
+               Entity e = ent.create(level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.COMMAND, true));
                if (e != null) {
                   e.remove(RemovalReason.DISCARDED);
                   Class<? extends Entity> cls = e.getClass();
@@ -69,7 +69,7 @@ public class CmdSlay {
 
    public static LiteralArgumentBuilder<CommandSourceStack> register() {
        return Commands.literal("slay")
-               .requires((source) -> source.hasPermission(CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
+               .requires((source) -> noppes.npcs.util.Compat.hasPermission(source, CustomNpcs.NoppesCommandOpOnly ? 4 : 2))
                .then(Commands.argument("type", StringArgumentType.word())
                        .then(Commands.argument("range", IntegerArgumentType.integer(1))
                                .executes((context) -> {

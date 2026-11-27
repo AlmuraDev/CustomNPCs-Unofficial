@@ -5,7 +5,7 @@ import java.util.Iterator;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NBTTags;
@@ -33,7 +33,7 @@ public class Faction implements IFaction {
    // New from Unofficial (BetaZavr)
    public HashSet<Integer> frendFactions = new HashSet<>();
    public MutableComponent description = Component.empty();
-   public ResourceLocation flag = new ResourceLocation(CustomNpcs.MODID + ":textures/cloak/mojang.png");
+   public Identifier flag = Identifier.parse(CustomNpcs.MODID + ":textures/cloak/mojang.png");
 
    public Faction() { }
 
@@ -45,22 +45,22 @@ public class Faction implements IFaction {
    }
 
    public void load(CompoundTag compound) {
-      name = compound.getString("Name");
-      color = compound.getInt("Color");
-      id = compound.getInt("Slot");
-      neutralPoints = compound.getInt("NeutralPoints");
-      friendlyPoints = compound.getInt("FriendlyPoints");
-      defaultPoints = compound.getInt("DefaultPoints");
-      hideFaction = compound.getBoolean("HideFaction");
-      getsAttacked = compound.getBoolean("GetsAttacked");
-      factions.load(compound.getCompound("FactionPoints"));
+      name = compound.getStringOr("Name", "");
+      color = compound.getIntOr("Color", 0);
+      id = compound.getIntOr("Slot", 0);
+      neutralPoints = compound.getIntOr("NeutralPoints", 0);
+      friendlyPoints = compound.getIntOr("FriendlyPoints", 0);
+      defaultPoints = compound.getIntOr("DefaultPoints", 0);
+      hideFaction = compound.getBooleanOr("HideFaction", false);
+      getsAttacked = compound.getBooleanOr("GetsAttacked", false);
+      factions.load(compound.getCompoundOrEmpty("FactionPoints"));
       attackFactions.clear();
-      attackFactions.addAll(NBTTags.getIntegerSet(compound.getList("AttackFactions", 10)));
+      attackFactions.addAll(NBTTags.getIntegerSet(compound.getListOrEmpty("AttackFactions")));
 
       // New from Unofficial (BetaZavr)
-      frendFactions.addAll(NBTTags.getIntegerSet(compound.getList("FrendFactions", 10)));
-      if (compound.contains("Flag", 8)) { setFlag(compound.getString("Flag")); }
-      if (compound.contains("Description", 8)) { description = Component.Serializer.fromJson(compound.getString("Description")); }
+      frendFactions.addAll(NBTTags.getIntegerSet(compound.getListOrEmpty("FrendFactions")));
+      if (NBTTags.has(compound, "Flag", 8)) { setFlag(compound.getStringOr("Flag", "")); }
+      if (NBTTags.has(compound, "Description", 8)) { description = noppes.npcs.util.Compat.componentFromJson(compound.getStringOr("Description", "")); }
    }
 
    @Override
@@ -80,7 +80,7 @@ public class Faction implements IFaction {
 
       // New from Unofficial (BetaZavr)
       compound.putString("Flag", flag != null ? flag.toString() : "");
-      compound.putString("Description", Component.Serializer.toJson(description));
+      compound.putString("Description", noppes.npcs.util.Compat.componentToJson(description));
       compound.put("FrendFactions", NBTTags.nbtIntegerCollection(frendFactions));
       return compound;
    }
@@ -186,7 +186,7 @@ public class Faction implements IFaction {
          flag = null;
          return;
       }
-      flag = new ResourceLocation(NoppesUtilServer.validLocation(flagPath));
+      flag = Identifier.parse(NoppesUtilServer.validLocation(flagPath));
    }
 
 }

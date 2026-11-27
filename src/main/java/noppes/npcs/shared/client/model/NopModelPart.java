@@ -11,8 +11,7 @@ import it.unimi.dsi.fastutil.objects.ObjectList;
 import java.util.Random;
 import java.util.UUID;
 import net.minecraft.core.Direction;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.shared.common.util.NopVector3f;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -154,9 +153,9 @@ public class NopModelPart {
 
    public void translateAndRotate(PoseStack poseStack) {
       poseStack.translate(x / 16.0F, y / 16.0F, (double)(z / 16.0F));
-      if (zRot != 0.0F) { poseStack.mulPose(Axis.ZP.rotation(zRot)); }
-      if (yRot != 0.0F) { poseStack.mulPose(Axis.YP.rotation(yRot)); }
-      if (xRot != 0.0F) { poseStack.mulPose(Axis.XP.rotation(xRot)); }
+      if (zRot != 0.0F) { poseStack.rotate(Axis.ZP.rotation(zRot)); }
+      if (yRot != 0.0F) { poseStack.rotate(Axis.YP.rotation(yRot)); }
+      if (xRot != 0.0F) { poseStack.rotate(Axis.XP.rotation(xRot)); }
       poseStack.scale(scale.x, scale.y, scale.z);
    }
 
@@ -179,7 +178,7 @@ public class NopModelPart {
                float f5 = positionTextureVertex.pos.z() / 16.0F;
                Vector4f vector4f = new Vector4f(f3, f4, f5, 1.0F);
                vector4f.mul(matrix4f);
-               vertexConsumer.vertex(vector4f.x(), vector4f.y(), vector4f.z(), red, green, blue, alpha, positionTextureVertex.u, positionTextureVertex.v, overlayCoords, lightMapUV, f, f1, f2);
+               vertexConsumer.addVertex(vector4f.x(), vector4f.y(), vector4f.z()).setColor(red, green, blue, alpha).setUv(positionTextureVertex.u, positionTextureVertex.v).setOverlay(overlayCoords).setLight(lightMapUV).setNormal(f, f1, f2);
             }
          }
       }
@@ -195,7 +194,6 @@ public class NopModelPart {
       return cubes.get(rnd.nextInt(cubes.size()));
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static class ModelBox {
       public NopModelPart.TexturedQuad[] polygons;
       public float minX;
@@ -253,7 +251,6 @@ public class NopModelPart {
       }
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static class TexturedQuad {
 
       public final NopModelPart.PositionTextureVertex[] vertices;
@@ -281,7 +278,6 @@ public class NopModelPart {
 
    }
 
-   @OnlyIn(Dist.CLIENT)
    public static class PositionTextureVertex {
 
       public final Vector3f pos;

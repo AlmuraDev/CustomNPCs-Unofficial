@@ -5,8 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
@@ -35,7 +35,7 @@ public class BlockChestRenderer<T extends CustomTileEntityChest> extends BlockRe
 
     @Override
     public void render(@Nonnull CustomTileEntityChest te, float partialTicks, @Nonnull PoseStack pose,
-                       @Nonnull MultiBufferSource buffer, int packedLight, int packedOverlay) {
+                       @Nonnull noppes.npcs.client.util.NopBufferSource buffer, int packedLight, int packedOverlay) {
         Level level = te.getLevel();
         boolean hasLevel = level != null;
         BlockState blockstate = hasLevel ? te.getBlockState()
@@ -46,7 +46,7 @@ public class BlockChestRenderer<T extends CustomTileEntityChest> extends BlockRe
             pose.pushPose();
             float f = blockstate.getValue(CustomChest.FACING).toYRot();
             pose.translate(0.5F, 0.5F, 0.5F);
-            pose.mulPose(Axis.YP.rotationDegrees(-f));
+            pose.rotate(Axis.YP.rotationDegrees(-f));
             pose.translate(-0.5F, -0.5F, -0.5F);
 
             float f1 = te.getOpenNess(partialTicks);
@@ -54,8 +54,8 @@ public class BlockChestRenderer<T extends CustomTileEntityChest> extends BlockRe
             f1 = 1.0F - f1 * f1 * f1;
 
             VertexConsumer vertexconsumer;
-            if (te.chestTexture == null) { vertexconsumer = Sheets.CHEST_LOCATION.buffer(buffer, RenderType::entityCutout); }
-            else { vertexconsumer = buffer.getBuffer(RenderType.entityCutout(te.chestTexture)); }
+            if (te.chestTexture == null) { vertexconsumer = buffer.getBuffer(RenderTypes.entityCutout(net.minecraft.resources.Identifier.withDefaultNamespace("textures/entity/chest/normal.png"))); }
+            else { vertexconsumer = buffer.getBuffer(RenderTypes.entityCutoutCull(te.chestTexture)); }
 
             lid.xRot = -(f1 * ((float) Math.PI / 2F));
             lock.xRot = lid.xRot;

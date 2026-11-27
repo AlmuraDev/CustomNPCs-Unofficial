@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -45,7 +45,7 @@ public class SPacketPlayerDataCleaning extends PacketServerBasic {
     @Override
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = noppes.npcs.util.Compat.getServer(player);
         if (server == null) { server = CustomNpcs.Server; }
         if (server != null) {
             File dirMod = CustomNpcs.getLevelSaveDirectory("playerdata");

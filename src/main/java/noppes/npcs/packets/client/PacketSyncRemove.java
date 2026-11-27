@@ -3,8 +3,7 @@ package noppes.npcs.packets.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.global.GuiNpcManageMarkets;
 import noppes.npcs.client.gui.player.GuiNPCTrader;
@@ -36,7 +35,6 @@ public class PacketSyncRemove extends PacketBasic {
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       Minecraft mc = Minecraft.getInstance();
@@ -67,14 +65,14 @@ public class PacketSyncRemove extends PacketBasic {
          } // dialog category
          case 6: {
             MarcetController.getInstance().removeMarcet(id);
-            if (mc.screen instanceof GuiNpcManageMarkets gui) { gui.setGuiData(new CompoundTag()); }
-            else if (mc.screen instanceof GuiNPCTrader gui) { gui.setGuiData(new CompoundTag()); }
+            if (mc.gui.screen() instanceof GuiNpcManageMarkets gui) { gui.setGuiData(new CompoundTag()); }
+            else if (mc.gui.screen() instanceof GuiNPCTrader gui) { gui.setGuiData(new CompoundTag()); }
             break;
          } // marcet
          case 7: {
             MarcetController.getInstance().removeDeal(id);
-            if (mc.screen instanceof GuiNpcManageMarkets gui) { gui.setGuiData(new CompoundTag()); }
-            else if (mc.screen instanceof GuiNPCTrader gui) { gui.setGuiData(new CompoundTag()); }
+            if (mc.gui.screen() instanceof GuiNpcManageMarkets gui) { gui.setGuiData(new CompoundTag()); }
+            else if (mc.gui.screen() instanceof GuiNPCTrader gui) { gui.setGuiData(new CompoundTag()); }
             break;
          } // marcet deal
          case 8: {

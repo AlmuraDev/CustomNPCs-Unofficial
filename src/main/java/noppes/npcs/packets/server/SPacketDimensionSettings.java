@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.dimensions.CustomWorldInfo;
@@ -69,7 +69,7 @@ public class SPacketDimensionSettings extends PacketServerBasic {
         DimensionHandler handler = DimensionHandler.getInstance();
 
         if (existingKey != null) {
-            CustomWorldInfo existing = (CustomWorldInfo) handler.getMCWorldInfo(existingKey.location().toString());
+            CustomWorldInfo existing = (CustomWorldInfo) handler.getMCWorldInfo(existingKey.identifier().toString());
             if (existing != null) {
                 existing.load(settings);
                 handler.setDirty();

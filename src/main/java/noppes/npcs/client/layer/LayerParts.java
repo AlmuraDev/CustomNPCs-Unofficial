@@ -3,7 +3,6 @@ package noppes.npcs.client.layer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.util.Mth;
@@ -15,12 +14,12 @@ import noppes.npcs.entity.EntityCustomNpc;
 import noppes.npcs.shared.common.util.NopVector3f;
 import org.jetbrains.annotations.NotNull;
 
-public class LayerParts<T extends EntityCustomNpc, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
+public class LayerParts<T extends EntityCustomNpc, M extends net.minecraft.client.model.HumanoidModel<net.minecraft.client.renderer.entity.state.AvatarRenderState>> extends NpcLayer<T, M> {
 
-   public LayerParts(LivingEntityRenderer<T, M> render) { super(render); }
+   public LayerParts(LivingEntityRenderer<T, net.minecraft.client.renderer.entity.state.AvatarRenderState, M> render) { super(render); }
 
    @Override
-   public void render(@NotNull PoseStack mStack, @NotNull MultiBufferSource typeBuffer, int lightMapUV, @NotNull EntityCustomNpc player, float limbSwing, float limbSwingAmount, float partialTicks, float age, float netHeadYaw, float headPitch) {
+   public void render(@NotNull PoseStack mStack, @NotNull noppes.npcs.client.util.NopBufferSource typeBuffer, int lightMapUV, @NotNull EntityCustomNpc player, float limbSwing, float limbSwingAmount, float partialTicks, float age, float netHeadYaw, float headPitch) {
       ModelData data = ModelData.get(player);
       for (MpmPartData part : data.mpmParts) {
          MpmPart mp = part.getPart();
@@ -33,8 +32,8 @@ public class LayerParts<T extends EntityCustomNpc, M extends HumanoidModel<T>> e
       data.startAnimation = false;
    }
 
-   public static void renderPart(MpmPartData data, MpmPartAbstractClient partC, PoseStack mStack, MultiBufferSource typeBuffer, int lightMapUV,
-                                 EntityCustomNpc player, HumanoidModel<? extends LivingEntity> model, ModelData pdata) {
+   public static void renderPart(MpmPartData data, MpmPartAbstractClient partC, PoseStack mStack, noppes.npcs.client.util.NopBufferSource typeBuffer, int lightMapUV,
+                                 EntityCustomNpc player, HumanoidModel<?> model, ModelData pdata) {
       mStack.pushPose();
       boolean shouldRender = true;
       if (partC.bodyPart == BodyPart.HEAD) { model.head.translateAndRotate(mStack); }
@@ -108,7 +107,7 @@ public class LayerParts<T extends EntityCustomNpc, M extends HumanoidModel<T>> e
       mStack.popPose();
    }
 
-   private void rotate(ModelData playerdata, MpmPartAbstractClient part, EntityCustomNpc player, HumanoidModel<? extends LivingEntity> base, float limbSwing, float limbSwingAmount, float partialTicks, float age, float ignoredNetHeadYaw, float ignoredHeadPitch) {
+   private void rotate(ModelData playerdata, MpmPartAbstractClient part, EntityCustomNpc player, HumanoidModel<?> base, float limbSwing, float limbSwingAmount, float partialTicks, float age, float ignoredNetHeadYaw, float ignoredHeadPitch) {
       part.animationData.animation(19, (int)age, partialTicks);
       if ((double)limbSwingAmount > 0.01D) {
          if (player.onGround()) {
@@ -132,7 +131,7 @@ public class LayerParts<T extends EntityCustomNpc, M extends HumanoidModel<T>> e
       else {
          part.animationData.animation(moveAnimation, (int)age, partialTicks);
       }
-      HumanoidModel<? extends LivingEntity> model;
+      HumanoidModel<?> model;
       ModelPartWrapper modelPartL;
       if (part.animationType == PartBehaviorType.LEGS) {
          model = getParentModel();

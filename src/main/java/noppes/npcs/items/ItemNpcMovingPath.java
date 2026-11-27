@@ -1,5 +1,7 @@
 package noppes.npcs.items;
 
+import noppes.npcs.NBTTags;
+
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
@@ -7,12 +9,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -20,8 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.NoppesUtilServer;
@@ -42,17 +42,17 @@ import javax.annotation.Nullable;
 public class ItemNpcMovingPath extends Item implements INPCToolItem {
 
    public ItemNpcMovingPath() {
-      super((new Properties()).stacksTo(1));
+      super((noppes.npcs.util.Reg.itemProps()).stacksTo(1));
    }
 
    public static void register(@Nonnull EntityNPCInterface npc, @Nonnull ItemStack stack, @Nonnull Player player) {
-      CompoundTag compound = stack.getOrCreateTag();
-      if (compound.getInt("NPCID") != npc.getId() ||
-              !compound.getUUID("NPCUUID").equals(npc.getUUID()) ||
-              !compound.getString("NPCDIM").equals(npc.level().dimension().location().toString())) {
+      CompoundTag compound = noppes.npcs.util.Compat.getOrCreateTag(stack);
+      if (compound.getIntOr("NPCID", 0) != npc.getId() ||
+              !noppes.npcs.util.Compat.getUUID(compound, "NPCUUID").equals(npc.getUUID()) ||
+              !compound.getStringOr("NPCDIM", "").equals(npc.level().dimension().identifier().toString())) {
          compound.putInt("NPCID", npc.getId());
-         compound.putUUID("NPCUUID", npc.getUUID());
-         compound.putString("NPCDIM", npc.level().dimension().location().toString());
+         noppes.npcs.util.Compat.putUUID(compound, "NPCUUID", npc.getUUID());
+         compound.putString("NPCDIM", npc.level().dimension().identifier().toString());
          player.sendSystemMessage(Component.translatable("message.pather.register", npc.getName(), stack.getDisplayName()));
          if (player instanceof  ServerPlayer sPlayer) {
             Packets.send(sPlayer, new PacketMenuSave(npc, EnumMenuType.MOVING_PATH));
@@ -61,25 +61,25 @@ public class ItemNpcMovingPath extends Item implements INPCToolItem {
    }
 
    public static @Nullable EntityNPCInterface getNpc(@Nonnull ItemStack stack, @Nonnull Level levelIn) {
-      CompoundTag compound = stack.getTag();
-      if (compound != null && compound.contains("NPCID", 3)) {
+      CompoundTag compound = noppes.npcs.util.Compat.getTag(stack);
+      if (compound != null && NBTTags.has(compound, "NPCID", 3)) {
          Level level = levelIn;
          Entity entity = null;
-         if (compound.contains("NPCDIM", 8)) {
-            ResourceKey<Level> levelKey = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(compound.getString("NPCDIM")));
+         if (NBTTags.has(compound, "NPCDIM", 8)) {
+            ResourceKey<Level> levelKey = ResourceKey.create(Registries.DIMENSION, Identifier.parse(compound.getStringOr("NPCDIM", "")));
             if (!level.dimension().equals(levelKey)) {
                MinecraftServer server = level.getServer() != null ? level.getServer() : CustomNpcs.Server;
                if (server != null) { level = server.getLevel(levelKey); }
                else { level = null; }
             }
             if (level != null) {
-               entity = level.getEntity(compound.getInt("NPCID"));
+               entity = level.getEntity(compound.getIntOr("NPCID", 0));
                if (!(entity instanceof EntityNPCInterface)) {
-                  entity = Util.instance.getEntityByUUID(compound.getUUID("NPCUUID"), level, true);
+                  entity = Util.instance.getEntityByUUID(noppes.npcs.util.Compat.getUUID(compound, "NPCUUID"), level, true);
                }
             }
          }
-         else { entity = level.getEntity(compound.getInt("NPCID")); }
+         else { entity = level.getEntity(compound.getIntOr("NPCID", 0)); }
          if (!(entity instanceof EntityNPCInterface) && levelIn.isClientSide()) {
             Packets.sendServerDelayed(new SPacketResetItemMoving(), stack, 5000);
          }
@@ -88,7 +88,7 @@ public class ItemNpcMovingPath extends Item implements INPCToolItem {
       return null;
    }
 
-   public @Nonnull InteractionResultHolder<ItemStack> use(Level level, Player playerIn, @Nonnull InteractionHand hand) {
+   public @Nonnull InteractionResult use(Level level, Player playerIn, @Nonnull InteractionHand hand) {
       ItemStack stack = playerIn.getItemInHand(hand);
       if (!level.isClientSide() && playerIn instanceof ServerPlayer player && hand == InteractionHand.MAIN_HAND) {
          EntityNPCInterface npc = getNpc(stack, level);
@@ -96,12 +96,12 @@ public class ItemNpcMovingPath extends Item implements INPCToolItem {
             if ((CustomNpcs.OpsOnly && !CommonUtil.isOp(player)) ||
                     !CustomNpcsPermissions.hasPermission(player, CustomNpcsPermissions.TOOL_PATHER)) {
                player.sendSystemMessage(Component.translatable("availability.permission"));
-               return new InteractionResultHolder<>(InteractionResult.FAIL, stack);
+               return InteractionResult.FAIL;
             }
             NoppesUtilServer.sendOpenGui(player, EnumGuiType.MovingPath, npc);
          }
       }
-      return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+      return InteractionResult.SUCCESS;
    }
 
    public @Nonnull InteractionResult useOn(UseOnContext context) {
@@ -154,9 +154,11 @@ public class ItemNpcMovingPath extends Item implements INPCToolItem {
    }
 
    // New from Unofficial (BetaZavr)
-   @OnlyIn(Dist.CLIENT)
    @Override
-   public void appendHoverText(@Nonnull ItemStack stack, @Nullable Level worldIn, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
+   public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, net.minecraft.world.item.component.TooltipDisplay tooltipDisplay, java.util.function.Consumer<Component> tooltipAdder, net.minecraft.world.item.TooltipFlag flagIn) {
+      Level worldIn = tooltipContext.level();
+      List<Component> list = new java.util.ArrayList<>();
+      try {
       list.add(Component.translatable("info.item.moving.path"));
       for (int i = 0; i <= 6; i++) {
          if (i == 1 || i == 2) {
@@ -165,6 +167,8 @@ public class ItemNpcMovingPath extends Item implements INPCToolItem {
          }
          list.add(Component.translatable("info.item.moving.path." + i));
       }
+   }
+      finally { list.forEach(tooltipAdder); }
    }
 
 }

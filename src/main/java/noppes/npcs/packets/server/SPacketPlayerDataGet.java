@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
@@ -67,14 +67,14 @@ public class SPacketPlayerDataGet extends PacketServerBasic {
    public static void sendPlayerData(EnumPlayerData type, ServerPlayer player, String name) {
       // time
       long time;
-      MinecraftServer server = player.getServer();
+      MinecraftServer server = noppes.npcs.util.Compat.getServer(player);
       if (server == null) { server = CustomNpcs.Server; }
       if (server != null) { time = server.overworld().getGameTime(); }
       else { time = player.level().getGameTime(); }
       Packets.send(player, new PacketOverworldTime(time));
       // data
       Map<String, Integer> map = new HashMap<>();
-      PlayerData playerdata = PlayerDataController.instance.getDataFromUsername(player.getServer(), name);
+      PlayerData playerdata = PlayerDataController.instance.getDataFromUsername(noppes.npcs.util.Compat.getServer(player), name);
       if (playerdata == null && type != EnumPlayerData.Players) {
          NoppesUtilServer.sendScrollData(player, map);
          return;

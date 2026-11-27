@@ -4,11 +4,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.phys.AABB;
@@ -33,7 +34,7 @@ import java.awt.*;
 public class GuiBuilderTools extends GuiBasicContainer<ContainerBuilderSettings>
         implements ITextfieldListener, ITextChangeListener {
 
-    protected static final ResourceLocation inventory = getResource("baseinventory.png");
+    protected static final Identifier inventory = getResource("baseinventory.png");
     protected final ContainerBuilderSettings container;
     protected final BuilderData builder;
     protected int maxRange = 10;
@@ -64,9 +65,9 @@ public class GuiBuilderTools extends GuiBasicContainer<ContainerBuilderSettings>
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int mouseX, int mouseY) {
         if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         matrixStack.translate(guiLeft, guiTop, 1.0f);
         // Region
@@ -75,22 +76,22 @@ public class GuiBuilderTools extends GuiBasicContainer<ContainerBuilderSettings>
             int lineColor = new Color(0xFF808080).getRGB();
             graphics.fill(140, 92, 200, 130, new Color(0xFF404040).getRGB());
             graphics.fill(141, 93, 199, 129, new Color(0xFF606060).getRGB());
-            graphics.blit(inventory, 140, 120, 0, 80, 16, 10); // eye
+            noppes.npcs.client.util.GuiDraw.blit(graphics, inventory, 140, 120, 0, 80, 16, 10); // eye
             // Borders
-            graphics.hLine(4, 170, 132, lineColor);
-            graphics.vLine(170, 131, 212, lineColor);
+            graphics.horizontalLine(4, 170, 132, lineColor);
+            graphics.verticalLine(170, 131, 212, lineColor);
             if (builder.getType() == 2) {
-                graphics.hLine(58, 112, 108, lineColor);
-                graphics.vLine(58, 108, 132, lineColor);
+                graphics.horizontalLine(58, 112, 108, lineColor);
+                graphics.verticalLine(58, 108, 132, lineColor);
             }
             matrixStack.translate(7.0f, 135.0f, 0.0f);
-            graphics.blit(inventory, 0, 0, 0, 0, 162, 76); // player inventory
+            noppes.npcs.client.util.GuiDraw.blit(graphics, inventory, 0, 0, 0, 0, 162, 76); // player inventory
             matrixStack.translate(0.0f, -119.0f, 0.0f);
             // Slots
-            for (int i = 1; i < 10; i++) { graphics.blit(GuiBasic.RESOURCE_SLOT, (i / 6) * 54, ((i < 6 ? 0 : -5) + i - 1) * 24, 0, 0, 18, 18); } // main
-            if (builder.getType() == 2) { graphics.blit(GuiBasic.RESOURCE_SLOT, 54, 96, 0, 0, 18, 18); }
-            graphics.hLine(-3, 106, -2, lineColor);
-            graphics.vLine(106, -13, 117, lineColor);
+            for (int i = 1; i < 10; i++) { noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.RESOURCE_SLOT, (i / 6) * 54, ((i < 6 ? 0 : -5) + i - 1) * 24, 0, 0, 18, 18); } // main
+            if (builder.getType() == 2) { noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.RESOURCE_SLOT, 54, 96, 0, 0, 18, 18); }
+            graphics.horizontalLine(-3, 106, -2, lineColor);
+            graphics.verticalLine(106, -13, 117, lineColor);
             matrixStack.popPose();
 
             // Show Region
@@ -107,23 +108,23 @@ public class GuiBuilderTools extends GuiBasicContainer<ContainerBuilderSettings>
             float scale = size <= 0.0f ? 7.0f : 36.0f / size;
 
             matrixStack.pushPose();
-            RenderSystem.enableBlend();
+            // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
             matrixStack.translate(guiLeft + 170, guiTop + 111, 100.0f);
             matrixStack.scale(scale, scale, scale);
-            matrixStack.mulPose(Axis.YP.rotationDegrees(45.0f));
-            matrixStack.mulPose(Axis.XP.rotationDegrees(30.0f));
-            matrixStack.mulPose(Axis.ZP.rotationDegrees(30.0f));
-            LevelRenderer.renderLineBox(matrixStack, graphics.bufferSource().getBuffer(RenderType.lines()),
+            matrixStack.rotate(Axis.YP.rotationDegrees(45.0f));
+            matrixStack.rotate(Axis.XP.rotationDegrees(30.0f));
+            matrixStack.rotate(Axis.ZP.rotationDegrees(30.0f));
+            noppes.npcs.client.util.RenderUtil.renderLineBox(noppes.npcs.client.util.GuiPose.of(graphics), noppes.npcs.client.util.GuiPip.buffers(graphics).getBuffer(RenderTypes.lines()),
                     new AABB(-0.5d, -0.5d, -0.5d, 0.5d, 0.5d, 0.5d),
-                    1.0f, 1.0f, 1.0f, 1.0f);
+                    1.0f, 1.0f, 1.0f, 1.0f); noppes.npcs.client.util.GuiPip.flush(graphics);
             if (builder.facing == 0) { matrixStack.translate(0.0f, 0.0f, 1.01f); }
             else if (builder.facing == 2) { matrixStack.translate(0.0f, 0.0f, -1.1f); }
-            LevelRenderer.renderLineBox(matrixStack, graphics.bufferSource().getBuffer(RenderType.lines()),
+            noppes.npcs.client.util.RenderUtil.renderLineBox(noppes.npcs.client.util.GuiPose.of(graphics), noppes.npcs.client.util.GuiPip.buffers(graphics).getBuffer(RenderTypes.lines()),
                     new AABB(-0.5d * (double) builder.region[0],
                             -0.5d * (double) builder.region[1], -0.5d * (double) builder.region[2],
                             0.5d * (double) builder.region[0], 0.5d * (double) builder.region[1],
                             0.5d * (double) builder.region[2]),
-                    r, g, b, 1.0f);
+                    r, g, b, 1.0f); noppes.npcs.client.util.GuiPip.flush(graphics);
             matrixStack.popPose();
         }
         matrixStack.popPose();
@@ -175,7 +176,7 @@ public class GuiBuilderTools extends GuiBasicContainer<ContainerBuilderSettings>
                     .setHoverTexts(hover);
         }
         addButton(1, guiLeft + 120, y += 18, true, builder.facing, "builder.fasing.0", "builder.fasing.1", "builder.fasing.2")
-                .setSize(99, 20)
+                .setSizes(99, 20)
                 .setHoverTexts("builder.hover.fasing");
         double[] vs = new double[10];
         double total = 0;
@@ -203,11 +204,11 @@ public class GuiBuilderTools extends GuiBasicContainer<ContainerBuilderSettings>
         }
         if (type < 3) {
             addCheckBox(5, guiLeft + 120, y + 22, "block.minecraft.air", null, builder.addAir)
-                    .setSize(99, 15)
+                    .setSizes(99, 15)
                     .setHoverTexts("schematic.air");
             if (type == 2) {
                 addCheckBox(6, guiLeft + 172, guiTop + 145, "drop.type.all", null, builder.replaceAir)
-                        .setSize(70, 15)
+                        .setSizes(70, 15)
                         .setHoverTexts("schematic.replace");
             }
         }

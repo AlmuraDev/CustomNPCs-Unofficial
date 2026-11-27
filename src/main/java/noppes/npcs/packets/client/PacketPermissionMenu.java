@@ -2,8 +2,7 @@ package noppes.npcs.packets.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.gui.INpcMenuGui;
 import noppes.npcs.shared.common.PacketBasic;
@@ -40,10 +39,9 @@ public class PacketPermissionMenu extends PacketBasic {
     @Override
     public int getChannelId() { return channelId; }
 
-    @OnlyIn(Dist.CLIENT)
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        if (Minecraft.getInstance().screen instanceof INpcMenuGui gui) { gui.setMenuData(display, stats, ai, inventory, advanced); }
+        if (Minecraft.getInstance().gui.screen() instanceof INpcMenuGui gui) { gui.setMenuData(display, stats, ai, inventory, advanced); }
         CustomNpcs.debugData.end("Packets");
     }
 

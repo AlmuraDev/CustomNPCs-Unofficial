@@ -11,8 +11,8 @@ import java.util.UUID;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.eventbus.EventBus;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.bus.EventBus;
+import net.neoforged.fml.ModList;
 import noppes.npcs.api.CustomNPCsException;
 import noppes.npcs.shared.client.gui.util.NoppesStringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -20,7 +20,7 @@ import org.apache.logging.log4j.LogManager;
 public class PixelmonHelper {
 
    public static boolean Enabled = ModList.get().isLoaded("pixelmon");
-   public static EventBus EVENT_BUS;
+   public static Object EVENT_BUS;
    public static Field storageManager;
    private static Object partyStorage;
    private static Method getPartyStorage;
@@ -38,7 +38,7 @@ public class PixelmonHelper {
             Class<?> c;
             if (isReforged()) {
                c = Class.forName("com.pixelmonmod.pixelmon.Pixelmon");
-               EVENT_BUS = (EventBus)c.getDeclaredField("EVENT_BUS").get(null);
+               EVENT_BUS = c.getDeclaredField("EVENT_BUS").get(null);
                c = Class.forName("com.pixelmonmod.pixelmon.api.storage.StorageProxy");
                storageManager = c.getDeclaredField("storageManager");
                storageManager.setAccessible(true);

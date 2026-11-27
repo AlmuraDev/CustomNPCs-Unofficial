@@ -1,156 +1,106 @@
 package noppes.npcs.client;
 
-import com.google.common.collect.ImmutableList;
-import net.minecraft.client.RecipeBookCategories;
-import net.minecraft.client.particle.ParticleEngine;
-import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ParticleType;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.client.event.RegisterRecipeBookCategoriesEvent;
-import net.minecraftforge.client.event.RegisterShadersEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import noppes.npcs.CustomBlocks;
-import noppes.npcs.CustomItems;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomParticleTypes;
-import noppes.npcs.api.ICustomElement;
 import noppes.npcs.client.particles.CustomParticle;
 import noppes.npcs.client.particles.CustomParticleType;
-import noppes.npcs.client.util.ClientRecipeRegister;
-import noppes.npcs.client.util.ShaderData;
-import noppes.npcs.controllers.RecipeController;
-import noppes.npcs.fluids.CustomFluid;
-import noppes.npcs.mixin.client.IRecipeBookCategoriesMixin;
-import noppes.npcs.shared.common.util.LogWriter;
-import noppes.npcs.util.CustomNPCsScheduler;
-import noppes.npcs.util.Util;
+import noppes.npcs.client.util.GuiPip;
+import noppes.npcs.shared.client.model.util.CustomRenderStates;
 
-import javax.annotation.Nonnull;
-import java.io.File;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD, modid = CustomNpcs.MODID, value = Dist.CLIENT)
+/**
+ * Client registrations. 26.3 takes HUD layers, menu screens, render pipelines, picture-in-picture renderers and
+ * render-state data through these events (1.20 did some of it in the client proxy's load). Gone in 26.3: the
+ * recipe book categories (the recipe book is server-driven) and scripts' own shader files.
+ */
+@EventBusSubscriber(modid = CustomNpcs.MODID, value = Dist.CLIENT)
 public class ClientRegisterEvents {
 
-    private static final Map<ResourceLocation, ShaderData> SHADERS = new HashMap<>();
-
-    /** HUD Bar Interface */
+    /** HUD: mail, quest compass, NBT book info (1.20 GUI overlays, below the chat). */
     @SubscribeEvent
-    public static void registerOverlays(RegisterGuiOverlaysEvent event) {
-        event.registerBelow(
-                VanillaGuiOverlay.CHAT_PANEL.id(),
-                "cnpc_mail",
-                ClientEventHandler::renderMailOverlay
-        );
-        event.registerBelow(
-                VanillaGuiOverlay.CHAT_PANEL.id(),
-                "cnpc_compass",
-                ClientEventHandler::renderCompassOverlay
-        );
-        event.registerBelow(
-                VanillaGuiOverlay.CHAT_PANEL.id(),
-                "cnpc_nbtbook",
-                ClientEventHandler::renderNbtBookOverlay
-        );
+    public static void registerOverlays(RegisterGuiLayersEvent event) {
+        event.registerBelow(VanillaGuiLayers.CHAT, Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "mail"), ClientEventHandler::renderMailOverlay);
+        event.registerBelow(VanillaGuiLayers.CHAT, Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "compass"), ClientEventHandler::renderCompassOverlay);
+        event.registerBelow(VanillaGuiLayers.CHAT, Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "nbtbook"), ClientEventHandler::renderNbtBookOverlay);
     }
 
     @SubscribeEvent
-    public static void registerShaders(RegisterShadersEvent event) {
-        File dir = new File(CustomNpcs.Dir, "assets/" + CustomNpcs.MODID + "/shaders/core");
-        for (File file : Util.instance.getFiles(dir, ".json")) {
-            ShaderData shaderData = ShaderData.of(file);
-            try {
-                event.registerShader(
-                        new ShaderInstance(event.getResourceProvider(), shaderData.id, shaderData.format),
-                        shader -> {
-                            shaderData.shader = shader;
-                            SHADERS.put(shaderData.id, shaderData);
-                        }
-                );
-                LogWriter.debug("Load shader \"" + shaderData.id + "\"");
-            }
-            catch (Exception e) { LogWriter.error("Error load shader", e); }
+    public static void registerMenuScreens(RegisterMenuScreensEvent event) { ClientProxy.registerMenuScreens(event); }
+
+    @SubscribeEvent
+    public static void registerPipelines(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(CustomRenderStates.ENTITY_CUTOUT_TRIANGLES);
+    }
+
+    @SubscribeEvent
+    public static void registerPictureInPicture(RegisterPictureInPictureRenderersEvent event) {
+        event.register(GuiPip.State.class, GuiPip.Renderer::new);
+    }
+
+    /** Living entity render states carry their entity, for the render event handlers (marks, chat bubbles). */
+    @SubscribeEvent
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void registerRenderStateModifiers(RegisterRenderStateModifiersEvent event) {
+        event.registerEntityModifier((Class) net.minecraft.client.renderer.entity.LivingEntityRenderer.class,
+                (java.util.function.BiConsumer) (java.util.function.BiConsumer<net.minecraft.world.entity.LivingEntity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState>)
+                        (entity, state) -> state.setRenderData(ClientEventHandler.RENDER_ENTITY, entity));
+    }
+
+    @SubscribeEvent
+    public static void registerReloadListeners(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "lang_pack"), noppes.npcs.client.util.CustomNpcsLangPack.RELOAD_LISTENER);
+    }
+
+    /** Items that 1.20 drew with a BlockEntityWithoutLevelRenderer (item models of type customnpcs:legacy_item). */
+    @SubscribeEvent
+    public static void registerSpecialItemModels(net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent event) {
+        event.register(noppes.npcs.client.renderer.items.LegacyItemSpecialRenderer.ID, noppes.npcs.client.renderer.items.LegacyItemSpecialRenderer.Unbaked.CODEC);
+    }
+
+    /** Custom fluids' still/flowing textures and tint (26.3 fluids render from registered fluid models). */
+    @SubscribeEvent
+    public static void registerFluidModels(net.neoforged.neoforge.client.event.RegisterFluidModelsEvent event) {
+        for (net.minecraft.world.level.material.Fluid fluid : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
+            if (!(fluid instanceof noppes.npcs.fluids.CustomFluid.Source source)) { continue; }
+            noppes.npcs.fluids.CustomFluidType type = source.getFluidType();
+            int tint = type.getTintColor() | 0xFF000000;
+            event.register(new net.minecraft.client.renderer.block.FluidModel.Unbaked(
+                    new net.minecraft.client.resources.model.sprite.Material(type.getStillTexture()),
+                    new net.minecraft.client.resources.model.sprite.Material(type.getFlowingTexture()),
+                    new net.minecraft.client.resources.model.sprite.Material(type.getOverlayTexture()),
+                    (net.minecraft.client.color.block.BlockTintSource) state -> tint), source, source.getFlowing());
         }
     }
 
+    /** Custom cauldrons show their fluid's tint on the tinted content face (1.20 rewrote the baked quads). */
     @SubscribeEvent
-    public static void clientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            for (ICustomElement fluid : CustomBlocks.customfluid.values()) {
-                if (fluid instanceof CustomFluid liquid) {
-                    ItemBlockRenderTypes.setRenderLayer(liquid.getSource(), RenderType.translucent());
-                    ItemBlockRenderTypes.setRenderLayer(liquid.getFlowing(), RenderType.translucent());
-                }
+    public static void registerBlockTints(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.BlockTintSources event) {
+        for (net.minecraft.world.level.block.Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (block instanceof noppes.npcs.blocks.custom.CustomCauldronBlock cauldron
+                    && cauldron.getFluid().getFluidType() instanceof noppes.npcs.fluids.CustomFluidType type) {
+                int tint = type.getTintColor();
+                event.register(java.util.List.of(state -> tint | 0xFF000000), block);
             }
-        });
+        }
     }
 
     @SubscribeEvent
     public static void cnpcsRegisterParticle(RegisterParticleProvidersEvent event) {
-        MutableSpriteSet spriteSet = new MutableSpriteSet();
-        ParticleEngine.SpriteParticleRegistration<CustomParticleType> provider = CustomParticle.Provider::new;
         for (ParticleType<CustomParticleType> particleType: CustomParticleTypes.CUSTOMS.values()) {
-            event.registerSpecial(particleType, provider.create(spriteSet));
+            event.registerSpecial(particleType, new CustomParticle.Provider());
         }
     }
 
-    @SubscribeEvent
-    @SuppressWarnings("ConstantConditions")
-    public static void cnpcsRegisterRecipe(RegisterRecipeBookCategoriesEvent event) {
-        event.registerBookCategories(RecipeController.CRAFTING_CUSTOM_GLOBAL, RecipeBookCategories.CRAFTING_CATEGORIES);
-        event.registerBookCategories(RecipeController.CRAFTING_CUSTOM_ANVIL, ClientRecipeRegister.CRAFTING_CUSTOM_ANVIL_CATEGORIES);
-        CustomNPCsScheduler.runTack(() -> {
-            while (true) {
-                if (CustomItems.wand != null && CustomItems.cloner != null && CustomBlocks.carpenty_item != null) {
-                    try {
-                        ((IRecipeBookCategoriesMixin) (Object) ClientRecipeRegister.CRAFTING_CUSTOM_GLOBAL_CATEGORY).setItemIcons(
-                                ImmutableList.of(new ItemStack(CustomItems.wand), new ItemStack(CustomItems.cloner))
-                        );
-                        ((IRecipeBookCategoriesMixin) (Object) ClientRecipeRegister.CRAFTING_CUSTOM_ANVIL_CATEGORY).setItemIcons(
-                                ImmutableList.of(new ItemStack(CustomBlocks.carpenty_item))
-                        );
-                    } catch (Exception e) {
-                        LogWriter.error(e);
-                    }
-                    break;
-                }
-            }
-        });
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    static class MutableSpriteSet implements SpriteSet {
-        private List<TextureAtlasSprite> sprites;
-
-        @Override
-        public @Nonnull TextureAtlasSprite get(int u, int v) {
-            return sprites.get(u * (sprites.size() - 1) / v);
-        }
-
-        @Override
-        public @Nonnull TextureAtlasSprite get(RandomSource rnd) {
-            return sprites.get(rnd.nextInt(sprites.size()));
-        }
-
-        public void rebind(List<TextureAtlasSprite> atlas) { sprites = ImmutableList.copyOf(atlas); }
-
-    }
-
-    public static ShaderData getShader(ResourceLocation id) { return SHADERS.get(id); }
 
 }

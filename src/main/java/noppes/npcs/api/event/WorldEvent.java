@@ -1,6 +1,6 @@
 package noppes.npcs.api.event;
 
-import net.minecraftforge.event.TickEvent;
+
 import noppes.npcs.api.interfaces.EventFunction;
 import noppes.npcs.api.interfaces.EventName;
 import noppes.npcs.api.IPos;
@@ -49,9 +49,9 @@ public class WorldEvent extends CustomNPCsEvent {
    @EventFunction("worldtick")
    public static class ServerTickEvent extends WorldEvent {
 
-      public TickEvent.ServerTickEvent event;
+      public net.neoforged.neoforge.event.tick.ServerTickEvent event;
 
-      public ServerTickEvent(TickEvent.ServerTickEvent eventIn) {
+      public ServerTickEvent(net.neoforged.neoforge.event.tick.ServerTickEvent eventIn) {
          super(null);
          event = eventIn;
       }

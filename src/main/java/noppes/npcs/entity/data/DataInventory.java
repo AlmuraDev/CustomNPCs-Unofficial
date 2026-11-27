@@ -16,7 +16,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraftforge.common.ForgeHooks;
+import net.neoforged.neoforge.common.CommonHooks;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.NBTTags;
 import noppes.npcs.NoppesUtilPlayer;
@@ -83,25 +83,25 @@ public class DataInventory extends SimpleContainer implements INPCInventory, IDr
    }
 
    public void load(CompoundTag compound) {
-      minExp = compound.getInt("MinExp");
-      maxExp = compound.getInt("MaxExp");
+      minExp = compound.getIntOr("MinExp", 0);
+      maxExp = compound.getIntOr("MaxExp", 0);
       drops.clear();
       armor.clear();
-      armor.putAll(NBTTags.getIItemStackMap(compound.getList("Armor", 10)));
+      armor.putAll(NBTTags.getIItemStackMap(compound.getListOrEmpty("Armor")));
       weapons.clear();
-      weapons.putAll(NBTTags.getIItemStackMap(compound.getList("Weapons", 10)));
+      weapons.putAll(NBTTags.getIItemStackMap(compound.getListOrEmpty("Weapons")));
 
       // New from Unofficial (BetaZavr)
-      if (compound.contains("LootMode", 3)) { lootMode = compound.getInt("LootMode") != 0; }
-      else { lootMode = compound.getBoolean("LootMode"); }
-      saveDropsName = compound.getString("SaveDropsName");
-      limitation = compound.getInt("Limitation");
-      dropType = compound.getInt("DropType");
+      if (NBTTags.has(compound, "LootMode", 3)) { lootMode = compound.getIntOr("LootMode", 0) != 0; }
+      else { lootMode = compound.getBooleanOr("LootMode", false); }
+      saveDropsName = compound.getStringOr("SaveDropsName", "");
+      limitation = compound.getIntOr("Limitation", 0);
+      dropType = compound.getIntOr("DropType", 0);
       if (dropType < 0) { dropType *= -1; }
       if (dropType > 2) { dropType %= 3; }
-      if (compound.contains("DropChance", 9)) { // if old items
-         Map<Integer, IItemStack> d_old = NBTTags.getIItemStackMap(compound.getList("NpcInv", 10));
-         Map<Integer, Integer> dc_old = NBTTags.getIntegerIntegerMap(compound.getList("DropChance", 10));
+      if (NBTTags.has(compound, "DropChance", 9)) { // if old items
+         Map<Integer, IItemStack> d_old = NBTTags.getIItemStackMap(compound.getListOrEmpty("NpcInv"));
+         Map<Integer, Integer> dc_old = NBTTags.getIntegerIntegerMap(compound.getListOrEmpty("DropChance"));
          int i = 0;
          for (int slot : d_old.keySet()) {
             if (dc_old.get(slot) <= 0) { continue; }
@@ -114,9 +114,9 @@ public class DataInventory extends SimpleContainer implements INPCInventory, IDr
             i++;
          }
       } else { // create data
-         for (int i = 0; i < compound.getList("NpcInv", 10).size(); i++) {
+         for (int i = 0; i < compound.getListOrEmpty("NpcInv").size(); i++) {
             DropSet ds = new DropSet(this);
-            ds.load(compound.getList("NpcInv", 10).getCompound(i));
+            ds.load(compound.getListOrEmpty("NpcInv").getCompoundOrEmpty(i));
             ds.pos = i;
             drops.put(ds.pos, ds);
          }
@@ -264,10 +264,12 @@ public class DataInventory extends SimpleContainer implements INPCInventory, IDr
    public void setChanged() { }
 
    @Override
-   public void startOpen(@NotNull Player player) { }
+   public void startOpen(net.minecraft.world.entity.ContainerUser containerUser) {
+      Player player = containerUser instanceof Player containerPlayer ? containerPlayer : null; }
 
    @Override
-   public void stopOpen(@NotNull Player player) { }
+   public void stopOpen(net.minecraft.world.entity.ContainerUser containerUser) {
+      Player player = containerUser instanceof Player containerPlayer ? containerPlayer : null; }
 
    @Override
    public int getExpMin() {
@@ -284,7 +286,7 @@ public class DataInventory extends SimpleContainer implements INPCInventory, IDr
       int exp = minExp;
       if (maxExp - minExp > 0) {
          int f = maxExp - minExp;
-         exp += npc != null ? npc.level().random.nextInt(f) : new Random().nextInt(f);
+         exp += npc != null ? npc.level().getRandom().nextInt(f) : new Random().nextInt(f);
       }
       return exp;
    }
@@ -471,9 +473,7 @@ public class DataInventory extends SimpleContainer implements INPCInventory, IDr
             }
          }
       }
-      int enchant = 0;
-      if (damagesource.getEntity() instanceof Player player) { enchant = EnchantmentHelper.getMobLooting(player); }
-      if (!ForgeHooks.onLivingDrops(npc, damagesource, list, enchant, true)) {
+      if (!CommonHooks.onLivingDrops(npc, damagesource, list, true)) {
          Entity e = Objects.requireNonNullElse(npc, entity);
          for (ItemEntity item : list) {
             if (item == null) { continue; }
@@ -496,7 +496,7 @@ public class DataInventory extends SimpleContainer implements INPCInventory, IDr
                   if (!player.getInventory().add(stack)) { continue; }
                   player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2f, ((player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7f + 1.0f) * 2.0f);
                   player.onItemPickup(e);
-                  if (stack.getCount() <= 0) { e.onRemovedFromWorld(); }
+                  if (stack.getCount() <= 0) { e.discard(); }
                } else {
                   e.setPos(iEntity.getPos().getX(), iEntity.getPos().getY() + iEntity.getMCEntity().getEyeHeight() / 2.0d, iEntity.getPos().getZ());
                   npc.level().addFreshEntity(e);

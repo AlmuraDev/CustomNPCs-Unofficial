@@ -13,10 +13,9 @@ import noppes.npcs.shared.common.util.LogWriter;
 
 public class ArmorersWorkshopHelper {
 
-    @SuppressWarnings({"unused", "unchecked"})
+    @SuppressWarnings({"unused", "unchecked", "rawtypes"})
     public static void onLayerAddEvent(RenderCustomNpc<?, ?> renderer, RenderLayer<?, ?> layer) {
-        if (renderer.npcLayers == null) { renderer.npcLayers = new ArrayList<>(); }
-        renderer.npcLayers.add(layer);
+        ((List) renderer.npcLayers).add(layer);
     }
 
     @SuppressWarnings("unchecked")

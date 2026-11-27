@@ -1,7 +1,7 @@
 package noppes.npcs.util;
 
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 
 import java.util.concurrent.Executors;
@@ -10,13 +10,13 @@ import java.util.concurrent.TimeUnit;
 
 public class CustomNPCsScheduler {
 
-   private static ScheduledExecutorService executor = Executors.newScheduledThreadPool(1);
+   private static ScheduledExecutorService executor = Executors.newScheduledThreadPool(1, r -> { Thread t = new Thread(r, "CustomNpcs Scheduler"); t.setDaemon(true); return t; }); // daemon: must not keep the game alive
 
    public static void runTack(Runnable task) { runTack(task, 0L); }
 
    public static void runTack(Runnable task, long delayMilliSeconds) {
       boolean isServer = Util.instance.getSide() == Dist.DEDICATED_SERVER;
-      if (executor.isShutdown()) { executor = Executors.newScheduledThreadPool(1); }
+      if (executor.isShutdown()) { executor = Executors.newScheduledThreadPool(1, r -> { Thread t = new Thread(r, "CustomNpcs Scheduler"); t.setDaemon(true); return t; }); }
       executor.schedule(() -> {
          if (isServer && CustomNpcs.Server != null) { CustomNpcs.Server.submit(task); }
          else if (!isServer) { Minecraft.getInstance().submit(task); }

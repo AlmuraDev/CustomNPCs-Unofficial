@@ -6,8 +6,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.ChatMessages;
 import noppes.npcs.client.ClientEventHandler;
@@ -31,18 +30,17 @@ public class PacketChatBubble extends PacketBasic {
 
    public static void encode(PacketChatBubble msg, FriendlyByteBuf buf) {
       buf.writeInt(msg.id);
-      buf.writeComponent(msg.message);
+      noppes.npcs.util.Compat.writeComponent(buf, msg.message);
       buf.writeBoolean(msg.showMessage);
    }
 
    public static PacketChatBubble decode(FriendlyByteBuf buf) {
-      return new PacketChatBubble(buf.readInt(), buf.readComponent(), buf.readBoolean());
+      return new PacketChatBubble(buf.readInt(), noppes.npcs.util.Compat.readComponent(buf), buf.readBoolean());
    }
 
    @Override
    public int getChannelId() { return channelId; }
 
-   @OnlyIn(Dist.CLIENT)
    protected void handle() {
       CustomNpcs.debugData.start("Packets");
       ClientLevel level = Minecraft.getInstance().level;

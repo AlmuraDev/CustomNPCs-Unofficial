@@ -5,7 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -35,14 +35,8 @@ public class CustomGuiEntityDisplay extends GuiLabel implements IComponentCustom
       init();
    }
 
-   @SuppressWarnings("deprecation")
-   public static void renderEntity(GuiGraphics graphics, Entity entity, double x, double y, double z, float yaw, float pitch) {
-      Lighting.setupForEntityInInventory();
-      EntityRenderDispatcher entityrenderdispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-      entityrenderdispatcher.setRenderShadow(false);
-      RenderSystem.runAsFancy(() -> entityrenderdispatcher.render(entity, x, y, z, yaw, pitch, graphics.pose(), graphics.bufferSource(), 15728880));
-      graphics.flush();
-      entityrenderdispatcher.setRenderShadow(true);
+   public static void renderEntity(GuiGraphicsExtractor graphics, Entity entity, double x, double y, double z, float yaw, float pitch) {
+      noppes.npcs.client.util.GuiPip.drawEntityAbsolute(graphics, entity, noppes.npcs.client.util.GuiPose.of(graphics).last(), x, y, z, pitch);
    }
 
    @Override
@@ -53,9 +47,9 @@ public class CustomGuiEntityDisplay extends GuiLabel implements IComponentCustom
       setWidth(component.getWidth());
       setHeight(component.getHeight());
       if (component.entityId != -1) {
-         if (minecraft.player != null) { entity = minecraft.player.getCommandSenderWorld().getEntity(component.entityId); }
+         if (minecraft.player != null) { entity = minecraft.player.level().getEntity(component.entityId); }
       } else if (!component.getEntityData().isEmpty()) {
-         if (minecraft.level != null) { entity = EntityType.create(component.getEntityData().getMCNBT(), minecraft.level).orElse(null); }
+         if (minecraft.level != null) { entity = noppes.npcs.util.Compat.createEntity(component.getEntityData().getMCNBT(), minecraft.level); }
       }
       enabled = component.getEnabled();
       visible = component.getVisible();
@@ -65,16 +59,16 @@ public class CustomGuiEntityDisplay extends GuiLabel implements IComponentCustom
    public void setEntity(Entity entityIn) { entity = entityIn; }
 
    @Override
-   public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (!enabled || !visible) { return; }
-      super.render(graphics, mouseX, mouseY, partialTicks);
+      super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
       if (isHovered && component.hasHoverText() && !hoverText.isEmpty() && listener != null) {
          listener.setHoverText(component.getHoverTextList());
       }
    }
 
    @Override
-   protected void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   protected void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       isHovered = false;
       if (!visible) { return; }
       if (component.getBackground()) {
@@ -96,7 +90,7 @@ public class CustomGuiEntityDisplay extends GuiLabel implements IComponentCustom
    }
 
    @SuppressWarnings("deprecation")
-   public static void drawEntity(GuiGraphics graphics, Entity entity, double x, double y, float zoomed, int rotation, int vertical,
+   public static void drawEntity(GuiGraphicsExtractor graphics, Entity entity, double x, double y, float zoomed, int rotation, int vertical,
                                  double xMouse, double yMouse, float guiLeft, float guiTop,
                                  int followCursor, boolean showRiders) {
       if (entity == null) { return; }
@@ -139,44 +133,22 @@ public class CustomGuiEntityDisplay extends GuiLabel implements IComponentCustom
       }
 
       float scaledZoom = 30.0F * scale * zoomed;
-      PoseStack posestack = RenderSystem.getModelViewStack();
-      posestack.translate(0.0F, 0.0F, 1050.0F);
-      posestack.scale(1.0F, 1.0F, -1.0F);
-      RenderSystem.applyModelViewMatrix();
       PoseStack matrixStack = new PoseStack();
       matrixStack.translate(guiLeft + (float)x, guiTop + (float)y, 0.0F);
       matrixStack.scale(scaledZoom, scaledZoom, scaledZoom);
-      matrixStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-      matrixStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
+      matrixStack.rotate(Axis.YP.rotationDegrees(180.0F));
+      matrixStack.rotate(Axis.ZP.rotationDegrees(180.0F));
       if (followCursor == 1) {
-         matrixStack.mulPose(Axis.YN.rotationDegrees((float) rotation));
-         matrixStack.mulPose(Axis.XN.rotationDegrees((float) vertical));
+         matrixStack.rotate(Axis.YN.rotationDegrees((float) rotation));
+         matrixStack.rotate(Axis.XN.rotationDegrees((float) vertical));
       }
-      Lighting.setupForEntityInInventory();
-      EntityRenderDispatcher entityrenderdispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-      entityrenderdispatcher.setRenderShadow(false);
-      RenderSystem.runAsFancy(() -> {
-         if (showRiders) {
-            entity.getPassengersAndSelf().forEach((e) -> {
-               double offset = 0.0D;
-               for(Entity cur = e; cur.getVehicle() != null; offset += cur.getPassengersRidingOffset()) { cur = cur.getVehicle(); }
-               entityrenderdispatcher.render(entity, 0.0D, offset, 0.0D,
-                       0.0F, 1.0F, matrixStack, graphics.bufferSource(), 0xF000F0);
-            });
+      if (showRiders) {
+         for (Entity e : entity.getPassengersAndSelf().toList()) {
+            noppes.npcs.client.util.GuiPip.drawEntityAbsolute(graphics, e, matrixStack.last(),
+                    e.getX() - entity.getX(), e.getY() - entity.getY(), e.getZ() - entity.getZ(), 1.0F);
          }
-         else {
-            entityrenderdispatcher.render(entity, 0.0D, 0.0D, 0.0D,
-                    0.0F, 1.0F, matrixStack, graphics.bufferSource(), 0xF000F0);
-         }
-      });
-
-      graphics.flush();
-      entityrenderdispatcher.setRenderShadow(true);
-      posestack.scale(1.0F, 1.0F, -1.0F);
-      posestack.translate(0.0F, 0.0F, -1050.0F);
-      RenderSystem.applyModelViewMatrix();
-      Lighting.setupFor3DItems();
-      matrixStack.popPose();
+      }
+      else { noppes.npcs.client.util.GuiPip.drawEntityAbsolute(graphics, entity, matrixStack.last(), 0.0D, 0.0D, 0.0D, 1.0F); }
       entity.setYRot(originalYaw);
       entity.setXRot(originalPitch);
       if (livingEntity != null) {

@@ -1,11 +1,7 @@
 package noppes.npcs.api.handler.data;
 
-import com.mojang.serialization.Lifecycle;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.border.WorldBorder;
-import net.minecraft.world.level.dimension.end.EndDragonFight;
 import noppes.npcs.api.INbt;
 import noppes.npcs.api.interfaces.ParamName;
 
@@ -38,23 +34,23 @@ public interface IWorldInfo {
 
     void setMCCustomBossEvents(INbt nbt);
 
-    EndDragonFight.Data getMCEndDragonFightData();
+    INbt getMCEndDragonFightData();
 
-    void setMCEndDragonFightData(EndDragonFight.Data data);
+    void setMCEndDragonFightData(INbt data);
 
-    WorldBorder.Settings getMCWorldBorder();
+    INbt getMCWorldBorder();
 
-    void setMCWorldBorder(WorldBorder.Settings worldBorder);
+    void setMCWorldBorder(INbt worldBorder);
 
     int getMCClearWeatherTime();
 
     void setMCClearWeatherTime(int time);
 
-    Lifecycle getMCWorldGenSettingsLifecycle();
+    String getMCWorldGenSettingsLifecycle();
 
     void setMCWorldGenSettingsLifecycle(boolean isStable);
 
-    Lifecycle getMCLifecycle();
+    String getMCLifecycle();
 
     void setMCLifecycle(String lifecycle);
 
@@ -80,7 +76,7 @@ public interface IWorldInfo {
 
     void setMCWanderingTraderSpawnChance(int chance);
 
-    GameRules getMCGameRules();
+    INbt getMCGameRules();
 
     long getMCSeed();
 
@@ -165,6 +161,10 @@ public interface IWorldInfo {
     int getMCVersionId();
 
     void setMCVersionId(int versionId);
+
+    String getMCGeneratorType();
+
+    void setMCGeneratorType(String type);
 
     void update();
 }

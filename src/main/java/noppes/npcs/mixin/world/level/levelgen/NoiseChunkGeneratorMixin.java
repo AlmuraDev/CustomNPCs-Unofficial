@@ -21,7 +21,9 @@ public class NoiseChunkGeneratorMixin {
       ChunkPos chunkpos = region.getCenter();
       int x = chunkpos.getMinBlockX();
       int z = chunkpos.getMinBlockZ();
-      Biome biome = region.getBiome((new ChunkPos(x, z)).getWorldPosition()).value();
+      // 1.20 used new ChunkPos(x, z) with block coordinates, a chunk far outside the region; 26.3's WorldGenRegion
+      // throws for that ("Requested chunk unavailable"). Use the generating chunk, as vanilla's spawnOriginalMobs does.
+      Biome biome = region.getBiome(chunkpos.getWorldPosition().atY(region.getMaxY())).value();
       NPCSpawning.performLevelGenSpawning(region, biome, x, z, region.getRandom());
    }
 

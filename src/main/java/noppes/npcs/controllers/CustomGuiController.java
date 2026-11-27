@@ -23,7 +23,7 @@ public class CustomGuiController {
             ((CustomGuiWrapper) event.gui).getScriptHandler().run(EnumScriptType.CUSTOM_GUI_BUTTON.function, event);
          }
       }
-      WrapperNpcAPI.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
    public static void onQuickCraft(CustomGuiEvent.SlotEvent event) {
@@ -34,7 +34,7 @@ public class CustomGuiController {
             ((CustomGuiWrapper) event.gui).getScriptHandler().run(EnumScriptType.CUSTOM_GUI_SLOT.function, event);
          }
       }
-      WrapperNpcAPI.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
    public static void onScrollClick(CustomGuiEvent.ScrollEvent event) {
@@ -45,7 +45,7 @@ public class CustomGuiController {
             ((CustomGuiWrapper) event.gui).getScriptHandler().run(EnumScriptType.CUSTOM_GUI_SCROLL.function, event);
          }
       }
-      WrapperNpcAPI.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
    public static boolean onSlotClick(CustomGuiEvent.SlotClickEvent event) {
@@ -56,7 +56,7 @@ public class CustomGuiController {
             ((CustomGuiWrapper) event.gui).getScriptHandler().run(EnumScriptType.CUSTOM_GUI_SLOT_CLICKED.function, event);
          }
       }
-      return WrapperNpcAPI.EVENT_BUS.post(event);
+      return noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
    public static void onClose(CustomGuiEvent.CloseEvent event) {
@@ -67,7 +67,7 @@ public class CustomGuiController {
             ((CustomGuiWrapper) event.gui).getScriptHandler().run(EnumScriptType.CUSTOM_GUI_CLOSED.function, event);
          }
       }
-      WrapperNpcAPI.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
    public static CustomGuiWrapper getOpenGui(Player player) {
@@ -82,7 +82,7 @@ public class CustomGuiController {
             ((CustomGuiWrapper) event.gui).getScriptHandler().run(EnumScriptType.KEY_GUI_UP.function, event);
          }
       }
-      WrapperNpcAPI.EVENT_BUS.post(event);
+      noppes.npcs.util.Compat.post(WrapperNpcAPI.EVENT_BUS, event);
    }
 
 }

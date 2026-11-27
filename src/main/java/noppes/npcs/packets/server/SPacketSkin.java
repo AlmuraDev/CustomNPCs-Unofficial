@@ -4,7 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.controllers.PlayerSkinController;
 import noppes.npcs.shared.common.PacketServerBasic;
@@ -29,7 +29,7 @@ public class SPacketSkin extends PacketServerBasic {
 
     public static void encode(SPacketSkin msg, FriendlyByteBuf buf) {buf.writeNbt(msg.data); }
 
-    public static SPacketSkin decode(FriendlyByteBuf buf) { return new SPacketSkin(buf.readNbt(new NbtAccounter(Long.MAX_VALUE))); }
+    public static SPacketSkin decode(FriendlyByteBuf buf) { return new SPacketSkin(buf.readNbt()); }
 
     @Override
     public int getChannelId() { return channelId; }

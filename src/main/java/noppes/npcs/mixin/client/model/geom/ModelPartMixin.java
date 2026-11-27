@@ -7,6 +7,7 @@ import noppes.npcs.client.ClientProxy;
 import noppes.npcs.client.parts.ModelPartConfig;
 import noppes.npcs.constants.EnumParts;
 import noppes.npcs.mixin.client.renderer.entity.layers.IHumanoidArmorLayerMixin;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -43,33 +44,30 @@ public class ModelPartMixin {
 
    @Unique
    private ModelPartConfig cnpcs$getConfig() {
-      if (ClientProxy.data == null) {
+      if (ClientProxy.data == null || ClientProxy.playerModel == null) {
          return null;
       }
-      HumanoidModel<?> inner = ((IHumanoidArmorLayerMixin<?, ?>) ClientProxy.armorLayer).getInnerModel();
-      HumanoidModel<?> outer = ((IHumanoidArmorLayerMixin<?, ?>) ClientProxy.armorLayer).getOuterModel();
+      // 26.3 overlays (hat, jacket, sleeves, pants) are children of their base part and take its scale with it
+      ArmorModelSet<?> armor = ClientProxy.armorLayer instanceof IHumanoidArmorLayerMixin layer ? layer.getModelSet() : null;
       ModelPart model = (ModelPart) (Object) this;
-      if (model != ClientProxy.playerModel.body && model != ClientProxy.playerModel.jacket && model != outer.body && model != inner.body) {
-         if (model != ClientProxy.playerModel.head && model != ClientProxy.playerModel.hat && model != outer.head) {
-            if (model != ClientProxy.playerModel.leftLeg && model != ClientProxy.playerModel.leftPants && model != outer.leftLeg && model != inner.leftLeg) {
-               if (model != ClientProxy.playerModel.rightLeg && model != ClientProxy.playerModel.rightPants && model != outer.rightLeg && model != inner.rightLeg) {
-                  if (model != ClientProxy.playerModel.leftArm && model != ClientProxy.playerModel.leftSleeve && model != outer.leftArm) {
-                     return model != ClientProxy.playerModel.rightArm && model != ClientProxy.playerModel.rightSleeve && model != outer.rightArm ? null : ClientProxy.data.getPartConfig(EnumParts.ARM_RIGHT);
-                  } else {
-                     return ClientProxy.data.getPartConfig(EnumParts.ARM_LEFT);
-                  }
-               } else {
-                  return ClientProxy.data.getPartConfig(EnumParts.LEG_RIGHT);
-               }
-            } else {
-               return ClientProxy.data.getPartConfig(EnumParts.LEG_LEFT);
-            }
-         } else {
-            return ClientProxy.data.getPartConfig(EnumParts.HEAD);
-         }
-      } else {
-         return ClientProxy.data.getPartConfig(EnumParts.BODY);
+      if (cnpcs$is(model, ClientProxy.playerModel.body, armor, m -> m.body)) { return ClientProxy.data.getPartConfig(EnumParts.BODY); }
+      if (cnpcs$is(model, ClientProxy.playerModel.head, armor, m -> m.head)) { return ClientProxy.data.getPartConfig(EnumParts.HEAD); }
+      if (cnpcs$is(model, ClientProxy.playerModel.leftLeg, armor, m -> m.leftLeg)) { return ClientProxy.data.getPartConfig(EnumParts.LEG_LEFT); }
+      if (cnpcs$is(model, ClientProxy.playerModel.rightLeg, armor, m -> m.rightLeg)) { return ClientProxy.data.getPartConfig(EnumParts.LEG_RIGHT); }
+      if (cnpcs$is(model, ClientProxy.playerModel.leftArm, armor, m -> m.leftArm)) { return ClientProxy.data.getPartConfig(EnumParts.ARM_LEFT); }
+      if (cnpcs$is(model, ClientProxy.playerModel.rightArm, armor, m -> m.rightArm)) { return ClientProxy.data.getPartConfig(EnumParts.ARM_RIGHT); }
+      return null;
+   }
+
+   /** The part is the player model's part or that part of an armor slot's model. */
+   @Unique
+   private static boolean cnpcs$is(ModelPart model, ModelPart playerPart, ArmorModelSet<?> armor, java.util.function.Function<HumanoidModel<?>, ModelPart> part) {
+      if (model == playerPart) { return true; }
+      if (armor == null) { return false; }
+      for (Object slotModel : new Object[] { armor.head(), armor.chest(), armor.legs(), armor.feet() }) {
+         if (slotModel instanceof HumanoidModel<?> humanoid && part.apply(humanoid) == model) { return true; }
       }
+      return false;
    }
 
 }

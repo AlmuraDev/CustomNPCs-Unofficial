@@ -1,5 +1,7 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import java.util.*;
 
 import net.minecraft.ChatFormatting;
@@ -8,8 +10,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.NoppesUtilPlayer;
 import noppes.npcs.api.NpcAPI;
 import noppes.npcs.api.handler.data.IAuction;
@@ -204,30 +205,30 @@ public class AuctionHouse implements IAuction {
     }
 
     public void load(CompoundTag compound, boolean loadLots) {
-        setName(compound.getString("Name"));
-        setDelays(compound.getLong("DelaysMin"), compound.getLong("DelaysMax"));
-        setCommission(compound.getDouble("CommissionMin"), compound.getDouble("CommissionMax"));
-        setCurrencyType(compound.getInt("CurrencyType"));
-        setBidRaise(compound.getDouble("BidRaise"));
-        setInitialBid(compound.getDouble("InitialBid"));
-        setMaxLotsInPlayer(compound.getInt("MaxLotsInPlayer"));
-        setTextureType(compound.getInt("TextureType"));
-        if (compound.contains("LotAvailability", 10)) { lotAvailability.load(compound.getCompound("LotAvailability")); }
-        if (compound.contains("BidBuyoutAvailability", 10)) { bidBuyoutAvailability.load(compound.getCompound("BidBuyoutAvailability")); }
+        setName(compound.getStringOr("Name", ""));
+        setDelays(compound.getLongOr("DelaysMin", 0L), compound.getLongOr("DelaysMax", 0L));
+        setCommission(compound.getDoubleOr("CommissionMin", 0.0D), compound.getDoubleOr("CommissionMax", 0.0D));
+        setCurrencyType(compound.getIntOr("CurrencyType", 0));
+        setBidRaise(compound.getDoubleOr("BidRaise", 0.0D));
+        setInitialBid(compound.getDoubleOr("InitialBid", 0.0D));
+        setMaxLotsInPlayer(compound.getIntOr("MaxLotsInPlayer", 0));
+        setTextureType(compound.getIntOr("TextureType", 0));
+        if (NBTTags.has(compound, "LotAvailability", 10)) { lotAvailability.load(compound.getCompoundOrEmpty("LotAvailability")); }
+        if (NBTTags.has(compound, "BidBuyoutAvailability", 10)) { bidBuyoutAvailability.load(compound.getCompoundOrEmpty("BidBuyoutAvailability")); }
         forbiddenItems.clear();
-        if (compound.contains("ForbiddenItems", 9)) {
-            ListTag list = compound.getList("ForbiddenItems", 10);
+        if (NBTTags.has(compound, "ForbiddenItems", 9)) {
+            ListTag list = compound.getListOrEmpty("ForbiddenItems");
             for (int i = 0; i < list.size(); i++) {
-                forbiddenItems.add(new ForbiddenItem(list.getCompound(i)));
+                forbiddenItems.add(new ForbiddenItem(list.getCompoundOrEmpty(i)));
             }
         }
         if (loadLots) {
             lots.clear();
-            if (compound.contains("Lots", 9)) {
-                ListTag list = compound.getList("Lots", 10);
+            if (NBTTags.has(compound, "Lots", 9)) {
+                ListTag list = compound.getListOrEmpty("Lots");
                 for (int i = 0; i < list.size(); i++) {
                     AuctionLot lot = new AuctionLot(0);
-                    lot.load(list.getCompound(i));
+                    lot.load(list.getCompoundOrEmpty(i));
                     lots.put(lot.getCreationDate(), lot);
                 }
             }
@@ -270,7 +271,6 @@ public class AuctionHouse implements IAuction {
         return auction;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public Component getKey() {
         return Component.empty()
                 .append(Component.literal("ID:" + id + " - ").withStyle(ChatFormatting.GRAY))
@@ -360,15 +360,15 @@ public class AuctionHouse implements IAuction {
 
         public void load(CompoundTag compound) {
             if (compound != null) {
-                setItem(ItemStack.of(compound.getCompound("Item")));
-                ignoreDamage = compound.getBoolean("IgnoreDamage");
-                ignoreNBT = compound.getBoolean("IgnoreNBT");
+                setItem(noppes.npcs.util.Compat.loadStack(compound.getCompoundOrEmpty("Item")));
+                ignoreDamage = compound.getBooleanOr("IgnoreDamage", false);
+                ignoreNBT = compound.getBooleanOr("IgnoreNBT", false);
             }
         }
 
         public CompoundTag save() {
             CompoundTag compound = new CompoundTag();
-            compound.put("Item", inventory.getItem(0).save(new CompoundTag()));
+            compound.put("Item", noppes.npcs.util.Compat.saveStack(inventory.getItem(0)));
             compound.putBoolean("IgnoreDamage", ignoreDamage);
             compound.putBoolean("IgnoreNBT", ignoreNBT);
             return compound;

@@ -1,5 +1,7 @@
 package noppes.npcs.client.gui.mainmenu;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
@@ -47,7 +49,7 @@ public class GuiNpcDisplay
       baseSize = npc.baseSize;
       if (npc instanceof EntityCustomNpc && this.display.getModel() != null) {
          ModelData modeldata = ((EntityCustomNpc) npc).modelData;
-         baseSize = new EntityDimensions(modeldata.entity.getBbWidth(), modeldata.entity.getBbHeight(), false);
+         baseSize = EntityDimensions.scalable(modeldata.entity.getBbWidth(), modeldata.entity.getBbHeight());
       }
       Packets.sendServer(new SPacketMenuGet(EnumMenuType.DISPLAY));
    }
@@ -67,13 +69,13 @@ public class GuiNpcDisplay
       addTextField(0, x1 + 1, y, 206, 20, display.getName())
               .setHoverTexts("display.hover.name");
       addButton(0, x2 + 46, y, false, display.getShowName(), "display.show", "display.hide", "display.showAttacking")
-              .setSize(110, 20)
+              .setSizes(110, 20)
               .setHoverTexts("display.hover.show.name");
       addButton(14, x2, y, "↻")
-              .setSize(20, 20)
+              .setSizes(20, 20)
               .setHoverTexts("display.hover.random.name");
       addButton(15, x2 + 22, y, "⋮")
-              .setSize(20, 20)
+              .setSizes(20, 20)
               .setHoverTexts("display.hover.group.name");
       y += 23;
       addLabel(lID++, x0, y + 5, "gui.title")
@@ -84,7 +86,7 @@ public class GuiNpcDisplay
       addLabel(lID++, x0, y + 5, "display.model")
               .setSize(w, 10);
       addButton(1, x1, y, "selectServer.edit")
-              .setSize(110, 20)
+              .setSizes(110, 20)
               .setHoverTexts("display.hover.set.model");
       int tw = font.width(Component.translatable("display.size"));
       int x3 = x2 - 2 - tw;
@@ -101,11 +103,11 @@ public class GuiNpcDisplay
       addTextField(3, x1 + 1, y, 206, 20, display.skinType == 0 ? display.getSkinTexture() : display.skinType == 1 ? display.getSkinPlayer() : display.getSkinUrl())
               .setHoverTexts("display.hover.skin." + display.skinType);
       addButton(3, x2, y, "mco.template.button.select")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setIsEnabled(display.skinType == 0)
               .setHoverTexts("display.hover.texture.set");
       addButton(2, x2 + 62, y, false, display.skinType, "display.texture", "display.player", "display.url")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setHoverTexts("display.hover.texture.type." + display.skinType);
       y += 23;
       addLabel(lID++, x0, y + 5, "display.cape")
@@ -113,7 +115,7 @@ public class GuiNpcDisplay
       addTextField(8, x1 + 1, y, 206, 20, display.getCapeTexture())
               .setHoverTexts("display.hover.cloak");
       addButton(8, x2, y, "display.selectTexture")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setHoverTexts("display.hover.texture.cloak");
       y += 23;
       addLabel(lID++, x0, y + 5, "display.overlay")
@@ -121,18 +123,18 @@ public class GuiNpcDisplay
       addTextField(9, x1 + 1, y, 206, 20, display.getOverlayTexture())
               .setHoverTexts("display.hover.eyes");
       addButton(9, x2, y, "mco.template.button.select")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setHoverTexts("display.hover.texture.eyes");
       addLabel(lID++, x2 + 63, y + 5, "display.isglowing")
               .setSize(54, 10);
       addYesNo(18, x2 + 116, y, display.isOverlayGlowing())
-              .setSize(40, 20)
+              .setSizes(40, 20)
               .setHoverTexts("display.hover.glint");
       y += 23;
       addLabel(lID++, x0, y + 5, "display.livingAnimation")
               .setSize(w, 10);
       addYesNo(5, x1, y, display.getHasLivingAnimation())
-              .setSize(40, 20)
+              .setSizes(40, 20)
               .setHoverTexts("display.hover.animation");
       tw = font.width(Component.translatable("display.tint"));
       x3 = x2 - 2 - tw;
@@ -148,17 +150,17 @@ public class GuiNpcDisplay
               .setSize(w, 10);
       addButton(4, x2 + 116, y, false, display.getShadowType(),
               "0%", "50%", "100%", "150%")
-              .setSize(40, 20)
+              .setSizes(40, 20)
               .setHoverTexts("display.hover.shadow");
       // Next normal
       y += 23;
       addLabel(lID++, x0, y + 5, "display.visible")
               .setSize(w, 10);
       addButton(7, x1, y, false, display.getVisible(), "gui.yes", "gui.no", "gui.partly")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setHoverTexts("display.hover.visible");
       addButton(16, x1 + 62, y,"availability.name")
-              .setSize(60, 20)
+              .setSizes(60, 20)
               .setIsEnabled(CustomNpcs.EnableInvisibleNpcs && display.getVisible() == 1)
               .setHoverTexts("display.hover.visible." + (CustomNpcs.EnableInvisibleNpcs ? 1 : 0));
       tw = font.width(Component.translatable("display.hitbox"));
@@ -166,7 +168,7 @@ public class GuiNpcDisplay
       addLabel(lID++, x3, y + 5, "display.hitbox")
               .setSize(tw + 1, 10);
       addButton(13, x2, y, true, display.getHitboxState(), "stats.normal", "gui.none", "hair.solid")
-              .setSize(70, 20)
+              .setSizes(70, 20)
               .setHoverTexts("display.hover.interactable");
       // New from Unofficial (BetaZavr)
       addLabel(lID++, x2 + 72, y + 5, "W:")
@@ -191,12 +193,12 @@ public class GuiNpcDisplay
       float[] displaySize = display.getDimensions();
       addTextField(12, x2 + 81, y, 30, 20, df.format(displaySize[0]))
               .setMinMaxDefault(-1.0d, 7.5d, displaySize[0])
-              .setHoverTexts("display.hover.hitbox.width", ("" + Math.round(baseSize.width * 1000.0) / 1000.0).replace(".", ","), ("" + Math.round(hitBoxWidth * 1000.0) / 1000.0).replace(".", ","));
+              .setHoverTexts("display.hover.hitbox.width()", ("" + Math.round(baseSize.width() * 1000.0) / 1000.0).replace(".", ","), ("" + Math.round(hitBoxWidth * 1000.0) / 1000.0).replace(".", ","));
       addLabel(lID++, x2 + 115, y + 5, "H:")
               .setSize(12, 10);
       addTextField(13, x2 + 125, y, 30, 20, df.format(displaySize[1]))
               .setMinMaxDefault(-1.0d, 15.0d, displaySize[1])
-              .setHoverTexts("display.hover.hitbox.height", ("" + Math.round(baseSize.height * 1000.0) / 1000.0).replace(".", ","), ("" + Math.round(hitBoxHeight * 1000.0) / 1000.0).replace(".", ","));
+              .setHoverTexts("display.hover.hitbox.height()", ("" + Math.round(baseSize.height() * 1000.0) / 1000.0).replace(".", ","), ("" + Math.round(hitBoxHeight * 1000.0) / 1000.0).replace(".", ","));
       // Next normal
       y += 23;
       addLabel(lID++, x0, y + 5, "display.bossbar")
@@ -211,7 +213,7 @@ public class GuiNpcDisplay
               .setSize(tw + 1, 10);
       addButton(12, x2, y, true, display.getBossColor(),
               "color.pink", "color.blue", "color.red", "color.green", "color.yellow", "color.purple", "color.white")
-              .setSize(70, 20)
+              .setSizes(70, 20)
               .setHoverTexts("display.hover.bar.color");
    }
 
@@ -255,7 +257,7 @@ public class GuiNpcDisplay
 
    @Override
    public void setGuiData(CompoundTag compound) {
-      if (compound.contains("MarkovGeneratorId", 3)) {
+      if (NBTTags.has(compound, "MarkovGeneratorId", 3)) {
          display.load(compound);
          init();
       }
@@ -290,7 +292,7 @@ public class GuiNpcDisplay
          case 12: {
             float f = textField.getFloat();
             float[] displaySize = display.getDimensions();
-            displaySize[0] = f < 0.0f ? baseSize.width : f;
+            displaySize[0] = f < 0.0f ? baseSize.width() : f;
             display.setDimensions(displaySize[0], displaySize[1]);
             if (f < 0.0f) { textField.setValue(df.format(displaySize[0])); }
             break;
@@ -298,7 +300,7 @@ public class GuiNpcDisplay
          case 13: {
             float f = textField.getFloat();
             float[] displaySize = display.getDimensions();
-            displaySize[1] = f < 0.0f ? baseSize.height : f;
+            displaySize[1] = f < 0.0f ? baseSize.height() : f;
             display.setDimensions(displaySize[0], displaySize[1]);
             if (f < 0.0f) { textField.setValue(df.format(displaySize[1])); }
             break;

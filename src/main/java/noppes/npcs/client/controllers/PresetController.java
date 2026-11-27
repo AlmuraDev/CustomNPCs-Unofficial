@@ -31,10 +31,10 @@ public class PresetController {
       CompoundTag compound = this.loadPreset();
       HashMap<String, Preset> presets = new HashMap<>();
       if (compound != null) {
-         ListTag list = compound.getList("Presets", 10);
+         ListTag list = compound.getListOrEmpty("Presets");
 
          for(int i = 0; i < list.size(); ++i) {
-            CompoundTag comp = list.getCompound(i);
+            CompoundTag comp = list.getCompoundOrEmpty(i);
             Preset preset = new Preset();
             preset.load(comp);
             presets.put(preset.name.toLowerCase(), preset);
@@ -49,13 +49,13 @@ public class PresetController {
       File file;
       try {
          file = new File(this.dir, filename);
-         return !file.exists() ? null : NbtIo.readCompressed(new FileInputStream(file));
+         return !file.exists() ? null : noppes.npcs.util.Compat.readCompressed(new FileInputStream(file));
       } catch (Exception var4) {
          LogWriter.except(var4);
 
          try {
             file = new File(this.dir, filename + "_old");
-            return !file.exists() ? null : NbtIo.readCompressed(new FileInputStream(file));
+            return !file.exists() ? null : noppes.npcs.util.Compat.readCompressed(new FileInputStream(file));
          } catch (Exception var3) {
             LogWriter.except(var3);
             return null;
@@ -78,7 +78,7 @@ public class PresetController {
          File file = new File(this.dir, filename + "_new");
          File file1 = new File(this.dir, filename + "_old");
          File file2 = new File(this.dir, filename);
-         NbtIo.writeCompressed(compound, new FileOutputStream(file));
+         noppes.npcs.util.Compat.writeCompressed(compound, new FileOutputStream(file));
          if (file1.exists()) {
             file1.delete();
          }

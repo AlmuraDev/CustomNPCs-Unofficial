@@ -1,18 +1,20 @@
 package noppes.npcs.client.model.animation;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.common.util.LogWriter;
 import noppes.npcs.util.ValueUtil;
 
 public class AddedPartConfig {
 
-    public ResourceLocation location;
-    public ResourceLocation objUp;
-    public ResourceLocation objDown;
+    public Identifier location;
+    public Identifier objUp;
+    public Identifier objDown;
     public int parentPart = -1;
     public int id;
     public int textureU = 40;
@@ -44,21 +46,21 @@ public class AddedPartConfig {
         isNormal = true;
         textureU = 40;
         textureV = 16;
-        location = new ResourceLocation(CustomNpcs.MODID, "textures/entity/humanmale/steve.png");
+        location = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/entity/humanmale/steve.png");
         objUp = null;
         objDown = null;
     }
 
     public void load(CompoundTag compound) {
-        parentPart = compound.getInt("ParentPart");
-        location = new ResourceLocation(compound.getString("Location"));
-        if (compound.contains("OBJUpLocation", 8)) { objUp = new ResourceLocation(compound.getString("OBJUpLocation")); }
-        if (compound.contains("OBJDownLocation", 8)) { objUp = new ResourceLocation(compound.getString("OBJDownLocation")); }
+        parentPart = compound.getIntOr("ParentPart", 0);
+        location = Identifier.parse(compound.getStringOr("Location", ""));
+        if (NBTTags.has(compound, "OBJUpLocation", 8)) { objUp = Identifier.parse(compound.getStringOr("OBJUpLocation", "")); }
+        if (NBTTags.has(compound, "OBJDownLocation", 8)) { objUp = Identifier.parse(compound.getStringOr("OBJDownLocation", "")); }
         for (int i = 0; i < 5; i++) {
-            try { size[i] = ValueUtil.correctFloat(compound.getList("BaseSize", 5).getFloat(i), -1.0f, 1.0f); } catch (Exception e) { LogWriter.error(e); }
+            try { size[i] = ValueUtil.correctFloat(compound.getListOrEmpty("BaseSize").getFloatOr(i, 0.0F), -1.0f, 1.0f); } catch (Exception e) { LogWriter.error(e); }
             if (i > 2) { continue; }
-            try { pos[i] = ValueUtil.correctFloat(compound.getList("BasePosition", 5).getFloat(i), -1.0f, 1.0f); } catch (Exception e) { LogWriter.error(e); }
-            try { rot[i] = ValueUtil.correctFloat(compound.getList("BaseRotation", 5).getFloat(i), -5.0f, 5.0f); } catch (Exception e) { LogWriter.error(e); }
+            try { pos[i] = ValueUtil.correctFloat(compound.getListOrEmpty("BasePosition").getFloatOr(i, 0.0F), -1.0f, 1.0f); } catch (Exception e) { LogWriter.error(e); }
+            try { rot[i] = ValueUtil.correctFloat(compound.getListOrEmpty("BaseRotation").getFloatOr(i, 0.0F), -5.0f, 5.0f); } catch (Exception e) { LogWriter.error(e); }
         }
     }
 

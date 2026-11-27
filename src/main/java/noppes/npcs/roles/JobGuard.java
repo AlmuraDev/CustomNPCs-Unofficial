@@ -10,7 +10,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.NBTTags;
 import noppes.npcs.api.constants.JobType;
 import noppes.npcs.api.entity.data.role.IJobGuard;
@@ -44,22 +44,22 @@ public class JobGuard extends JobInterface implements IJobGuard {
       super.load(compound);
       type = JobType.GUARD;
       targets.clear();
-      targets.addAll(NBTTags.getStringList(compound.getList("GuardTargets", 10)));
+      targets.addAll(NBTTags.getStringList(compound.getListOrEmpty("GuardTargets")));
       // OLD loads
       if (npc != null) {
-         if (compound.getBoolean("GuardAttackAnimals")) {
-            for (EntityType<?> ent : ForgeRegistries.ENTITY_TYPES.getValues()) {
+         if (compound.getBooleanOr("GuardAttackAnimals", false)) {
+            for (EntityType<?> ent : BuiltInRegistries.ENTITY_TYPE.stream().toList()) {
                String name = ent.getDescriptionId();
-               Entity entityO = ent.create(npc.level());
+               Entity entityO = ent.create(npc.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.COMMAND, true));
                if (entityO != null && entityO.getClass().isAssignableFrom(Animal.class) && !targets.contains(name)) {
                   targets.add(name);
                }
             }
          }
-         if (compound.getBoolean("GuardAttackMobs")) {
-            for (EntityType<?> ent : ForgeRegistries.ENTITY_TYPES.getValues()) {
+         if (compound.getBooleanOr("GuardAttackMobs", false)) {
+            for (EntityType<?> ent : BuiltInRegistries.ENTITY_TYPE.stream().toList()) {
                String name = ent.getDescriptionId();
-               Entity entityO = ent.create(npc.level());
+               Entity entityO = ent.create(npc.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.COMMAND, true));
                if (entityO != null && entityO.getClass().isAssignableFrom(Mob.class) &&
                        !ent.getClass().isAssignableFrom(Creeper.class) &&
                        !targets.contains(name)) {
@@ -67,10 +67,10 @@ public class JobGuard extends JobInterface implements IJobGuard {
                }
             }
          }
-         if (compound.getBoolean("GuardAttackCreepers")) {
-            for (EntityType<?> ent : ForgeRegistries.ENTITY_TYPES.getValues()) {
+         if (compound.getBooleanOr("GuardAttackCreepers", false)) {
+            for (EntityType<?> ent : BuiltInRegistries.ENTITY_TYPE.stream().toList()) {
                String name = ent.getDescriptionId();
-               Entity entityO = ent.create(npc.level());
+               Entity entityO = ent.create(npc.level(), new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.COMMAND, true));
                if (entityO != null && entityO.getClass().isAssignableFrom(Creeper.class) && !targets.contains(name)) {
                   targets.add(name);
                }

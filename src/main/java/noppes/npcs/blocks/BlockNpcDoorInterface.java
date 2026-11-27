@@ -18,12 +18,13 @@ import net.minecraft.world.level.storage.loot.LootParams.Builder;
 
 public abstract class BlockNpcDoorInterface extends DoorBlock implements EntityBlock {
 
-   public BlockNpcDoorInterface(Properties properties) { super(properties, BlockSetType.STONE); }
+   public BlockNpcDoorInterface(Properties properties) { super(BlockSetType.STONE, properties); }
 
    @Override
    @SuppressWarnings("deprecation")
-   public void onRemove(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState newState, boolean isMoving) {
-      super.onRemove(state, level, pos, newState, isMoving);
+   protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean isMoving) {
+      BlockState newState = level.getBlockState(pos);
+      super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
       level.removeBlockEntity(pos);
    }
 
@@ -34,7 +35,7 @@ public abstract class BlockNpcDoorInterface extends DoorBlock implements EntityB
    }
 
    @Override
-   public void playerDestroy(@Nonnull Level level, Player playerIn, @Nonnull BlockPos pos, @Nonnull BlockState state,
+   public void playerDestroy(@Nonnull net.minecraft.server.level.ServerLevel level, @Nonnull net.minecraft.server.level.ServerPlayer playerIn, @Nonnull BlockPos pos, @Nonnull BlockState state,
                              @Nullable BlockEntity blockEntity, @Nonnull ItemStack stack) {
       playerIn.awardStat(Stats.BLOCK_MINED.get(this));
       playerIn.causeFoodExhaustion(0.005F);

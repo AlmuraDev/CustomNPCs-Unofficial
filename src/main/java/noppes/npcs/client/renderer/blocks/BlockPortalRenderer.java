@@ -1,29 +1,23 @@
 package noppes.npcs.client.renderer.blocks;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.blocks.custom.CustomBlockPortal;
-import noppes.npcs.client.ClientRegisterEvents;
 import noppes.npcs.blocks.custom.tiles.CustomTileEntityPortal;
-import noppes.npcs.client.util.ShaderData;
 import org.joml.Matrix4f;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Supplier;
 
-@OnlyIn(Dist.CLIENT)
 public class BlockPortalRenderer<T extends CustomTileEntityPortal> extends BlockRendererInterface<T> {
 
     protected static final Map<String, RenderType> cash = new HashMap<>();
@@ -33,7 +27,7 @@ public class BlockPortalRenderer<T extends CustomTileEntityPortal> extends Block
     }
 
     @Override
-    public void render(@Nullable T te, float partialTicks, @Nonnull PoseStack pose, @Nonnull MultiBufferSource buffer, int packedLight, int packedOverlay) {
+    public void render(@Nullable T te, float partialTicks, @Nonnull PoseStack pose, @Nonnull noppes.npcs.client.util.NopBufferSource buffer, int packedLight, int packedOverlay) {
         if (te != null && te.getBlockState().getBlock() instanceof CustomBlockPortal portal) {
             RenderType renderType = getRenderType(portal.getCustomName(), te.getSkyTexture(), te.getPortalTexture());
             VertexConsumer consumer = buffer.getBuffer(renderType);
@@ -94,46 +88,27 @@ public class BlockPortalRenderer<T extends CustomTileEntityPortal> extends Block
     public static void vertex(VertexConsumer consumer, Matrix4f matrix, float x, float y, float z,
                         float r, float g, float b, float a, int u, int v,
                               int light, int overlay) {
-        consumer.vertex(matrix, x, y, z)
-                .color(r, g, b, a)
-                .uv(u, v)
-                .uv2(light, overlay)
-                .endVertex();
+        consumer.addVertex(matrix, x, y, z)
+                .setColor(r, g, b, a)
+                .setUv(u, v)
+                .setUv2(light, overlay)
+                ;
     }
 
-    public static RenderType getRenderType(String name, ResourceLocation sky, ResourceLocation portal) {
+    public static RenderType getRenderType(String name, Identifier sky, Identifier portal) {
         String key = name + "_" + sky + "_" + portal;
         return cash.computeIfAbsent(key, k -> CustomPortalRenderType.create(name, sky, portal));
     }
 
-    private static class CustomPortalRenderType extends RenderType {
+    /** The end portal pipeline with the portal's own sky and portal textures (scripts' own shaders are gone in 26.3). */
+    private static final class CustomPortalRenderType {
 
-        private CustomPortalRenderType(String name, VertexFormat format, VertexFormat.Mode mode,
-                                       int bufferSize, boolean affectsCrumbling, boolean sortOnUpload,
-                                       Runnable setupState, Runnable clearState) {
-            super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
-        }
-
-        static RenderType create(String name, ResourceLocation sky, ResourceLocation texture) {
-            Supplier<ShaderInstance> shaderSupplier = GameRenderer::getRendertypeEndPortalShader;
-            VertexFormat vertexFormat = DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
-            ShaderData shaderData = ClientRegisterEvents.getShader(new ResourceLocation(CustomNpcs.MODID, name));
-            if (shaderData != null) {
-                shaderSupplier = () -> shaderData.shader;
-                vertexFormat = shaderData.format;
-            }
-            return create(name + "_" + sky.getPath() + "_" + texture.getPath(),
-                    vertexFormat,
-                    VertexFormat.Mode.QUADS, 256, false, false,
-                    RenderType.CompositeState.builder()
-                            .setShaderState(new RenderStateShard.ShaderStateShard(shaderSupplier))
-                            .setTextureState(RenderStateShard.MultiTextureStateShard.builder()
-                                    .add(sky, false, false)
-                                    .add(texture, false, false)
-                                    .build())
-                            .setTransparencyState(TransparencyStateShard.TRANSLUCENT_TRANSPARENCY)
-                            .setLightmapState(new RenderStateShard.LightmapStateShard(true))
-                            .createCompositeState(false));
+        static RenderType create(String name, Identifier sky, Identifier texture) {
+            return RenderType.create(CustomNpcs.MODID + "_portal_" + name + "_" + sky.getPath() + "_" + texture.getPath(),
+                    net.minecraft.client.renderer.rendertype.RenderSetup.builder(RenderPipelines.END_PORTAL)
+                            .withTexture("Sampler0", sky)
+                            .withTexture("Sampler1", texture)
+                            .createRenderSetup());
         }
     }
 

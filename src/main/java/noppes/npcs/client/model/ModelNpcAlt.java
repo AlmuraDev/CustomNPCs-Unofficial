@@ -2,7 +2,7 @@ package noppes.npcs.client.model;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -16,7 +16,7 @@ import noppes.npcs.entity.EntityCustomNpc;
 
 import java.util.*;
 
-public class ModelNpcAlt<T extends EntityCustomNpc> extends PlayerModel<T> {
+public class ModelNpcAlt<T extends EntityCustomNpc> extends PlayerModel {
 
     public static final AnimData editAnimDataSelect = new AnimData();
     public static final Map<Integer, Map<Integer, List<ModelRendererAlt>>> animAddedChildren = new HashMap<>(); // { animation ID, [part ID, list<ModelRender>]}
@@ -58,8 +58,8 @@ public class ModelNpcAlt<T extends EntityCustomNpc> extends PlayerModel<T> {
             // this model
             Minecraft mc = Minecraft.getInstance();
             EntityCustomNpc npc = new EntityCustomNpc(CustomEntities.entityCustomNpc, mc.level);
-            EntityRenderer<? super EntityCustomNpc> render = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(npc);
-            if (render instanceof LivingEntityRenderer<?, ?> livingRender) {
+            EntityRenderer<? super EntityCustomNpc, ?> render = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(npc);
+            if (render instanceof LivingEntityRenderer<?, ?, ?> livingRender) {
                 EntityModel<?> thisModel = livingRender.getModel();
                 // parts
                 if (!animAddedChildren.containsKey(animation.id)) { animAddedChildren.put(animation.id, new TreeMap<>()); }

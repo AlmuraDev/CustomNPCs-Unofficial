@@ -16,7 +16,7 @@ import noppes.npcs.shared.client.model.ModelPlaneRenderer;
 import noppes.npcs.shared.client.model.NopModelPart;
 import org.jetbrains.annotations.NotNull;
 
-public class ModelPony<T extends EntityNpcPony> extends EntityModel<T> {
+public class ModelPony<T extends EntityNpcPony> extends LegacyModel<T> {
 
    public float WingRotateAngleX;
    public float WingRotateAngleY;
@@ -713,7 +713,7 @@ public class ModelPony<T extends EntityNpcPony> extends EntityModel<T> {
    public void renderToBuffer(PoseStack mStack, @NotNull VertexConsumer iVertex, int lightMapUV, int packedOverlayIn, float red, float green, float blue, float alpha) {
       mStack.pushPose();
       if (this.isSleeping) {
-         mStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+         mStack.rotate(Axis.XP.rotationDegrees(90.0F));
          mStack.translate(0.0F, -0.5F, -0.9F);
       }
 

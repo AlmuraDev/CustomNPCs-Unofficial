@@ -3,8 +3,8 @@ package noppes.npcs.client.overlay;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.api.constants.AlignmentType;
 import noppes.npcs.api.overlay.IOverlayTexturedRect;
 
@@ -44,7 +44,7 @@ public class OverlayTexturedRectComponent implements IOverlayRenderComponent {
       minecraft = Minecraft.getInstance();
    }
 
-   public void render(GuiGraphics graphics, int linkSide) {
+   public void render(GuiGraphicsExtractor graphics, int linkSide) {
       int widthWin = Minecraft.getInstance().getWindow().getGuiScaledWidth();
       int heightWin = Minecraft.getInstance().getWindow().getGuiScaledHeight();
       float xPos = x;
@@ -54,14 +54,14 @@ public class OverlayTexturedRectComponent implements IOverlayRenderComponent {
          xPos += alignment.getOffsetX(widthWin / 2);
          yPos += alignment.getOffsetY(heightWin / 2);
       }
-      PoseStack matrixStack = graphics.pose();
+      com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
       matrixStack.pushPose();
       matrixStack.translate(xPos, yPos, (float) id * 0.01F);
       matrixStack.scale(scale, scale, 1.0f);
-      if (layerColor[3] != 0) { RenderSystem.setShaderColor(layerColor[0], layerColor[1], layerColor[2], layerColor[3]); }
-      ResourceLocation resLoc = ResourceLocation.tryParse(texture);
+      if (layerColor[3] != 0) { noppes.npcs.client.util.GuiDraw.setColor(layerColor[0], layerColor[1], layerColor[2], layerColor[3]); }
+      Identifier resLoc = Identifier.tryParse(texture);
       if (texture.isEmpty() || resLoc == null) { graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010); } // no texture
-      else { graphics.blit(resLoc, 0, 0, textureX, textureY, width, height, textureMaxX, textureMaxY); }
+      else { noppes.npcs.client.util.GuiDraw.blit(graphics, resLoc, 0, 0, textureX, textureY, width, height, textureMaxX, textureMaxY); }
       matrixStack.popPose();
    }
 

@@ -4,7 +4,7 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.constants.EnumGuiType;
 import noppes.npcs.constants.EnumRewardType;
@@ -66,7 +66,7 @@ public class SPacketQuestChooseReward extends PacketServerBasic {
                 FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
                 buf.writeInt(id);
                 buf.writeInt(createRewardItems.size());
-                for (ItemStack stack : createRewardItems) { buf.writeItemStack(stack, false); }
+                for (ItemStack stack : createRewardItems) { noppes.npcs.util.Compat.writeItem(buf, stack); }
                 Packets.send(player, new PacketGuiOpen(EnumGuiType.QuestChooseReward, buf));
             }
         }

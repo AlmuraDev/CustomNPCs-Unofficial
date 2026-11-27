@@ -3,13 +3,13 @@ package noppes.npcs.client.gui.questtypes;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -40,22 +40,22 @@ public class SubGuiNpcQuestTypeItem
         implements ITextfieldListener {
 
    public static Screen parent;
-   protected final Map<Integer, ResourceLocation> dataDimIDs = new HashMap<>();
+   protected final Map<Integer, Identifier> dataDimIDs = new HashMap<>();
    protected final @Nonnull QuestObjective task;
    protected final Slot slot;
    protected GuiCustomScrollNop scroll;
 
-   public static Object[] setDimensionsTo(String currentDim, Map<Integer, ResourceLocation> dataDimIDs) {
+   public static Object[] setDimensionsTo(String currentDim, Map<Integer, Identifier> dataDimIDs) {
       int p = 0;
       int i = 1;
       dataDimIDs.clear();
       List<String> dimMap = DimensionController.getLineKeys();
       Object[] dimIDs = new Object[dimMap.size() + 1];
       dimIDs[0] = "minecraft:any";
-      dataDimIDs.put(0, new ResourceLocation("minecraft:any"));
+      dataDimIDs.put(0, Identifier.parse("minecraft:any"));
       for (String line : dimMap) {
          dimIDs[i] = line;
-         dataDimIDs.put(i, new ResourceLocation(line));
+         dataDimIDs.put(i, Identifier.parse(line));
          if (dimIDs[i].equals(currentDim)) { p = i; }
          i++;
       }
@@ -84,19 +84,19 @@ public class SubGuiNpcQuestTypeItem
       addLabel(lId++, x0, y + 2, "quest.takeitems")
               .setSize(113, 10);
       addYesNo(0, x1, y, task.isItemLeave())
-              .setSize(50, 14)
+              .setSizes(50, 14)
               .setHoverTexts("quest.hover.edit.item.leave");
       // ignore damage
       addLabel(lId++, x0, (y += 15) + 2, "gui.ignoreDamage")
               .setSize(113, 10);
       addYesNo(1, x1, y, task.isIgnoreDamage())
-              .setSize(50, 14)
+              .setSizes(50, 14)
               .setHoverTexts("quest.hover.edit.item.ign.dam");
       // ignore nbt
       addLabel(lId++, x0, (y += 15) + 2, "gui.ignoreNBT")
               .setSize(113, 10);
       addYesNo(2, x1, y, task.isItemIgnoreNBT())
-              .setSize(50, 14)
+              .setSizes(50, 14)
               .setHoverTexts("quest.hover.edit.item.ign.nbt");
       // item amount
       addLabel(lId++, x0, (y += 15) + 2, "quest.itemamount")
@@ -124,7 +124,7 @@ public class SubGuiNpcQuestTypeItem
               .setHoverTexts(Component.translatable("quest.hover.compass.pos", "Z").append(compass));
       // tp
       addButton(11, x0 + 150, y - 1, "tp")
-              .setSize(14, 14)
+              .setSizes(14, 14)
               .setHoverTexts("hover.teleport");
       // R
       addLabel(lId++, x0, (y += 14) + 2, "R:")
@@ -138,7 +138,7 @@ public class SubGuiNpcQuestTypeItem
       addTextField(15, x0 + 47, y, 101, 12, task.compassEntityName)
               .setHoverTexts(Component.translatable("quest.hover.compass.entity").append(compass));
       addButton(9, x0 + 150, y - 1, "")
-              .setSize(14, 14)
+              .setSizes(14, 14)
               .setIsAnim(true)
               .setTexture(GuiBasic.ANIMATION_BUTTONS)
               .setUV(220, 96, 36, 36)
@@ -154,7 +154,7 @@ public class SubGuiNpcQuestTypeItem
               Component.translatable("minecraft:any").getString() :
               (String) dimIDs[p];
       addButton(4, x0 + 29, y - 1, false, p, dimIDs)
-              .setSize(74, 16)
+              .setSizes(74, 16)
               .setHoverTexts(Component.translatable("quest.hover.compass.dim", hover).append(compass));
       // region ID
       addLabel(lId, x0 + 105, y + 2, "P:")
@@ -164,15 +164,15 @@ public class SubGuiNpcQuestTypeItem
               .setHoverTexts(Component.translatable("quest.hover.compass.reg", task.regionID).append(compass));
       // set player pos
       addButton(10, x0 + 147, y - 1, "S")
-              .setSize(16, 16)
+              .setSizes(16, 16)
               .setHoverTexts(Component.translatable("quest.hover.compass.set").append(compass));
       // exit
       addButton(66, x0, y = guiTop + imageHeight - 25, "gui.back")
-              .setSize(40, 20)
+              .setSizes(40, 20)
               .setHoverTexts("hover.back");
       // mini map point
       addCheckBox(5, x0 + 42, y + 2, "quest.set.minimap.point", null, task.isSetPointOnMiniMap())
-              .setSize(imageWidth - 52, 16)
+              .setSizes(imageWidth - 52, 16)
               .setHoverTexts("quest.hover.set.minimap.point");
    }
 
@@ -205,7 +205,7 @@ public class SubGuiNpcQuestTypeItem
          } // TP
          case 10: {
             task.pos = player.blockPosition();
-            task.dimension = player.level().dimension().location();
+            task.dimension = player.level().dimension().identifier();
             init();
             break;
          } // set player pos
@@ -215,19 +215,19 @@ public class SubGuiNpcQuestTypeItem
    }
 
    @Override
-   protected void renderBg(@NotNull GuiGraphics graphics, float partialTicks, int x, int y) {
-      graphics.drawCenteredString(font,
+   protected void renderBg(@NotNull GuiGraphicsExtractor graphics, float partialTicks, int x, int y) {
+      graphics.centeredText(font,
               Component.translatable("quest.title." + (task.getEnumType() == EnumQuestTask.ITEM ? "item" : "craft")),
               guiLeft + imageWidth / 2, guiTop - 12, 0xFFFFFFFF);
       if (background != null) {
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
          matrixStack.translate((float) guiLeft, (float) guiTop, 0.0F);
          matrixStack.scale(bgScale, bgScale, bgScale);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         graphics.blit(background, 0, 0, 0, 0, imageWidth - 4, imageHeight);
-         graphics.blit(background, imageWidth - 4, 0, 252, 0, 4, imageHeight);
-         graphics.blit(background, slot.x - 1, slot.y - 1, 7, 112, 18, 18);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, 0, 0, 0, 0, imageWidth - 4, imageHeight);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, imageWidth - 4, 0, 252, 0, 4, imageHeight);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, slot.x - 1, slot.y - 1, 7, 112, 18, 18);
          matrixStack.popPose();
       }
    }

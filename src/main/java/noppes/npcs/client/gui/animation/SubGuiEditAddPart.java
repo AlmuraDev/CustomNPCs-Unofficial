@@ -4,11 +4,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.client.gui.select.SubGuiTextureSelection;
 import noppes.npcs.client.gui.util.GuiNPCInterface;
@@ -34,7 +34,7 @@ import java.util.List;
 
 public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterface implements ITextfieldListener {
 
-    protected static final ResourceLocation backResource = getResource("bgfilled.png");
+    protected static final Identifier backResource = getResource("bgfilled.png");
 
     public final AddedPartConfig addPart;
     public final PartConfig part;
@@ -106,8 +106,8 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
         } // edit
         GuiNpcAnimation.backColor = 0xFFFFFFFF;
 
-        EntityRenderer<? super EntityCustomNpc> render = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(npc);
-        if (render instanceof LivingEntityRenderer<?, ?> livingRender) {
+        EntityRenderer<? super EntityCustomNpc, ?> render = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(npc);
+        if (render instanceof LivingEntityRenderer<?, ?, ?> livingRender) {
             model = (ModelNpcAlt<T>) livingRender.getModel();
         }
         else { model = null; }
@@ -187,7 +187,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (!hasSubGui()) {
             if (minecraft == null) { minecraft = Minecraft.getInstance(); }
             if (w < 0 || h < 0) {
@@ -217,17 +217,17 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
             else { mousePressId = -1; }
             hovered = isMouseHover(mouseX, mouseY, workU + 1, workV + 1, workS - 2, workS - 2);
             // work place
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             matrixStack.pushPose();
             matrixStack.translate(0.0f, 0.0f, -300.0f);
             int tilesWL = imageWidth / 2;
             int tilesWR = imageWidth - tilesWL;
             int tilesHL = imageHeight / 2;
             int tilesHR = imageHeight - tilesHL;
-            graphics.blit(backResource, guiLeft, guiTop, 0, 0, tilesWL, tilesHL);
-            graphics.blit(backResource, guiLeft + tilesWL, guiTop, widthTexture - tilesWR, 0, tilesWR, tilesHL);
-            graphics.blit(backResource, guiLeft, guiTop + tilesHL, 0, heightTexture - tilesHR, tilesWL, tilesHR);
-            graphics.blit(backResource, guiLeft + tilesWL, guiTop + tilesHL, widthTexture - tilesWR, heightTexture - tilesHR, tilesWR, tilesHR);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, backResource, guiLeft, guiTop, 0, 0, tilesWL, tilesHL);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, backResource, guiLeft + tilesWL, guiTop, widthTexture - tilesWR, 0, tilesWR, tilesHL);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, backResource, guiLeft, guiTop + tilesHL, 0, heightTexture - tilesHR, tilesWL, tilesHR);
+            noppes.npcs.client.util.GuiDraw.blit(graphics, backResource, guiLeft + tilesWL, guiTop + tilesHL, widthTexture - tilesWR, heightTexture - tilesHR, tilesWR, tilesHR);
             int color = GuiNpcAnimation.backColor == 0xFF000000 ?
                     new Color(0xFFF080F0).getRGB() :
                     new Color(0xFFF020F0).getRGB();
@@ -236,24 +236,24 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
             // lines
             color = new Color(0xF0404040).getRGB();
             matrixStack.pushPose();
-            graphics.vLine(guiLeft + 126, guiTop + 3,guiTop + imageHeight - 4, color);
-            graphics.vLine(workU - 2, guiTop + 3,guiTop + imageHeight - 4, color);
+            graphics.verticalLine(guiLeft + 126, guiTop + 3,guiTop + imageHeight - 4, color);
+            graphics.verticalLine(workU - 2, guiTop + 3,guiTop + imageHeight - 4, color);
             int y = guiTop + 73;
-            graphics.hLine(guiLeft + 4, guiLeft + 124, y, color);
+            graphics.horizontalLine(guiLeft + 4, guiLeft + 124, y, color);
             if (typeModel == 1) {
                 y += 24;
                 if (typePart == 1) { y += 14; }
                 y += 2;
-                graphics.hLine(guiLeft + 4, guiLeft + 124, y, color);
+                graphics.horizontalLine(guiLeft + 4, guiLeft + 124, y, color);
                 y += 24;
             }
             else { y += 26; }
-            graphics.hLine(guiLeft + 4, guiLeft + 124, y, color);
+            graphics.horizontalLine(guiLeft + 4, guiLeft + 124, y, color);
             y = guiTop + 14;
-            graphics.hLine(guiLeft + 128, workU - 4, y += typePart == 1 ? 67 : 39, color);
-            graphics.hLine(guiLeft + 128, workU - 4, y += 24, color);
-            graphics.hLine(guiLeft + 128, workU - 4, y += 52, color);
-            graphics.hLine(guiLeft + 128, workU - 4, y, color);
+            graphics.horizontalLine(guiLeft + 128, workU - 4, y += typePart == 1 ? 67 : 39, color);
+            graphics.horizontalLine(guiLeft + 128, workU - 4, y += 24, color);
+            graphics.horizontalLine(guiLeft + 128, workU - 4, y += 52, color);
+            graphics.horizontalLine(guiLeft + 128, workU - 4, y, color);
             matrixStack.popPose();
             // texture
             matrixStack.pushPose();
@@ -277,7 +277,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
             if (addPart.location != null) {
                 float scale = 84.0f / 256.0f;
                 matrixStack.pushPose();
-                RenderSystem.enableBlend();
+                // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
                 matrixStack.scale(scale, scale, 1.0f);
                 try { GuiNpcUtil.drawTexturedModalRect(graphics, addPart.location, 0, 0, 256, 256, 256); }
                 catch (Exception ignored) { }
@@ -299,30 +299,30 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
                         ms *= -1;
                     }
                     color = new Color(255, 0, 0, 255 - (int) (0.175d * (double) ms)).getRGB();
-                    graphics.hLine(u0, u4, v0, color);
-                    graphics.hLine(u0, u4, v1, color);
-                    graphics.hLine(u0, u4, v2, color);
-                    graphics.hLine(u0, u4, v0 + 1, color);
-                    graphics.hLine(u0, u4, v1 + 1, color);
-                    graphics.hLine(u0, u4, v2 + 1, color);
-                    graphics.vLine(u0, v0, v2, color);
-                    graphics.vLine(u1, v0, v2, color);
-                    graphics.vLine(u2, v0, v2, color);
-                    graphics.vLine(u3, v0, v2, color);
-                    graphics.vLine(u4, v0, v2, color);
-                    graphics.vLine(u0 + 1, v0, v2, color);
-                    graphics.vLine(u1 + 1, v0, v2, color);
-                    graphics.vLine(u2 + 1, v0, v2, color);
-                    graphics.vLine(u3 + 1, v0, v2, color);
-                    graphics.vLine(u4 + 1, v0, v2, color);
+                    graphics.horizontalLine(u0, u4, v0, color);
+                    graphics.horizontalLine(u0, u4, v1, color);
+                    graphics.horizontalLine(u0, u4, v2, color);
+                    graphics.horizontalLine(u0, u4, v0 + 1, color);
+                    graphics.horizontalLine(u0, u4, v1 + 1, color);
+                    graphics.horizontalLine(u0, u4, v2 + 1, color);
+                    graphics.verticalLine(u0, v0, v2, color);
+                    graphics.verticalLine(u1, v0, v2, color);
+                    graphics.verticalLine(u2, v0, v2, color);
+                    graphics.verticalLine(u3, v0, v2, color);
+                    graphics.verticalLine(u4, v0, v2, color);
+                    graphics.verticalLine(u0 + 1, v0, v2, color);
+                    graphics.verticalLine(u1 + 1, v0, v2, color);
+                    graphics.verticalLine(u2 + 1, v0, v2, color);
+                    graphics.verticalLine(u3 + 1, v0, v2, color);
+                    graphics.verticalLine(u4 + 1, v0, v2, color);
                 }
-                RenderSystem.disableBlend();
+                // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
                 matrixStack.popPose();
             }
             matrixStack.popPose();
             // npc or part
             matrixStack.pushPose();
-            graphics.enableScissor(workU + 1, workV + 1, workU + workS - 2, workV + workS - 2);
+            noppes.npcs.client.util.GuiDraw.scissor(graphics, workU + 1, workV + 1, workU + workS - 2, workV + workS - 2);
             drawWork(graphics);
             graphics.disableScissor();
             matrixStack.popPose();
@@ -333,11 +333,11 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
                     new Color(0xFFFFFFFF).getRGB() :
                     new Color(0xFF000000).getRGB();
             String ts = "x" + dispScale;
-            graphics.drawString(font, ts, workS - 11 - font.width(ts), 1, color, false);
+            graphics.text(font, ts, workS - 11 - font.width(ts), 1, noppes.npcs.client.util.GuiDraw.argb(color), false);
             ts = (int) dispRot[0] + "" + ((char) 176) + "/" + (int) dispRot[1] + ((char) 176) + "/" + (int) dispRot[2] + ((char) 176);
-            graphics.drawString(font, ts, workS - 11 - font.width(ts), workS - 10, color, false);
+            graphics.text(font, ts, workS - 11 - font.width(ts), workS - 10, noppes.npcs.client.util.GuiDraw.argb(color), false);
             ts = (int) dispPos[0] + "/" + (int) dispPos[1];
-            graphics.drawString(font, ts, 11, workS - 10, color, false);
+            graphics.text(font, ts, 11, workS - 10, noppes.npcs.client.util.GuiDraw.argb(color), false);
             matrixStack.popPose();
         }
         super.render(graphics, mouseX, mouseY, partialTicks);
@@ -356,8 +356,8 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
         return wrapper.mouseScrolled(mouseX, mouseY, scrolled) || super.mouseScrolled(mouseX, mouseY, scrolled);
     }
 
-    private void drawWork(GuiGraphics graphics) {
-        PoseStack matrixStack = graphics.pose();
+    private void drawWork(GuiGraphicsExtractor graphics) {
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         // work place
         matrixStack.pushPose();
         matrixStack.translate(0.0f, 0.0f, -300.0f);
@@ -366,7 +366,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
         // draw model
         matrixStack.pushPose();
         postRender(matrixStack);
-        RenderSystem.enableBlend();
+        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
         if (onlyPart) { // new part
             if (partRender != null) {
                 matrixStack.translate(-35.0f, -90.0f, 0.0f);
@@ -391,9 +391,9 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
     private void postRender(PoseStack matrixStack) {
         matrixStack.translate(workU + workS / 2.0f, workV + workS / 2.0f, 100.0f * dispScale); // center
         matrixStack.translate(dispPos[0], dispPos[1], 0.0f);
-        matrixStack.mulPose(Axis.YP.rotationDegrees(dispRot[0]));
-        matrixStack.mulPose(Axis.XP.rotationDegrees(dispRot[1]));
-        matrixStack.mulPose(Axis.ZP.rotationDegrees(dispRot[2]));
+        matrixStack.rotate(Axis.YP.rotationDegrees(dispRot[0]));
+        matrixStack.rotate(Axis.XP.rotationDegrees(dispRot[1]));
+        matrixStack.rotate(Axis.ZP.rotationDegrees(dispRot[2]));
         matrixStack.scale(dispScale, dispScale, dispScale);
         matrixStack.translate(0.0f, 25.0f, 0.0f);
     }
@@ -460,7 +460,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
         String hover = "info.item.cloner.empty.0";
         if (parent.frame.parts.containsKey(addPart.parentPart)) { hover = parent.frame.parts.get(addPart.parentPart).name; }
         addButton(0, x, y, true, p, dataPartIDs.keySet())
-                .setSize(83, 12)
+                .setSizes(83, 12)
                 .setHoverTexts(Component.translatable("animation.add.part.hover.part.ids", Component.translatable(hover).getString()));
         addTextField(1, x + 83 + 2, y, 35, 12, "" + addPart.parentPart)
                 .setMinMaxDefault(-1, Integer.MAX_VALUE, addPart.parentPart)
@@ -468,7 +468,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
         // model type
         addLabel(lId++, x + 1, (y += 24) - 10, Component.translatable("gui.model").append(":"));
         addButton(3, x, y, false, typeModel, "gui.normal", "gui.obj")
-                .setSize(50, 10)
+                .setSizes(50, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -477,7 +477,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
         // part type
         addLabel(lId++, x + 56, y - 10, Component.translatable("gui.type").append(":"));
         addButton(4, x + 55, y, false, typePart, "gui.normal", "gui.joint")
-                .setSize(50, 10)
+                .setSizes(50, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -580,7 +580,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
                 .setHoverTexts("animation.add.part.hover.rot", "Z");
         // only
         addButton(1, workU + workS / 2 - 25, workV + workS + 1, false, onlyPart ? 1 : 0, "gui.normal", "gui.only")
-                .setSize(50, 10)
+                .setSizes(50, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -588,7 +588,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
                 .setHoverTexts("animation.add.part.hover.only");
         // back color
         addButton(2, workU + 2, workV + 2, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setColor(GuiNpcAnimation.backColor == 0xFF000000 ?  new Color(0xFF00FFFF).getRGB() :  new Color(0xFF008080).getRGB())
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
@@ -597,7 +597,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
                 .setHoverTexts("animation.hover.color");
         // reset scale
         addButton(18, workU + workS - 10, workV + 2, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -605,7 +605,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
                 .setHoverTexts("animation.hover.reset.scale");
         // reset pos
         addButton(19, workU + 2, workV + workS - 10, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -613,7 +613,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
                 .setHoverTexts("animation.hover.reset.pos");
         // reset rot
         addButton(20, workU + workS - 10, workV + workS - 10, "")
-                .setSize(8, 8)
+                .setSizes(8, 8)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -621,7 +621,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
                 .setHoverTexts("animation.hover.reset.rot");
         // exit
         addButton(66, guiLeft + 5, guiTop + imageHeight - 15, "gui.back")
-                .setSize(50, 10)
+                .setSizes(50, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -629,7 +629,7 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
                 .setHoverTexts("hover.back");
         // done
         addButton(65, guiLeft + imageWidth - 54, guiTop + imageHeight - 15, "gui.done")
-                .setSize(50, 10)
+                .setSizes(50, 10)
                 .setTexture(ANIMATION_BUTTONS)
                 .setDefBack(false)
                 .setIsAnim(true)
@@ -694,24 +694,24 @@ public class SubGuiEditAddPart<T extends EntityCustomNpc> extends GuiNPCInterfac
             case 2: {
                 String text = textField.getValue();
                 if (text.isEmpty()) { addPart.objUp = null; }
-                else { addPart.objUp = new ResourceLocation(text); }
+                else { addPart.objUp = Identifier.parse(text); }
                 init();
                 break;
             } // obj up
             case 3: {
                 String text = textField.getValue();
                 if (text.isEmpty()) { addPart.objDown = null; }
-                else { addPart.objDown = new ResourceLocation(text); }
+                else { addPart.objDown = Identifier.parse(text); }
                 init();
                 break;
             } // obj up
             case 4: {
                 String text = textField.getValue();
                 if (text.isEmpty()) {
-                    addPart.location = new ResourceLocation(CustomNpcs.MODID, "textures/entity/humanmale/steve.png");
+                    addPart.location = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/entity/humanmale/steve.png");
                     textField.setValue(addPart.location.toString());
                 }
-                else { addPart.location = new ResourceLocation(text); }
+                else { addPart.location = Identifier.parse(text); }
                 init();
                 break;
             } // texture

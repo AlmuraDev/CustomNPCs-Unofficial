@@ -4,10 +4,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.constants.GuiComponentType;
@@ -19,7 +19,7 @@ import javax.annotation.Nonnull;
 
 public class GuiMenuTopButton extends GuiButtonNop {
 
-   public static final ResourceLocation resource = new ResourceLocation(CustomNpcs.MODID, "textures/gui/menutopbutton.png");
+   public static final Identifier resource = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/menutopbutton.png");
    public boolean rotated = false;
 
    public GuiMenuTopButton(IGuiInterface gui, int id, Object label, int x, int y) {
@@ -31,18 +31,18 @@ public class GuiMenuTopButton extends GuiButtonNop {
    }
 
    @Override
-   public void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void renderWidget(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (visible) {
-         PoseStack matrixStack = graphics.pose();
+         com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
          matrixStack.pushPose();
-         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderSystem.setShaderTexture(0, texture != null ? texture : resource);
+         // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
+         noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+         noppes.npcs.client.util.GuiDraw.bindTexture( texture != null ? texture : resource);
          int h = height - (isFocused() ? 0 : 2);
          isHovered = mouseX >= getX() && mouseY >= getY() && mouseX < getX() + getWidth() && mouseY < getY() + h;
          if (render != null) { render.onRender(this, graphics, mouseX, mouseY, partialTicks); }
          else {
-            if (rotated) { matrixStack.mulPose(Axis.XP.rotationDegrees(90.0F)); }
+            if (rotated) { matrixStack.rotate(Axis.XP.rotationDegrees(90.0F)); }
             int x = getX();
             int y = getY();
             int state = getState();
@@ -51,22 +51,22 @@ public class GuiMenuTopButton extends GuiButtonNop {
                graphics.fill(x, y, x + width, y + h, 0xFFA0A0A0);
             }
             if (layerColor != 0) {
-               RenderSystem.setShaderColor((float) FastColor.ARGB32.red(layerColor) / 255.0f,
-                       (float) FastColor.ARGB32.green(layerColor) / 255.0f,
-                       (float) FastColor.ARGB32.blue(layerColor) / 255.0f,
-                       (float) FastColor.ARGB32.alpha(layerColor) / 255.0f);
+               noppes.npcs.client.util.GuiDraw.setColor((float) ARGB.red(layerColor) / 255.0f,
+                       (float) ARGB.green(layerColor) / 255.0f,
+                       (float) ARGB.blue(layerColor) / 255.0f,
+                       (float) ARGB.alpha(layerColor) / 255.0f);
             }
             if (texture == null) {
-               graphics.blit(resource, getX(), getY(), 0, state * 20, getWidth() / 2, h);
-               graphics.blit(resource, getX() + getWidth() / 2, getY(), 200 - getWidth() / 2, state * 20, getWidth() / 2, h);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, resource, getX(), getY(), 0, state * 20, getWidth() / 2, h);
+               noppes.npcs.client.util.GuiDraw.blit(graphics, resource, getX() + getWidth() / 2, getY(), 200 - getWidth() / 2, state * 20, getWidth() / 2, h);
             }
             else {
                matrixStack.pushPose();
                if (isSimple) {
                   int w0 = width / 2;
                   int w1 = width - w0;
-                  graphics.blit(texture, x, y, txrX, txrY + state * h, w0, h);
-                  graphics.blit(texture, x + w0, y, txrX + txrW - w0, txrY + state * h, w1, h);
+                  noppes.npcs.client.util.GuiDraw.blit(graphics, texture, x, y, txrX, txrY + state * h, w0, h);
+                  noppes.npcs.client.util.GuiDraw.blit(graphics, texture, x + w0, y, txrX + txrW - w0, txrY + state * h, w1, h);
                }
                else {
                   boolean isPrefabricated = txrW == 0;
@@ -78,10 +78,10 @@ public class GuiMenuTopButton extends GuiButtonNop {
                   matrixStack.scale(scaleW, scaleH, 1.0f);
                   if (isPrefabricated) {
                      tw = (int) (((float) width / 2.0f) / scaleH);
-                     graphics.blit(texture, 0, 0, txrX, txrY + state * th, tw, th);
-                     graphics.blit(texture, tw, 0, txrX + 200 - tw, txrY + state * th, tw, th);
+                     noppes.npcs.client.util.GuiDraw.blit(graphics, texture, 0, 0, txrX, txrY + state * th, tw, th);
+                     noppes.npcs.client.util.GuiDraw.blit(graphics, texture, tw, 0, txrX + 200 - tw, txrY + state * th, tw, th);
                   } else {
-                     graphics.blit(texture, 0, 0, txrX, txrY + state * th, tw, th);
+                     noppes.npcs.client.util.GuiDraw.blit(graphics, texture, 0, 0, txrX, txrY + state * th, tw, th);
                   }
                }
                matrixStack.popPose();
@@ -95,7 +95,7 @@ public class GuiMenuTopButton extends GuiButtonNop {
 
    @Override
    public int getState() {
-      boolean lbm = ((IMouseHandlerMixin) Minecraft.getInstance().mouseHandler).getActiveButton() == 0;
+      boolean lbm = noppes.npcs.client.util.InputCompat.activeButton() == 0;
       if (texture == null) {
          return isFocused() ? 0 : (isHovered && active ? 2 : 1);
       }

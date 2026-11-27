@@ -133,7 +133,7 @@ public class ModData {
                 t + "8 key 'AABB'; type: 'ListTag'; format: '[]'; listType: 'Double'; tagFormat: '4.9e-324'<>'0.000000000'<>'1.7976931348623157e+308'; size: '6 min'; des - 'Can be excluded' Use this if you want to specify the exact dimensions of a block's hitbox:\n" +
                 t + " [X min, Y min, Z min, X max, Y max, Z max]\n" +
                 t + "9 key 'Property'; type: 'CompoundTag'; format: '{}'; des - 'Can be excluded' Custom block state property for advanced block behavior:\n" +
-                t + " 9.01 key 'Type'; type: 'Byte'; format: '1b'<>'4b'; des - 'Required if specified' Property type: 1=BooleanProperty, 3=IntegerProperty, 4=DirectionProperty (horizontal facing);\n" +
+                t + " 9.01 key 'Type'; type: 'Byte'; format: '1b'<>'4b'; des - 'Required if specified' Property type: 1=BooleanProperty, 3=IntegerProperty, 4=EnumProperty (horizontal facing);\n" +
                 t + " 9.02 key 'Name'; type: 'String'; format: '\"value\"'; des - 'Required if specified' Property name for blockstate; example: 'facing', 'powered', 'age';\n" +
                 t + " 9.03 key 'Min'; type: 'Integer'; format: '-2147483648'<>'0'<>'2147483647'; des - 'Required for Type=3' Minimum value for IntegerProperty;\n" +
                 t + " 9.04 key 'Max'; type: 'Integer'; format: '-2147483648'<>'0'<>'2147483647'; des - 'Required for Type=3' Maximum value for IntegerProperty;\n" +
@@ -160,7 +160,7 @@ public class ModData {
                 t + "- key names must match exactly (even the case of the characters);\n" +
                 t + "- Keys: 'RegistryName', 'BlockType', 'IsPassable', 'IsLadder', 'IsValidSpawn', 'ShowInCreative', 'Properties', 'AABB' - see description of block 'blockexample';\n" +
                 t + "8 key 'Property'; type: 'CompoundTag'; format: '{}'; des - 'Required' Block state property defining the facing direction:\n" +
-                t + " 8.01 key 'Type'; type: 'Byte'; format: '4b'; des - 'Required' Must be 4 for DirectionProperty (horizontal facing);\n" +
+                t + " 8.01 key 'Type'; type: 'Byte'; format: '4b'; des - 'Required' Must be 4 for EnumProperty (horizontal facing);\n" +
                 t + " 8.02 key 'Name'; type: 'String'; format: '\"value\"'; default: 'facing'; des - 'Required' Property name for blockstate; standard: 'facing';\n" +
                 t + "- The block will automatically rotate its hitbox (AABB) based on facing direction (NORTH default, rotates for EAST/SOUTH/WEST);";
         compound.putString("-Description", sb);
@@ -360,8 +360,8 @@ public class ModData {
         String sb = "Tags for creating a portal block:\n" +
                 t + "- key names must match exactly (even the case of the characters);\n" +
                 t + "- Keys: 'RegistryName', 'BlockType', 'IsLadder', 'IsValidSpawn', 'Properties', 'AABB' - see description of block 'blockexample';\n" +
-                t + "8 key 'DimensionID'; type: 'String'; format: '\"value\"'; default: 'minecraft:overworld'; des - 'Required' Target dimension ResourceLocation for teleportation; example: 'minecraft:the_nether', 'customnpcs:custom_dimension';\n" +
-                t + "9 key 'HomeDimensionID'; type: 'String'; format: '\"value\"'; default: 'minecraft:overworld'; des - 'Can be excluded' Return dimension ResourceLocation (0 = Overworld, -1 = Nether, 1 = End); example: 'minecraft:overworld';\n" +
+                t + "8 key 'DimensionID'; type: 'String'; format: '\"value\"'; default: 'minecraft:overworld'; des - 'Required' Target dimension Identifier for teleportation; example: 'minecraft:the_nether', 'customnpcs:custom_dimension';\n" +
+                t + "9 key 'HomeDimensionID'; type: 'String'; format: '\"value\"'; default: 'minecraft:overworld'; des - 'Can be excluded' Return dimension Identifier (0 = Overworld, -1 = Nether, 1 = End); example: 'minecraft:overworld';\n" +
                 t + "10 key 'RenderData'; type: 'CompoundTag'; format: '{}'; des - 'Can be excluded' Visual effect settings for the portal:\n" +
                 t + " 10.01 key 'SpawnParticle'; type: 'String'; format: '\"value\"'; default: 'CRIT'; des - 'Can be excluded' Particle type spawned inside portal; options: CRIT, PORTAL, ENCHANT, END_ROD, etc. (any registered SimpleParticleType);\n" +
                 t + " 10.02 key 'Transparency'; type: 'Float'; format: '0.15f'<>'1.0f'; min: '0.15f'; max: '1.0f'; default: '0.5f'; des - 'Can be excluded' Portal block transparency (0.15 = nearly invisible, 1.0 = opaque); values clamped to range;";
@@ -505,7 +505,7 @@ public class ModData {
         tier.putInt("Enchantability", 25);
         tier.putFloat("Efficiency", 6.0f);
         tier.putDouble("EntityDamage", 2.5d);
-        tier.put("RepairItem", (new ItemStack(Blocks.GOLD_ORE)).save(new CompoundTag()));
+        tier.put("RepairItem", noppes.npcs.util.Compat.stackTag(Blocks.GOLD_ORE));
         tier.putString("RepairItemTag", ItemTags.GOLD_ORES.location().toString());
         compound.put("Tier", tier);
 
@@ -563,7 +563,7 @@ public class ModData {
         tier.putInt("Enchantability", 25);
         tier.putFloat("Efficiency", 4.0f);
         tier.putDouble("EntityDamage", 0.0d);
-        tier.put("RepairItem", (new ItemStack(Items.GOLD_NUGGET)).save(new CompoundTag()));
+        tier.put("RepairItem", noppes.npcs.util.Compat.stackTag(Items.GOLD_NUGGET));
         tier.putString("RepairItemTag", "obsidian");
         compound.put("Tier", tier);
 
@@ -605,7 +605,7 @@ public class ModData {
         tier.putInt("Enchantability", 28);
         tier.putFloat("Efficiency", 4.25f);
         tier.putDouble("EntityDamage", 5.0d);
-        tier.put("RepairItem", (new ItemStack(Items.GOLD_NUGGET)).save(new CompoundTag()));
+        tier.put("RepairItem", noppes.npcs.util.Compat.stackTag(Items.GOLD_NUGGET));
         tier.putString("RepairItemTag", "obsidian");
         compound.put("Tier", tier);
 
@@ -631,7 +631,7 @@ public class ModData {
         compound.putByte("ItemType", (byte) 3);
         compound.putString("Material", "GOLD");
 
-        compound.put("RepairItem", (new ItemStack(Items.GOLD_NUGGET)).save(new CompoundTag()));
+        compound.put("RepairItem", noppes.npcs.util.Compat.stackTag(Items.GOLD_NUGGET));
 
         CompoundTag properties = new CompoundTag();
         properties.putInt("MaxStackSize", 1);
@@ -708,7 +708,7 @@ public class ModData {
         compound.putByte("ItemType", (byte) 3);
         compound.putString("Material", "IRON");
 
-        compound.put("RepairItem", (new ItemStack(Items.IRON_INGOT)).save(new CompoundTag()));
+        compound.put("RepairItem", noppes.npcs.util.Compat.stackTag(Items.IRON_INGOT));
 
         CompoundTag properties = new CompoundTag();
         properties.putInt("MaxStackSize", 1);
@@ -1167,7 +1167,7 @@ public class ModData {
         compound.putString("RegistryName", "shieldexample");
         compound.putByte("ItemType", (byte) 4);
         compound.putInt("Enchantability", 15);
-        compound.put("RepairItem", (new ItemStack(Items.IRON_NUGGET)).save(new CompoundTag()));
+        compound.put("RepairItem", noppes.npcs.util.Compat.stackTag(Items.IRON_NUGGET));
 
         CompoundTag properties = new CompoundTag();
         properties.putInt("MaxStackDamage", 6500);
@@ -1193,7 +1193,7 @@ public class ModData {
         compound.putBoolean("SetFlame", false);
         compound.putFloat("CritChance", 0.25f);
         compound.putFloat("DrawstringSpeed", 20.0f);
-        compound.put("RepairItem", (new ItemStack(Items.OAK_PLANKS)).save(new CompoundTag()));
+        compound.put("RepairItem", noppes.npcs.util.Compat.stackTag(Items.OAK_PLANKS));
 
         CompoundTag properties = new CompoundTag();
         properties.putInt("MaxStackDamage", 1250);
@@ -1272,7 +1272,7 @@ public class ModData {
         compound.putString("RegistryName", "fishingrodexample");
         compound.putByte("ItemType", (byte) 8);
         compound.putInt("Enchantability", 5);
-        compound.put("RepairItem", (new ItemStack(Items.STICK)).save(new CompoundTag()));
+        compound.put("RepairItem", noppes.npcs.util.Compat.stackTag(Items.STICK));
         compound.putInt("AddSpeedBonus", -1);
         compound.putInt("AddLuckBonus", 1);
         compound.putInt("FishingLineColor", 0xFF00EA);
@@ -1313,7 +1313,7 @@ public class ModData {
 
         compound.putInt("BaseDelay", 200);
         compound.putInt("Duration", 20);
-        compound.put("CureItem", (new ItemStack(Items.CARROT)).save(new CompoundTag()));
+        compound.put("CureItem", noppes.npcs.util.Compat.stackTag(Items.CARROT));
 
         ListTag potionModifiers = new ListTag();
         potionModifiers.add(getExamplePotionModifier());

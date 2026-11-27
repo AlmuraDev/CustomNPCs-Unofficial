@@ -35,8 +35,8 @@ public class JobSpawnerCloneData implements IJobSpawner.IJobSpawnerData {
             CompoundTag compound = ServerCloneController.Instance.getCloneData(null, name, tab);
             if (compound != null) {
                 ServerCloneController.Instance.cleanTags(compound);
-                Optional<Entity> entityO = EntityType.create(compound, parent.level());
-                title = entityO.map(Entity::getName).orElse(Component.literal(compound.getString("id")));
+                Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, parent.level()));
+                title = entityO.map(Entity::getName).orElse(Component.literal(compound.getStringOr("id", "")));
             }
             else { title = Component.literal("NotFound"); }
         }
@@ -57,7 +57,7 @@ public class JobSpawnerCloneData implements IJobSpawner.IJobSpawnerData {
         CompoundTag compound = ServerCloneController.Instance.getCloneData(null, name, tab);
         if (compound != null) {
             ServerCloneController.Instance.cleanTags(compound);
-            Optional<Entity> entityO = EntityType.create(compound, parent.level());
+            Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(compound, parent.level()));
             return entityO.map(entity -> Objects.requireNonNull(NpcAPI.Instance()).getIEntity(entity)).orElse(null);
         }
         return null;
@@ -72,8 +72,8 @@ public class JobSpawnerCloneData implements IJobSpawner.IJobSpawnerData {
     }
 
     public void load(@Nonnull CompoundTag nbt) {
-        tab = nbt.getInt("tab");
-        name = nbt.getString("name");
+        tab = nbt.getIntOr("tab", 0);
+        name = nbt.getStringOr("name", "");
     }
 
     public @Nonnull CompoundTag save() {

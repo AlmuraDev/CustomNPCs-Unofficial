@@ -12,7 +12,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomEntities;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.entity.EntityNPCInterface;
@@ -47,7 +47,7 @@ public class GuiCreationEntities extends GuiCreationScreenInterface implements I
                  resetToSelected = true;
                  npc.reset();
                  init();
-              }).setSize(120, 20));
+              }).setSizes(120, 20));
       if (scroll == null) {
          List<Component> list = new ArrayList<>();
          LinkedHashMap<Integer, List<Component>> hts = new LinkedHashMap<>();
@@ -91,7 +91,7 @@ public class GuiCreationEntities extends GuiCreationScreenInterface implements I
       add(scroll.setPos(guiLeft, guiTop + 68)
               .setSize(120, imageHeight - 96));
       addLabel(110, guiLeft + 124, guiTop + 5, "gui.simpleRenderer")
-              .setSize(134, 10)
+              .setSizes(134, 10)
               .setColor(CustomNpcs.MainColor.getRGB());
       add(new GuiButtonYesNo(this, 110, guiLeft + 260, guiTop, playerdata.simpleRender,
               (b) -> playerdata.simpleRender = ((GuiButtonYesNo)b).getBoolean()));
@@ -101,7 +101,7 @@ public class GuiCreationEntities extends GuiCreationScreenInterface implements I
    public void scrollClicked(GuiCustomScrollNop scroll) {
       if (!scroll.hasSelected()) { playerdata.setEntity(null); }
       else {
-         playerdata.setEntity(ForgeRegistries.ENTITY_TYPES.getKey(types.get(scroll.getNormalSelected())));
+         playerdata.setEntity(BuiltInRegistries.ENTITY_TYPE.getKey(types.get(scroll.getNormalSelected())));
          if (scroll.getNormalSelected().getContents() instanceof TranslatableContents trComp && trComp.getKey().contains("geckoaddon")) {
             npc.display.setSkinTexture(CustomNpcs.MODID + ":textures/entity/humanmale/steve.png");
          }
@@ -109,10 +109,10 @@ public class GuiCreationEntities extends GuiCreationScreenInterface implements I
       Entity entity = playerdata.getEntity(npc);
       if (entity != null) {
          if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-         EntityRenderer<? super Entity> render = minecraft.getEntityRenderDispatcher().getRenderer(entity);
+         EntityRenderer<? super Entity, ?> render = minecraft.getEntityRenderDispatcher().getRenderer(entity);
          try {
-            if (render instanceof LivingEntityRenderer && !render.getTextureLocation(entity).toString().equals("minecraft:missingno")) {
-               npc.display.setSkinTexture(render.getTextureLocation(entity).toString());
+            if (render instanceof LivingEntityRenderer && !noppes.npcs.client.EntityUtil.getTextureLocation(entity).toString().equals("minecraft:missingno")) {
+               npc.display.setSkinTexture(noppes.npcs.client.EntityUtil.getTextureLocation(entity).toString());
             }
          }
          catch (Exception e) { npc.display.setSkinTexture(CustomNpcs.MODID + ":textures/entity/humanmale/steve.png"); }
@@ -131,9 +131,9 @@ public class GuiCreationEntities extends GuiCreationScreenInterface implements I
       Map<Component, EntityType<? extends Entity>> data = new TreeMap<>(Comparator.comparing(
               (c) -> c.getString().toLowerCase(), new ComponentOrderComparator()
       ));
-      for (EntityType<?> ent : ForgeRegistries.ENTITY_TYPES.getValues()) {
+      for (EntityType<?> ent : BuiltInRegistries.ENTITY_TYPE.stream().toList()) {
          try {
-            Entity e = ent.create(level);
+            Entity e = ent.create(level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, true));
             if (e != null) {
                if (LivingEntity.class.isAssignableFrom(e.getClass()) &&
                        (addVanillaDragon || !EnderDragon.class.isAssignableFrom(e.getClass())))

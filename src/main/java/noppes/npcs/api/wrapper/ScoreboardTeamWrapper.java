@@ -65,26 +65,13 @@ ScoreboardTeamWrapper implements IScoreboardTeam {
    }
 
    public void setColor(String color) {
-      ChatFormatting enumchatformatting = ChatFormatting.getByName(color);
-      if (enumchatformatting != null && !enumchatformatting.isFormat()) {
-         this.team.setPlayerPrefix(Component.literal(enumchatformatting.toString()));
-         this.team.setPlayerSuffix(Component.literal(ChatFormatting.RESET.toString()));
-      } else {
-         throw new CustomNPCsException("Not a proper color name: %s", color);
-      }
+      net.minecraft.world.scores.TeamColor teamColor = color == null ? null : net.minecraft.world.scores.TeamColor.byName(color.toLowerCase());
+      if (teamColor == null) { throw new CustomNPCsException("Not a proper color name: %s", color); }
+      this.team.setColor(java.util.Optional.of(teamColor));
    }
 
    public String getColor() {
-      Component prefix = team.getPlayerPrefix();
-      if (!prefix.getString().isEmpty()) {
-         ChatFormatting[] var2 = ChatFormatting.values();
-         for (ChatFormatting format : var2) {
-            if (prefix.getString().equals(format.toString()) && format != ChatFormatting.RESET) {
-               return format.getName();
-            }
-         }
-      }
-      return null;
+      return team.getColor().map(net.minecraft.world.scores.TeamColor::getSerializedName).orElse(null);
    }
 
    public void setSeeInvisibleTeamPlayers(boolean bo) {

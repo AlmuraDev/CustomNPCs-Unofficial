@@ -1,12 +1,14 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.api.NpcAPI;
@@ -80,9 +82,9 @@ public class ClientScriptData
                 LogWriter.debug("Load default client stored data - done");
             }
             catch (Exception e) { LogWriter.error("Error Default loading: " + sData.getName(), e); }
-            if (compound.contains("IsMap", 3) && compound.contains("Content", 10)) { storedData.setNbt(compound); }
+            if (NBTTags.has(compound, "IsMap", 3) && NBTTags.has(compound, "Content", 10)) { storedData.setNbt(compound); }
             else {
-                for (String key : compound.getAllKeys()) {
+                for (String key : compound.keySet()) {
                     storedData.put(key, Util.instance.readObjectFromNbt(compound.get(key)));
                 }
             } // OLD
@@ -105,15 +107,15 @@ public class ClientScriptData
                 }
                 else {
                     CompoundTag nbt = NBTJsonUtil.LoadFile(file);
-                    if (nbt.contains("Constants", 10) || nbt.contains("Functions", 9)) {
+                    if (NBTTags.has(nbt, "Constants", 10) || NBTTags.has(nbt, "Functions", 9)) {
                         CompoundTag constants = new CompoundTag();
-                        constants.put("Constants", nbt.getCompound("Constants"));
-                        constants.put("Functions", nbt.getList("Functions", 8));
+                        constants.put("Constants", nbt.getCompoundOrEmpty("Constants"));
+                        constants.put("Functions", nbt.getListOrEmpty("Functions"));
                         ScriptController.Instance.constants = constants;
                     }
                     ScriptController.reloadConstants();
                     load(nbt);
-                    LogWriter.debug("Load default client scripts - done: " + nbt.getCompound("Scripts").toString().length() + " size.");
+                    LogWriter.debug("Load default client scripts - done: " + nbt.getCompoundOrEmpty("Scripts").toString().length() + " size.");
                 }
                 EventHooks.onEvent(ScriptController.Instance.clientScripts, EnumScriptType.INIT, new PlayerEvent.InitEvent(null));
             }
@@ -156,11 +158,11 @@ public class ClientScriptData
             CompoundTag constants = new CompoundTag();
             ListTag functions = new ListTag();
             if (!ScriptController.Instance.constants.isEmpty()) {
-                for (String key : ScriptController.Instance.constants.getCompound("Constants").getAllKeys()) {
-                    Tag tag = ScriptController.Instance.constants.getCompound("Constants").get(key);
+                for (String key : ScriptController.Instance.constants.getCompoundOrEmpty("Constants").keySet()) {
+                    Tag tag = ScriptController.Instance.constants.getCompoundOrEmpty("Constants").get(key);
                     if (tag != null) { constants.put(key, tag); }
                 }
-                functions.addAll(ScriptController.Instance.constants.getList("Functions", 8));
+                functions.addAll(ScriptController.Instance.constants.getListOrEmpty("Functions"));
             }
             nbt.put("Constants", constants);
             nbt.put("Functions", functions);

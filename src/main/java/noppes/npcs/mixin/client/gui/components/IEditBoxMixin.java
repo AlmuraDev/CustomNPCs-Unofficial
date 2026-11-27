@@ -31,11 +31,10 @@ public interface IEditBoxMixin {
 
     @Accessor("highlightPos") void setHighLPos(int newHighlightPos);
 
-    @Accessor int getFrame();
+    @Accessor long getFocusedTime();
 
     @Accessor Font getFont();
 
-    @Accessor BiFunction<String, Integer, FormattedCharSequence> getFormatter();
 
     @Accessor Component getHint();
 

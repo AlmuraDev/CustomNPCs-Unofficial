@@ -34,7 +34,7 @@ public class PacketNpcInitData extends PacketBasic {
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
         Entity e = player.level().getEntity(npcId);
-        if (e instanceof EntityNPCInterface) { e.load(compound); }
+        if (e instanceof EntityNPCInterface) { noppes.npcs.util.Compat.loadEntity(e, compound); }
         CustomNpcs.debugData.end("Packets");
     }
 

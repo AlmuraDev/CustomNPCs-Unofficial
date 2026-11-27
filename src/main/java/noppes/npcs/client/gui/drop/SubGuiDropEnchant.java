@@ -16,7 +16,7 @@ import java.util.*;
 
 public class SubGuiDropEnchant extends GuiNPCInterface implements ITextfieldListener {
 
-    protected final Map<Component, Integer> enchIds = new TreeMap<>(Comparator.comparing(Component::getString));
+    protected final Map<Component, net.minecraft.resources.Identifier> enchIds = new TreeMap<>(Comparator.comparing(Component::getString));
     protected int[] levels;
     public EnchantSet enchant;
 
@@ -29,10 +29,9 @@ public class SubGuiDropEnchant extends GuiNPCInterface implements ITextfieldList
         imageHeight = 167;
 
         enchant = enchantIn;
-        for (Map.Entry<ResourceKey<Enchantment>, Enchantment> entry : BuiltInRegistries.ENCHANTMENT.entrySet()) {
-            enchIds.put(Component.translatable(entry.getValue().getDescriptionId()),
-                    BuiltInRegistries.ENCHANTMENT.getId(entry.getValue()));
-        }
+        // 26.3 enchantments are data-driven: listed from the client's registries
+        noppes.npcs.util.Compat.registries().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).listElements()
+                .forEach(h -> enchIds.put(h.value().description(), h.key().identifier()));
     }
 
     @Override
@@ -58,17 +57,17 @@ public class SubGuiDropEnchant extends GuiNPCInterface implements ITextfieldList
         int y = guiTop + 5;
         // select
         int posId = 0;
-        int enchantmentId = BuiltInRegistries.ENCHANTMENT.getId(enchant.ench);
+        net.minecraft.resources.Identifier enchantmentId = enchant.ench;
         Object[] es = enchIds.keySet().toArray();
         for (int i = 0; i < es.length; i++) {
-            if (enchIds.get((Component) es[i]) == enchantmentId) {
+            if (java.util.Objects.equals(enchIds.get((Component) es[i]), enchantmentId)) {
                 posId = i;
                 break;
             }
         }
         addButton(50, x, y, true, posId, es)
-                .setSize(120, 16)
-                .setHoverTexts(Component.translatable("drop.hover.enchant.list", enchantmentId));
+                .setSizes(120, 16)
+                .setHoverTexts(Component.translatable("drop.hover.enchant.list", String.valueOf(enchantmentId)));
         x += 1;
         // levels
         levels = new int[] { enchant.getMinLevel(), enchant.getMaxLevel() };
@@ -83,11 +82,11 @@ public class SubGuiDropEnchant extends GuiNPCInterface implements ITextfieldList
         // min
         addTextField(52, x + 68, y, 50, 14, "" + levels[0])
                 .setMinMaxDefault(0, 100000, enchant.getMinLevel())
-                .setHoverTexts(Component.translatable("drop.hover.enchant.levels", "" + enchant.ench.getMaxLevel(), tied));
+                .setHoverTexts(Component.translatable("drop.hover.enchant.levels", "" + (enchant.holder() != null ? enchant.holder().value().getMaxLevel() : 1), tied));
         // max
         addTextField(53, x + 68, y += 16, 50, 14, "" + levels[1])
                 .setMinMaxDefault(0, 100000, enchant.getMaxLevel())
-                .setHoverTexts(Component.translatable("drop.hover.enchant.levels", "" + enchant.ench.getMaxLevel(), tied));
+                .setHoverTexts(Component.translatable("drop.hover.enchant.levels", "" + (enchant.holder() != null ? enchant.holder().value().getMaxLevel() : 1), tied));
         // chance
         addLabel(lId, x + 35, (y += 18) + 2, Component.translatable("drop.chance").append(":"))
                 .setSize(31, 10);
@@ -96,7 +95,7 @@ public class SubGuiDropEnchant extends GuiNPCInterface implements ITextfieldList
                 .setHoverTexts("drop.hover.enchant.chance");
         // done
         addButton(66, x + 19, y + 17, "gui.done")
-                .setSize(80, 16)
+                .setSizes(80, 16)
                 .setHoverTexts("hover.back");
     }
 

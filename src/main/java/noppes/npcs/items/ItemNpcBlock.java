@@ -4,9 +4,7 @@ import java.util.function.Consumer;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import noppes.npcs.CustomBlocks;
-import noppes.npcs.client.CustomTileEntityItemStackRenderer;
 
 import javax.annotation.Nonnull;
 
@@ -19,12 +17,6 @@ public class ItemNpcBlock extends BlockItem {
       block = blockIn;
    }
 
-   @Override
-   public void initializeClient(@Nonnull Consumer<IClientItemExtensions> consumer) {
-      if (CustomBlocks.registryNbt != null && CustomBlocks.registryNbt.getByte("BlockType") == (byte) 5) {
-         consumer.accept(CustomTileEntityItemStackRenderer.itemPortalRenderProperties);
-      }
-      else { consumer.accept(CustomTileEntityItemStackRenderer.itemRenderProperties); }
-   }
+   // 26.3: the client item extensions are registered in ClientProxy (RegisterClientExtensionsEvent)
 
 }

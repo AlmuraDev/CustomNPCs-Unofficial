@@ -1,5 +1,8 @@
 package noppes.npcs.client;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import noppes.npcs.NBTTags;
+
 import com.google.gson.Gson;
 import com.mojang.blaze3d.audio.Channel;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -12,20 +15,17 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.*;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,8 +36,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffects;
@@ -64,22 +64,18 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.RenderTypeHelper;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.RenderLivingEvent.Post;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.client.event.sound.PlaySoundSourceEvent;
-import net.minecraftforge.client.event.sound.PlayStreamingSourceEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent.Post;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundSourceEvent;
+import net.neoforged.neoforge.client.event.sound.PlayStreamingSourceEvent;
+import net.neoforged.neoforge.model.data.ModelData;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.EventHooks;
 import noppes.npcs.api.IPos;
@@ -124,7 +120,6 @@ import noppes.npcs.items.ItemNbtBook;
 import noppes.npcs.items.ItemNpcMovingPath;
 import noppes.npcs.mixin.client.ICameraMixin;
 import noppes.npcs.mixin.client.gui.screens.inventory.IAbstractContainerScreenMixin;
-import noppes.npcs.mixin.client.renderer.ICubeMapMixin;
 import noppes.npcs.mixin.world.level.pathfinder.IPathMixin;
 import noppes.npcs.packets.Packets;
 import noppes.npcs.packets.server.*;
@@ -154,13 +149,16 @@ public class ClientEventHandler {
     public static final Map<Player, ChatMessages> chatMessages = new HashMap<>();
 
     // New from Unofficial (BetaZavr)
-    private static final ResourceLocation[] BORDER = new ResourceLocation[16];
-    private static final ResourceLocation[] COMPASS_ICONS = new ResourceLocation[32];
-    private static final ResourceLocation CREATIVE_TABS = new ResourceLocation("textures/gui/container/creative_inventory/tabs.png");
-    private static final ResourceLocation BOOK = new ResourceLocation("textures/item/written_book.png");
+    private static final Identifier[] BORDER = new Identifier[16];
+    private static final Identifier[] COMPASS_ICONS = new Identifier[32];
+    private static final Identifier CREATIVE_TABS = Identifier.parse("textures/gui/container/creative_inventory/tabs.png");
+    /** 26.3 split 1.20's creative tabs sheet into GUI sprites. */
+    private static final Identifier TAB_SELECTED = Identifier.withDefaultNamespace("container/creative_inventory/tab_top_selected_1");
+    private static final Identifier TAB_UNSELECTED = Identifier.withDefaultNamespace("container/creative_inventory/tab_top_unselected_1");
+    private static final Identifier BOOK = Identifier.parse("textures/item/written_book.png");
 
     // Quest compass
-    public static final ResourceLocation RESOURCE_COMPASS = new ResourceLocation(CustomNpcs.MODID + ":models/util/compass.obj");
+    public static final Identifier RESOURCE_COMPASS = Identifier.parse(CustomNpcs.MODID + ":models/util/compass.obj");
     public static final Map<Integer, ParameterizedModel> COMPASS_FASE = new HashMap<>();
     public static ParameterizedModel COMPASS_BODY;
     public static ParameterizedModel COMPASS_DIAL;
@@ -190,12 +188,12 @@ public class ClientEventHandler {
 
     static {
         for (int i = 0; i < 16; i++) {
-            BORDER[i] = new ResourceLocation(CustomNpcs.MODID, "textures/util/border/" + (i < 10 ? "0" + i : i) + ".png");
+            BORDER[i] = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/util/border/" + (i < 10 ? "0" + i : i) + ".png");
         }
         for (int i =0; i < 32; i++) {
             String id = String.valueOf(i);
             if (id.length() < 2) { id = "0" + id; }
-            COMPASS_ICONS[i] = new ResourceLocation("textures/item/compass_" + id + ".png");
+            COMPASS_ICONS[i] = Identifier.parse("textures/item/compass_" + id + ".png");
         }
     }
 
@@ -206,7 +204,7 @@ public class ClientEventHandler {
 
     public static void clearSchemes() { schemes.clear(); }
 
-    public static void renderSchem(PoseStack matrixStack, MultiBufferSource.BufferSource bufferSource, float partialTick, SchematicWrapper schem, int rotation, double x, double y, double z) {
+    public static void renderSchem(PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource bufferSource, float partialTick, SchematicWrapper schem, int rotation, double x, double y, double z) {
         mc = Minecraft.getInstance();
         if (mc.level == null || schem == null) { return; }
         matrixStack.pushPose();
@@ -214,10 +212,10 @@ public class ClientEventHandler {
         // Bound
         if (rotation % 2 == 0) { renderSelectionBox(matrixStack, bufferSource, new BlockPos(schem.schema.getWidth(), schem.schema.getHeight(), schem.schema.getLength())); }
         else { renderSelectionBox(matrixStack, bufferSource, new BlockPos(schem.schema.getLength(), schem.schema.getHeight(), schem.schema.getWidth())); }
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.depthMask(false);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.5F);
+        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+        // 26.3: GUI pipelines set this state: RenderSystem.defaultBlendFunc();
+        // 26.3: GUI pipelines set this state: RenderSystem.depthMask(false);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 0.5F);
         try {
             for(int i = 0, j = 0;
                 i < schem.size && (PlayerData.get(mc.player).overlay.isPressedCtrl() || j < 25000);
@@ -231,7 +229,7 @@ public class ClientEventHandler {
                     matrixStack.pushPose();
                     matrixStack.translate((float)pos.getX(), (float)pos.getY(), (float)pos.getZ());
                     state = SchematicWrapper.rotationState(state, rotation);
-                    try { renderBlock(mc.level, state, pos, matrixStack, bufferSource, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, partialTick); }
+                    try { renderBlock(mc.level, state, pos, matrixStack, bufferSource, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, partialTick); }
                     catch (Exception e) { LogWriter.error(e); }
                     matrixStack.popPose();
                     j++;
@@ -239,8 +237,8 @@ public class ClientEventHandler {
             }
         }
         catch (Exception e) { LogWriter.error("Error preview builder block", e); }
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
+        // 26.3: GUI pipelines set this state: RenderSystem.depthMask(true);
+        // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
         matrixStack.popPose();
     }
 
@@ -275,17 +273,17 @@ public class ClientEventHandler {
                 float ny = (y1 + y2) / 2 - y;
                 float nz = (z1 + z2) / 2 - z;
 
-                consumer.vertex(matrix, x1, y1, z1)
-                        .color(r, g, b, 1.0f)
-                        .uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                        .normal(nx, ny, nz)
-                        .endVertex();
-                consumer.vertex(matrix, x2, y2, z2)
-                        .color(r, g, b, 1.0f)
-                        .uv(0, 0)
-                        .uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                        .normal(nx, ny, nz)
-                        .endVertex();
+                consumer.addVertex(matrix, x1, y1, z1)
+                        .setColor(r, g, b, 1.0f)
+                        .setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                        .setNormal(nx, ny, nz)
+                        ;
+                consumer.addVertex(matrix, x2, y2, z2)
+                        .setColor(r, g, b, 1.0f)
+                        .setUv(0, 0)
+                        .setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                        .setNormal(nx, ny, nz)
+                        ;
             }
         }
         for (int i = 0; i < verticalRings; i++) {
@@ -315,22 +313,22 @@ public class ClientEventHandler {
                 float ny = (y1 + y2) / 2 - y;
                 float nz = (z1 + z2) / 2 - z;
 
-                consumer.vertex(matrix, x1, y1, z1)
-                        .color(r, g, b, 1.0f)
-                        .uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                        .normal(nx, ny, nz)
-                        .endVertex();
-                consumer.vertex(matrix, x2, y2, z2)
-                        .color(r, g, b, 1.0f)
-                        .uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                        .normal(nx, ny, nz)
-                        .endVertex();
+                consumer.addVertex(matrix, x1, y1, z1)
+                        .setColor(r, g, b, 1.0f)
+                        .setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                        .setNormal(nx, ny, nz)
+                        ;
+                consumer.addVertex(matrix, x2, y2, z2)
+                        .setColor(r, g, b, 1.0f)
+                        .setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                        .setNormal(nx, ny, nz)
+                        ;
             }
         }
     }
 
     public static void renderBlock(Level level, BlockState state, BlockPos pos, PoseStack matrixStack,
-                                   MultiBufferSource buffer, int light, int overlay, float partialTick) {
+                                   noppes.npcs.client.util.NopBufferSource buffer, int light, int overlay, float partialTick) {
         if (level == null) { return; }
         renderBlockPart(level, state, pos, matrixStack, buffer, light, overlay, partialTick);
         if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
@@ -364,45 +362,16 @@ public class ClientEventHandler {
         }
     }
 
+    /** The frame's collector while world geometry is being drawn (block models submit themselves). */
+    public static net.minecraft.client.renderer.SubmitNodeCollector currentCollector;
+
     private static void renderBlockPart(@Nonnull Level level, BlockState state, BlockPos pos, PoseStack matrixStack,
-                                        MultiBufferSource buffer, int light, int overlay, float partialTick) {
-        BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
-        BlockEntityRenderDispatcher entityDispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
-        BakedModel bakedModel = dispatcher.getBlockModel(state);
-        // liquid
-        if (!state.getFluidState().isEmpty()) {
-            dispatcher.renderLiquid(BlockPos.ZERO,
-                    new FakeBlockAndTintGetter(state, pos, level),
-                    buffer.getBuffer(RenderType.translucent()),
-                    state, state.getFluidState());
-            return;
-        }
-        // any
-        // Use deterministic seed for consistent rendering
-        for (RenderType rType : bakedModel.getRenderTypes(state, RandomSource.create(42L), ModelData.EMPTY)) {
-            @Nonnull RenderType renderType = RenderTypeHelper.getEntityRenderType(rType, false);
-            // Get the proper block tint color instead of biome grass color
-            int blockColor = Minecraft.getInstance().getBlockColors().getColor(state, level, pos, 0);
-            float red   = ((blockColor >> 16) & 0xFF) / 255.0F;
-            float green = ((blockColor >> 8)  & 0xFF) / 255.0F;
-            float blue  = (blockColor         & 0xFF) / 255.0F;
-            // Use the correct render type buffer, not hardcoded translucent
-            VertexConsumer consumer = buffer.getBuffer(renderType);
-            dispatcher.getModelRenderer().renderModel(matrixStack.last(), consumer, state, bakedModel,
-                    red, green, blue, light, overlay, ModelData.EMPTY, renderType);
-        }
-        // has spec. render
-        if (state.getBlock() instanceof EntityBlock) {
-            BlockEntity tile = ((EntityBlock) state.getBlock()).newBlockEntity(pos, state);
-            if (tile != null) {
-                BlockEntityRenderer<BlockEntity> renderer = entityDispatcher.getRenderer(tile);
-                if (renderer != null) {
-                    tile.setLevel(level);
-                    renderer.render(tile, partialTick, matrixStack, buffer, light, overlay);
-                    RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.5F);
-                }
-            }
-        }
+                                        noppes.npcs.client.util.NopBufferSource buffer, int light, int overlay, float partialTick) {
+        // 26.3: the block's model through a block model render state; fluids and block entity renderers are not previewed
+        if (currentCollector == null || !state.getFluidState().isEmpty()) { return; }
+        net.minecraft.client.renderer.block.BlockModelRenderState renderState = new net.minecraft.client.renderer.block.BlockModelRenderState();
+        Minecraft.getInstance().getBlockModelResolver().update(renderState, state, net.minecraft.client.renderer.entity.AbstractMinecartRenderer.BLOCK_DISPLAY_CONTEXT);
+        renderState.submit(matrixStack, currentCollector, light, overlay, 0);
     }
 
     private static EntityNPCInterface getClosestNPC(double[] p, List<EntityNPCInterface> ents, QuestData qData) {
@@ -420,13 +389,13 @@ public class ClientEventHandler {
         return npc;
     }
 
-    private static void renderSelectionBox(PoseStack matrixStack, MultiBufferSource.BufferSource bufferSource, BlockPos pos) {
-        LevelRenderer.renderLineBox(matrixStack, bufferSource.getBuffer(RenderType.lines()),
-                new AABB(BlockPos.ZERO, pos),
+    private static void renderSelectionBox(PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource bufferSource, BlockPos pos) {
+        noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, bufferSource.getBuffer(RenderTypes.lines()),
+                AABB.encapsulatingFullBlocks(BlockPos.ZERO, pos),
                 1.0f, 0.0f, 0.0f, 1.0f);
     }
 
-    private static void renderEntityForBook(@Nonnull GuiGraphics graphics, @Nonnull LivingEntity entity) {
+    private static void renderEntityForBook(@Nonnull GuiGraphicsExtractor graphics, @Nonnull LivingEntity entity) {
         EntityNPCInterface npc = null;
         int visible = 0;
         int showName = 0;
@@ -440,7 +409,7 @@ public class ClientEventHandler {
             npc.display.setShowName(0);
             npc.ais.orientation = 0;
         }
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         matrixStack.pushPose();
         float scW = entity.getBbWidth() > 1.0f ? 1.0f / entity.getBbWidth() : 1.0f;
         float scH = entity.getBbHeight() > 2.4f ? 2.4f / entity.getBbHeight() : 1.0f;
@@ -451,15 +420,15 @@ public class ClientEventHandler {
         float f4 = entity.yHeadRot;
         float f5 = entity.yBodyRot;
         float f6 = entity.yBodyRotO;
-        matrixStack.mulPose(Axis.XP.rotationDegrees(-20.0f));
-        matrixStack.mulPose(Axis.YP.rotationDegrees(210.0f));
+        matrixStack.rotate(Axis.XP.rotationDegrees(-20.0f));
+        matrixStack.rotate(Axis.YP.rotationDegrees(210.0f));
         entity.setYRot(0.0f);
         entity.setXRot(0.0f);
         entity.yHeadRot = 0.0f;
         entity.yBodyRot = 0.0f;
         entity.yBodyRotO = 0.0f;
         EntityRenderDispatcher renderDispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        renderDispatcher.render(entity, 0.0, 0.0, 0.0, 0.0f, 1.0f, matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT);
+        noppes.npcs.client.util.GuiPip.drawEntity(graphics, entity, 1.0f);
         entity.setYRot(f2);
         entity.setXRot(f3);
         entity.yHeadRot = f4;
@@ -473,7 +442,7 @@ public class ClientEventHandler {
         matrixStack.popPose();
     }
 
-    // DebugRenderer.renderFilledBox(PoseStack, MultiBufferSource, aabb, red, green, blue, alpha);
+    // DebugRenderer.renderFilledBox(PoseStack, noppes.npcs.client.util.NopBufferSource, aabb, red, green, blue, alpha);
     public void renderFilledBox(VertexConsumer consumer, Matrix4f matrix4f, AABB aabb,
                                 boolean addFromInside, float red, float green, float blue, float alpha) {
         float minX = (float) aabb.minX;
@@ -483,113 +452,119 @@ public class ClientEventHandler {
         float maxY = (float) aabb.maxY;
         float maxZ = (float) aabb.maxZ;
 
-        consumer.vertex(matrix4f, minX, minY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, minY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, minY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, minY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, minY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, minY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, minY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, minY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, minX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-        consumer.vertex(matrix4f, maxX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
+        consumer.addVertex(matrix4f, minX, minY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, minY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, minY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, minY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, minY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, minY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, minY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, maxY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+        consumer.addVertex(matrix4f, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
 
         if (addFromInside) {
-            consumer.vertex(matrix4f, minX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, minY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, minY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, minY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, minY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, minY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, minY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, minY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, minY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, minX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, maxY, maxZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, maxY, minZ).color(red, green, blue, alpha).endVertex();
-            consumer.vertex(matrix4f, maxX, maxY, minZ).color(red, green, blue, alpha).endVertex();
+            consumer.addVertex(matrix4f, minX, minY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, minY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, minY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, minY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, maxY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, maxY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, minY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, minY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, minY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, minY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, minY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, minY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, minY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, minY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, minY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, maxY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, minX, maxY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, maxY, minZ).setColor(red, green, blue, alpha);
+            consumer.addVertex(matrix4f, maxX, maxY, minZ).setColor(red, green, blue, alpha);
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void entityClientEvent(PlayerInteractEvent.EntityInteract event) {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBlockPos(BlockPos.ZERO);
         CustomNpcs.proxy.openGui(null, EnumGuiType.NbtBook, buffer);
         CustomNPCsScheduler.runTack(() -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.screen instanceof GuiNbtBook nbtBook) {
+            if (mc.gui.screen() instanceof GuiNbtBook nbtBook) {
                 nbtBook.entityId = event.getTarget().getId();
                 nbtBook.entity = event.getTarget();
                 nbtBook.originalCompound = new CompoundTag();
-                event.getTarget().save(nbtBook.originalCompound);
+                noppes.npcs.util.Compat.saveEntity(event.getTarget(), nbtBook.originalCompound);
                 nbtBook.compound = nbtBook.originalCompound;
                 nbtBook.init();
             }
         }, 250);
     }
 
+    /** Marks over entities and players' chat bubbles (26.3: the entity comes from its render state). */
     @SubscribeEvent
-    public <T extends LivingEntity, M extends EntityModel<T>> void cnpcPostLivingEvent(Post<T, M> event) {
+    public void cnpcPostLivingEvent(Post<?, ?, ?> event) {
+        LivingEntity entity = event.getRenderState().getRenderData(RENDER_ENTITY);
+        if (entity == null) { return; }
         CustomNpcs.debugData.start("Players");
         Player player = Minecraft.getInstance().player;
-        if (MarkData.hasMarksInGame() && event.getEntity().isAlive()) {
-            MarkData data = MarkData.get(event.getEntity());
+        noppes.npcs.client.util.NopBufferSource buffers = new noppes.npcs.client.util.NopBufferSource();
+        if (MarkData.hasMarksInGame() && entity.isAlive()) {
+            MarkData data = MarkData.get(entity);
             for (MarkData.Mark m : data.marks) {
                 if (m.getType() != 0 && m.availability.isAvailable(player)) {
-                    MarkRenderer.render(event, m);
+                    MarkRenderer.render(entity, event.getPoseStack(), buffers, event.getRenderState().lightCoords, m);
                     break;
                 }
             }
         }
-        if (player != null && event.getEntity() instanceof Player pl && ClientEventHandler.chatMessages.containsKey(pl)) {
+        if (player != null && entity instanceof Player pl && ClientEventHandler.chatMessages.containsKey(pl)) {
             PoseStack poseStack = event.getPoseStack();
             poseStack.pushPose();
             float height = pl.getBbHeight() + 0.9f;
             float offset = pl.getBbHeight() * 1.2F;
             poseStack.translate(0.0F, offset, 0.0F);
-            ClientEventHandler.chatMessages.get(pl).renderMessages(poseStack, event.getMultiBufferSource(), 0.666667F * height,
-                    isInRange(player, pl), event.getPackedLight(), true);
+            net.minecraft.client.renderer.state.level.CameraRenderState camera = new net.minecraft.client.renderer.state.level.CameraRenderState();
+            camera.orientation.set(Minecraft.getInstance().gameRenderer.mainCamera().rotation());
+            ClientEventHandler.chatMessages.get(pl).submitMessages(poseStack, event.getSubmitNodeCollector(), camera, 0.666667F * height,
+                    isInRange(player, pl), event.getRenderState().lightCoords, true);
             poseStack.translate(0.0F, -offset, 0.0F);
             poseStack.popPose();
         }
+        buffers.submit(event.getSubmitNodeCollector());
         CustomNpcs.debugData.end("Players");
     }
 
@@ -617,46 +592,23 @@ public class ClientEventHandler {
         }
         else if (event.getScreen() instanceof TitleScreen) {
             CustomNpcs.resetChars();
-            if (CustomNpcs.ReplaceCustomBackground && CustomNpcs.ShowButtonsInGuiMenu) {
-                try {
-                    String name = "cnpc$variant";
-                    Field field = CubeMap.class.getField(name);
-                    field.setAccessible(true);
-                    GuiButtonNop button = new GuiButtonNop(null, 150, 3, 3, (b) -> {
-                        int v = ((GuiButtonNop) b).getValue() - 1;
-                        try { field.set(TitleScreen.CUBE_MAP, v); }  catch (Exception ignored) { }
-                        ResourceLocation[] images = ((ICubeMapMixin) TitleScreen.CUBE_MAP).getImages();
-                        for(int i = 0; i < 6; ++i) {
-                            if (v < 0) { images[i] = new ResourceLocation("textures/gui/title/background/panorama_" + i + ".png"); }
-                            else { images[i] = new ResourceLocation(CustomNpcs.MODID, "textures/gui/title/background/" + v + "/panorama_" + i + ".png"); }
-                        }
-                    },
-                            (int) field.get(TitleScreen.CUBE_MAP) + 1, Component.literal("MC"),
-                            Component.literal("1"),
-                            Component.literal("2"),
-                            Component.literal("3"),
-                            Component.literal("4"))
-                            .setSize(20, 16);
-                    event.addListener(button);
-                }
-                catch (Exception ignored) {}
-            }
+            // 26.3: the title panorama is one built-in cube map; the custom background variants are gone
         }
         else if (event.getScreen() instanceof CreativeModeInventoryScreen screen && CustomNpcs.InventoryGuiEnabled) {
             try {
-                int x = screen.getGuiLeft() - 28;
-                int y = screen.getGuiTop() + 6;
+                int x = screen.leftPos - 28;
+                int y = screen.topPos + 6;
                 GuiButtonNop button = new GuiButtonNop(null, 150, "", x, y,
                         (clicked) -> CustomNpcs.proxy.openGui(Minecraft.getInstance().player, new GuiLog(2)),
                         (b, graphics, mouseX, mouseY, partialTicks) -> {
-                            PoseStack matrixStack = graphics.pose();
+                            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
                             matrixStack.pushPose();
                             matrixStack.translate(b.getX(), b.getY() + b.getWidth() - 3, 0.0f);
-                            matrixStack.mulPose(Axis.ZP.rotationDegrees(-90.0F));
+                            matrixStack.rotate(Axis.ZP.rotationDegrees(-90.0F));
                             if (b.isHovered()) {
-                                graphics.blit(CREATIVE_TABS, 0, 0, 26, 32, 26, 32);
+                                graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TAB_SELECTED, 0, 0, 26, 32);
                             } else {
-                                graphics.blit(CREATIVE_TABS, 0, 0, 0, 2, 26, 29);
+                                graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TAB_UNSELECTED, 26, 32, 0, 2, 0, 0, 26, 29);
                             }
                             matrixStack.popPose();
 
@@ -664,11 +616,11 @@ public class ClientEventHandler {
                             matrixStack.translate(b.getX() + 9.0f, b.getY() + 5.0f, 0.0f);
                             float s = 16.0f / 256.0f;
                             matrixStack.scale(s, s, s);
-                            graphics.blit(COMPASS_ICONS[(int) (31L - (System.currentTimeMillis() / 100L) % 32L)],
+                            noppes.npcs.client.util.GuiDraw.blit(graphics, COMPASS_ICONS[(int) (31L - (System.currentTimeMillis() / 100L) % 32L)],
                                     0, 0, 0, 0, 256, 256);
                             matrixStack.popPose();
                         })
-                        .setSize(29, 26)
+                        .setSizes(29, 26)
                         .setTexture(CREATIVE_TABS)
                         .setUV(0, 96, 200, 20)
                         .setHoverTexts("quest.hover.compass.settings");
@@ -676,14 +628,14 @@ public class ClientEventHandler {
                 button = new GuiButtonNop(null, 151, "", x, y + 24,
                         (clicked) -> CustomNpcs.proxy.openGui(Minecraft.getInstance().player, new GuiLog(0)),
                         (b, graphics, mouseX, mouseY, partialTicks) -> {
-                            PoseStack matrixStack = graphics.pose();
+                            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
                             matrixStack.pushPose();
                             matrixStack.translate(b.getX(), b.getY() + b.getWidth() - 3, 0.0f);
-                            matrixStack.mulPose(Axis.ZP.rotationDegrees(-90.0F));
+                            matrixStack.rotate(Axis.ZP.rotationDegrees(-90.0F));
                             if (b.isHovered()) {
-                                graphics.blit(CREATIVE_TABS, 0, 0, 26, 32, 26, 32);
+                                graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TAB_SELECTED, 0, 0, 26, 32);
                             } else {
-                                graphics.blit(CREATIVE_TABS, 0, 0, 0, 2, 26, 29);
+                                graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TAB_UNSELECTED, 26, 32, 0, 2, 0, 0, 26, 29);
                             }
                             matrixStack.popPose();
 
@@ -691,10 +643,10 @@ public class ClientEventHandler {
                             matrixStack.translate(b.getX() + 9.0f, b.getY() + 7.0f, 0.0f);
                             float s = 16.0f / 256.0f;
                             matrixStack.scale(s, s, s);
-                            graphics.blit(BOOK, 0, 0, 0, 2, 256, 256);
+                            noppes.npcs.client.util.GuiDraw.blit(graphics, BOOK, 0, 0, 0, 2, 256, 256);
                             matrixStack.popPose();
                         })
-                        .setSize(32, 28)
+                        .setSizes(32, 28)
                         .setTexture(CREATIVE_TABS)
                         .setUV(0, 128, 200, 20)
                         .setHoverTexts("key.quest.log");
@@ -723,7 +675,7 @@ public class ClientEventHandler {
     public void cnpcScreenOpening(ScreenEvent.Opening event) {
         CustomNpcs.debugData.start("Players");
         mc = Minecraft.getInstance();
-        String oldScreenName = mc.screen == null ? "GuiIngame" : mc.screen.getClass().getSimpleName();
+        String oldScreenName = mc.gui.screen() == null ? "GuiIngame" : mc.gui.screen().getClass().getSimpleName();
         if (oldScreenName.equals(event.getScreen().getClass().getSimpleName())) { LogWriter.info("Re-open GUI \"" + event.getScreen().getClass().getName()); }
         else { LogWriter.debug("Open GUI \"" + event.getScreen().getClass().getName() + "\"; OLD GUI \"" + oldScreenName); }
         String newGUI = event.getScreen().getClass().getSimpleName();
@@ -737,7 +689,7 @@ public class ClientEventHandler {
         }
         Packets.sendServer(new SPacketPlayerScreen(newGUI, oldScreenName));
         if (event.getScreen() instanceof GuiNpcPather) { movingPath.clear(); }
-        else if (event.getScreen() instanceof EffectRenderingInventoryScreen && mc.player != null &&
+        else if (event.getScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen && mc.player != null &&
                 mc.player.isCreative() &&
                 mc.player.getMainHandItem().getItem() instanceof ISpecBuilder item) {
             event.setCanceled(true);
@@ -755,7 +707,7 @@ public class ClientEventHandler {
         CustomNPCsScheduler.runTack(() -> {
             CustomNpcs.debugData.start("Players");
             Minecraft mc = Minecraft.getInstance();
-            if (mc.screen == null) {
+            if (mc.gui.screen() == null) {
                 LogWriter.debug("Close GUI \"" + event.getScreen().getClass().getName());
                 Packets.sendServer(new SPacketPlayerScreen("GuiIngame", event.getScreen().getClass().getSimpleName()));
             }
@@ -765,19 +717,42 @@ public class ClientEventHandler {
 
     /** HUD Bar Interface Canceled */
     @SubscribeEvent
-    public void cnpcRenderGameOverlayPre(RenderGuiOverlayEvent.Pre event) {
+    public void cnpcRenderGameOverlayPre(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
         mc = Minecraft.getInstance();
-        event.setCanceled(mc.screen instanceof GuiOpenCase || mc.screen instanceof GuiYellowDialogEditor ||
-                !PlayerData.get(mc.player).overlay.isShowElementType(event.getOverlay().id()));
+        if (mc.player == null) { return; }
+        event.setCanceled(mc.gui.screen() instanceof GuiOpenCase || mc.gui.screen() instanceof GuiYellowDialogEditor ||
+                !PlayerData.get(mc.player).overlay.isShowElementType(event.getName()));
     }
 
-    /** Any Regions + Camera Shake */
+    /** Entity of a living render state (set by ClientRegisterEvents' render state modifier). */
+    public static final net.minecraft.util.context.ContextKey<net.minecraft.world.entity.LivingEntity> RENDER_ENTITY =
+            new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "render_entity"));
+
+    /**
+     * Any Regions, schematics, builder zones, quest points, tool hitboxes and paths. 1.20 drew them in level render
+     * stages into the frame's buffers; 26.3 submits custom geometry once per frame, camera-relative.
+     */
     @SubscribeEvent
-    public void cnpcRenderWorldLast(RenderLevelStageEvent event) {
+    public void cnpcRenderWorldLast(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent event) {
         mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) { return; }
         CustomNpcs.debugData.start(mc.player);
-        MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
+        noppes.npcs.client.util.NopBufferSource bufferSource = new noppes.npcs.client.util.NopBufferSource();
+        noppes.npcs.client.util.NopBufferSource.current = bufferSource;
+        WorldStage stage = new WorldStage(event.getPoseStack(), mc.gameRenderer.mainCamera(), mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        currentCollector = event.getSubmitNodeCollector();
+        try {
+            renderWorld(stage, bufferSource);
+        }
+        finally { noppes.npcs.client.util.NopBufferSource.current = null; currentCollector = null; }
+        bufferSource.submit(event.getSubmitNodeCollector());
+        CustomNpcs.debugData.end(mc.player);
+    }
+
+    /** 1.20 RenderLevelStageEvent's pose stack, camera and partial tick for the code below. */
+    private record WorldStage(PoseStack getPoseStack, Camera getCamera, float getPartialTick) { }
+
+    private void renderWorld(WorldStage event, noppes.npcs.client.util.NopBufferSource bufferSource) {
         // in game
         if (!ClientTickHandler.inGame) {
             CustomNpcs.debugData.started = System.currentTimeMillis();
@@ -794,7 +769,7 @@ public class ClientEventHandler {
             CustomNpcsLangPack.check();
             LogWriter.debug("Client Player: Start game");
         }
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+        {
             // Schematics builder blocks
             if (!schemes.isEmpty()) {
                 for (TileBuilder tile : new ArrayList<>(schemes)) {
@@ -811,9 +786,9 @@ public class ClientEventHandler {
                             mc.player.level() == tile.getLevel() &&
                             wrapper != null) {
                         renderSchem(event.getPoseStack(), bufferSource, event.getPartialTick(), wrapper, tile.rotation,
-                                tile.getBlockPos().getX() - event.getCamera().getPosition().x + 1.0f,
-                                tile.getBlockPos().getY() - event.getCamera().getPosition().y + tile.yOffset,
-                                tile.getBlockPos().getZ() - event.getCamera().getPosition().z + 1.0f);
+                                tile.getBlockPos().getX() - event.getCamera().position().x + 1.0f,
+                                tile.getBlockPos().getY() - event.getCamera().position().y + tile.yOffset,
+                                tile.getBlockPos().getZ() - event.getCamera().position().z + 1.0f);
                     }
                 }
             }
@@ -830,34 +805,34 @@ public class ClientEventHandler {
                 float red;
                 float green;
                 float blue;
-                RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+                noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
                 for (Quest quest : new ArrayList<>(QuestController.instance.quests.values())) {
                     for (QuestObjective task : List.of(quest.questInterface.tasks)) {
-                        if (task != null && mc.player.level().dimension().location().equals(task.dimension) && Mth.sqrt((float) mc.player.distanceToSqr(task.pos.getCenter())) < 500.0) {
+                        if (task != null && mc.player.level().dimension().identifier().equals(task.dimension) && Mth.sqrt((float) mc.player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(task.pos))) < 500.0) {
                             int r = task.rangeCompass -1;
                             AABB aabb = new AABB(-r, -r, -r, r, r, r);
-                            red = FastColor.ARGB32.red(task.colorCompass) / 255.0f;
-                            green = FastColor.ARGB32.green(task.colorCompass) / 255.0f;
-                            blue = FastColor.ARGB32.blue(task.colorCompass) / 255.0f;
+                            red = ARGB.red(task.colorCompass) / 255.0f;
+                            green = ARGB.green(task.colorCompass) / 255.0f;
+                            blue = ARGB.blue(task.colorCompass) / 255.0f;
 
                             event.getPoseStack().pushPose();
-                            RenderSystem.enableBlend();
+                            // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
                             event.getPoseStack().translate(task.pos.getX() + 0.5d, task.pos.getY() + 0.5d, task.pos.getZ() + 0.5d);
-                            event.getPoseStack().translate(-event.getCamera().getPosition().x, -event.getCamera().getPosition().y, -event.getCamera().getPosition().z);
-                            LevelRenderer.renderLineBox(event.getPoseStack(), bufferSource.getBuffer(RenderType.lines()), aabb,
+                            event.getPoseStack().translate(-event.getCamera().position().x, -event.getCamera().position().y, -event.getCamera().position().z);
+                            noppes.npcs.client.util.RenderUtil.renderLineBox(event.getPoseStack(), bufferSource.getBuffer(RenderTypes.lines()), aabb,
                                     red, green, blue, 0.75f);
-                            renderFilledBox(bufferSource.getBuffer(RenderType.debugFilledBox()),
+                            renderFilledBox(bufferSource.getBuffer(RenderTypes.debugFilledBox()),
                                     event.getPoseStack().last().pose(),
                                     aabb, true, red, green, blue, 0.15f);
-                            RenderSystem.disableBlend();
+                            // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
                             event.getPoseStack().popPose();
                         }
                     }
                 }
             }
         }
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRIPWIRE_BLOCKS) {
-            if (!schemes.isEmpty()) { RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F); }
+        {
+            if (!schemes.isEmpty()) { noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F); }
             // Show block tool hitboxes
             ItemStack mainStack = mc.player.getMainHandItem();
             ItemStack offStack = mc.player.getOffhandItem();
@@ -869,17 +844,17 @@ public class ClientEventHandler {
                 if (mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) { highlightedEntity = ((EntityHitResult) mc.hitResult).getEntity(); }
                 if (highlightedEntity != null && !entities.contains(highlightedEntity)) { entities.add(highlightedEntity); }
                 event.getPoseStack().pushPose();
-                RenderSystem.enableBlend();
-                event.getPoseStack().translate(- event.getCamera().getPosition().x, - event.getCamera().getPosition().y, - event.getCamera().getPosition().z);
+                // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+                event.getPoseStack().translate(- event.getCamera().position().x, - event.getCamera().position().y, - event.getCamera().position().z);
                 for (Entity entity : entities) {
                     AABB bounds = entity.getBoundingBox();
                     float w = entity.getBbWidth() / 2;
                     if (mc.player.distanceTo(entity) - w <= 5.0) {
                         event.getPoseStack().pushPose();
-                        LevelRenderer.renderLineBox(event.getPoseStack(), bufferSource.getBuffer(RenderType.lines()), bounds,
+                        noppes.npcs.client.util.RenderUtil.renderLineBox(event.getPoseStack(), bufferSource.getBuffer(RenderTypes.lines()), bounds,
                                 0.8f, 0.8f, 0.8f, 0.8f);
                         if (entity.equals(highlightedEntity)) {
-                            LevelRenderer.renderLineBox(event.getPoseStack(), bufferSource.getBuffer(RenderType.lines()), bounds.inflate(entity.getBbWidth() / 20.0),
+                            noppes.npcs.client.util.RenderUtil.renderLineBox(event.getPoseStack(), bufferSource.getBuffer(RenderTypes.lines()), bounds.inflate(entity.getBbWidth() / 20.0),
                                     0.8f, 0.3f, 0.6f, 1.0f);
                         }
                         if (entity instanceof EntityNPCInterface npc) {
@@ -888,7 +863,7 @@ public class ClientEventHandler {
                                 List<AABB> hitBoxes = anim.getDamageHitboxes(npc, npc.animation.getAnimationCurrentFrameID());
                                 if (hitBoxes != null && !hitBoxes.isEmpty()) {
                                     for (AABB hitBox : hitBoxes) {
-                                        LevelRenderer.renderLineBox(event.getPoseStack(), bufferSource.getBuffer(RenderType.lines()), hitBox,
+                                        noppes.npcs.client.util.RenderUtil.renderLineBox(event.getPoseStack(), bufferSource.getBuffer(RenderTypes.lines()), hitBox,
                                                 1.0f, 0.0f, 0.0f, 0.5f);
                                     }
                                 }
@@ -897,7 +872,7 @@ public class ClientEventHandler {
                         event.getPoseStack().popPose();
                     }
                 }
-                RenderSystem.disableBlend();
+                // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
                 event.getPoseStack().popPose();
             }
             // Show NPC moving path
@@ -911,58 +886,64 @@ public class ClientEventHandler {
             // Show rayTrace point
             int id = -1;
             if (mainStack.getItem() instanceof IItemBoundary) {
-                if (mainStack.getTag() != null && mainStack.getTag().contains("RegionID", 3)) { id = mainStack.getTag().getInt("RegionID"); }
+                if (noppes.npcs.util.Compat.getTag(mainStack) != null && NBTTags.has(noppes.npcs.util.Compat.getTag(mainStack), "RegionID", 3)) { id = noppes.npcs.util.Compat.getTag(mainStack).getIntOr("RegionID", 0); }
                 Zone3D reg = BorderController.getInstance().getRegion(id);
                 // choosing a central position to create a new region
                 if ((PlayerData.get(mc.player).overlay.isPressedShift() || reg == null) &&
                         mc.hitResult instanceof BlockHitResult result && result.getType() != HitResult.Type.MISS) {
                     final BlockPos pos = getPos(result);
                     event.getPoseStack().pushPose();
-                    RenderSystem.enableBlend();
+                    // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
                     event.getPoseStack().translate(pos.getX() + 0.5d, pos.getY(), pos.getZ() + 0.5d);
-                    event.getPoseStack().translate(-event.getCamera().getPosition().x, -event.getCamera().getPosition().y, -event.getCamera().getPosition().z);
-                    event.getPoseStack().mulPose(Axis.YP.rotationDegrees((float) ((System.currentTimeMillis() / 7) % 360)));
-                    LevelRenderer.renderLineBox(event.getPoseStack(), bufferSource.getBuffer(RenderType.lines()),
+                    event.getPoseStack().translate(-event.getCamera().position().x, -event.getCamera().position().y, -event.getCamera().position().z);
+                    event.getPoseStack().rotate(Axis.YP.rotationDegrees((float) ((System.currentTimeMillis() / 7) % 360)));
+                    noppes.npcs.client.util.RenderUtil.renderLineBox(event.getPoseStack(), bufferSource.getBuffer(RenderTypes.lines()),
                             new AABB(-0.35d, 0.15d, -0.35d, 0.35d, 0.85d, 0.35d),
                             1.0f, 0.50f, 1.0f, 1.0f);
-                    RenderSystem.disableBlend();
+                    // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
                     event.getPoseStack().popPose();
                 }
             }
             // Show Regions
-            RenderSystem.enableBlend();
+            // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
             double dist = 250.0d;
-            for (Zone3D reg : BorderController.getInstance().getRegionsInWorld(mc.level.dimension().location())) {
+            for (Zone3D reg : BorderController.getInstance().getRegionsInWorld(mc.level.dimension().identifier())) {
                 if (mc.player.isCreative()) { dist = Math.max(250.0d, Math.max(Math.max(reg.getMaxX(), reg.getMaxY()), reg.getMaxZ()) * 2.0d); }
-                if (reg == null || !reg.dimension.equals(mc.level.dimension().location()) || reg.distanceTo(mc.player) > dist) { continue; }
+                if (reg == null || !reg.dimension.equals(mc.level.dimension().identifier()) || reg.distanceTo(mc.player) > dist) { continue; }
                 if (mc.player.isCreative()) { renderRegion(event.getPoseStack(), bufferSource, event.getCamera(), event.getPartialTick(), reg, id); }
                 else if (reg.showInClient) { renderRegion(event.getPoseStack(), bufferSource, event.getCamera(), reg, -1); }
             }
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            RenderSystem.disableBlend();
+            noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            // 26.3: GUI pipelines set this state: RenderSystem.disableBlend();
             // minimaps
             if (mc.player.level().getGameTime() % 100 == 0 && secs != System.currentTimeMillis() / 1000) {
                 secs = System.currentTimeMillis() / 1000;
                 updateMiniMaps(false);
             }
         }
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            long winID = mc.getWindow().getWindow();
+    }
+
+    /** Per frame: movement keys for the server, camera shake (1.20 did this after the level stage). */
+    @SubscribeEvent
+    public void cnpcAfterLevel(RenderLevelStageEvent.AfterLevel event) {
+        mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) { return; }
+        {
             PlayerData playerData = PlayerData.get(mc.player);
-            boolean isMoved = InputConstants.isKeyDown(winID, mc.options.keyUp.getKey().getValue()) ||
-                    InputConstants.isKeyDown(winID, mc.options.keyDown.getKey().getValue()) ||
-                    InputConstants.isKeyDown(winID, mc.options.keyRight.getKey().getValue()) ||
-                    InputConstants.isKeyDown(winID, mc.options.keyLeft.getKey().getValue());
+            boolean isMoved = InputConstants.isKeyDown(mc.options.keyUp.getKey().getValue()) ||
+                    InputConstants.isKeyDown(mc.options.keyDown.getKey().getValue()) ||
+                    InputConstants.isKeyDown(mc.options.keyRight.getKey().getValue()) ||
+                    InputConstants.isKeyDown(mc.options.keyLeft.getKey().getValue());
             if (playerData.overlay.isMoved != isMoved) {
                 PlayerData.get(mc.player).overlay.isMoved = isMoved;
                 Packets.sendServer(new SPacketPlayerIsMoved(isMoved));
             }
-            Camera camera = mc.gameRenderer.getMainCamera();
+            Camera camera = mc.gameRenderer.mainCamera();
             float amplitude = crashes.get(crashes.endTime - mc.level.getGameTime());
             if (amplitude != 0.0f) {
-                float partialTicks = mc.getDeltaFrameTime();
-                float currentYaw = camera.getYRot();
-                float currentPitch = camera.getXRot();
+                float partialTicks = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+                float currentYaw = camera.yRot();
+                float currentPitch = camera.xRot();
                 switch (crashes.type) {
                     case 0: {
                         setRotation(camera, currentYaw, currentPitch + partialTicks * amplitude);
@@ -988,7 +969,6 @@ public class ClientEventHandler {
                 }
             }
         }
-        CustomNpcs.debugData.end(mc.player);
     }
 
     private void setRotation(Camera camera, float yaw, float pitch) {
@@ -1037,7 +1017,7 @@ public class ClientEventHandler {
         return new BlockPos(x, y, z);
     }
 
-    private void renderNpcMovingPath(PoseStack matrixStack, MultiBufferSource.BufferSource bufferSource, Camera camera, EntityCustomNpc npc) {
+    private void renderNpcMovingPath(PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource bufferSource, Camera camera, EntityCustomNpc npc) {
         List<int[]> list = npc.ais.getMovingPath();
         if (list.size() < 2) { Packets.sendServerDelayed(new SPacketGetMovingPath(npc.getId()), npc, 5000); }
         if (list.isEmpty() || mc.level == null) {
@@ -1048,8 +1028,8 @@ public class ClientEventHandler {
         // create path
         if (npc.ais.getMovingType() == 2 && (movingPath.isEmpty() || mc.level.getGameTime() % 100L == 0L)) {
             CompoundTag npcNbt = new CompoundTag();
-            npc.saveAsPassenger(npcNbt);
-            Optional<Entity> entityO = EntityType.create(npcNbt, mc.level);
+            noppes.npcs.util.Compat.saveEntity(npc, npcNbt);
+            Optional<Entity> entityO = java.util.Optional.ofNullable(noppes.npcs.util.Compat.createEntity(npcNbt, mc.level));
             if (entityO.isPresent()) {
                 Entity entity = entityO.get();
                 entity.setUUID(UUID.randomUUID());
@@ -1158,17 +1138,17 @@ public class ClientEventHandler {
             }
         }
         Vec3 pre;
-        double dx = -camera.getPosition().x;
-        double dy = -camera.getPosition().y;
-        double dz = -camera.getPosition().z;
+        double dx = -camera.position().x;
+        double dy = -camera.position().y;
+        double dz = -camera.position().z;
         float r = 0.75f, g = 0.75f, b = 0.75f, ag = 15.0f;
-        VertexConsumer consumerLine = bufferSource.getBuffer(RenderType.lines());
+        VertexConsumer consumerLine = bufferSource.getBuffer(RenderTypes.lines());
         Matrix4f matrix = matrixStack.last().pose();
         // HitBox
         matrixStack.pushPose();
         matrixStack.translate(npc.getX(), npc.getY(), npc.getZ());
         double w = npc.getBbWidth() / 2;
-        LevelRenderer.renderLineBox(matrixStack, consumerLine,
+        noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, consumerLine,
                 new AABB(w * -1.0d, 0.0d, w * -1.0d, w, npc.getBbHeight(), w).move(dx, dy, dz), r, g, b, 1.0f);
         matrixStack.popPose();
         // Eyes + Head rotation
@@ -1177,14 +1157,14 @@ public class ClientEventHandler {
         IRayTraceVec pEr = Util.instance.getPosition(pHh.getX(), pHh.getY(), pHh.getZ(), npc.getYHeadRot(), npc.getXRot() * -1.0d, 0.7d / 5.0d * npc.display.getSize());
         r = 0.25f;
         g = 0.5f;
-        consumerLine.vertex(matrix, (float) (pHh.getX() + dx), (float) (pHh.getY() + dy), (float) (pHh.getZ() + dz))
-                .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                .normal(0, 0, 1)
-                .endVertex();
-        consumerLine.vertex(matrix, (float) (pEr.getX() + dx), (float) (pEr.getY() + dy), (float) (pEr.getZ() + dz))
-                .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                .normal(0, 0, 1)
-                .endVertex();
+        consumerLine.addVertex(matrix, (float) (pHh.getX() + dx), (float) (pHh.getY() + dy), (float) (pHh.getZ() + dz))
+                .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                .setNormal(0, 0, 1)
+                ;
+        consumerLine.addVertex(matrix, (float) (pEr.getX() + dx), (float) (pEr.getY() + dy), (float) (pEr.getZ() + dz))
+                .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                .setNormal(0, 0, 1)
+                ;
         // is direct
         if (npc.ais.directLOS != EnumSeeTarget.NORMAL && npc.ais.directLOS != EnumSeeTarget.BLIND && npc.ais.directLOS != EnumSeeTarget.NONE) {
             IRayTraceVec mr = Util.instance.getPosition(pHh.getX(), pHh.getY(), pHh.getZ(), npc.getYHeadRot() + 60.0d, 0.0d, 0.7d / 5.0d * npc.display.getSize());
@@ -1194,73 +1174,73 @@ public class ClientEventHandler {
             r = 0.525f;
             g = 0.725f;
             b = 0.125f;
-            consumerLine.vertex(matrix, (float) (pHh.getX() + dx), (float) (pHh.getY() + dy), (float) (pHh.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (mr.getX() + dx), (float) (mp.getY() + dy), (float) (mr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (pHh.getX() + dx), (float) (pHh.getY() + dy), (float) (pHh.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (mr.getX() + dx), (float) (np.getY() + dy), (float) (mr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
+            consumerLine.addVertex(matrix, (float) (pHh.getX() + dx), (float) (pHh.getY() + dy), (float) (pHh.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (mr.getX() + dx), (float) (mp.getY() + dy), (float) (mr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (pHh.getX() + dx), (float) (pHh.getY() + dy), (float) (pHh.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (mr.getX() + dx), (float) (np.getY() + dy), (float) (mr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
 
-            consumerLine.vertex(matrix, (float) (mr.getX() + dx), (float) (mp.getY() + dy), (float) (mr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (mr.getX() + dx), (float) (np.getY() + dy), (float) (mr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (pHh.getX() + dx), (float) (pHh.getY() + dy), (float) (pHh.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (nr.getX() + dx), (float) (mp.getY() + dy), (float) (nr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
+            consumerLine.addVertex(matrix, (float) (mr.getX() + dx), (float) (mp.getY() + dy), (float) (mr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (mr.getX() + dx), (float) (np.getY() + dy), (float) (mr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (pHh.getX() + dx), (float) (pHh.getY() + dy), (float) (pHh.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (nr.getX() + dx), (float) (mp.getY() + dy), (float) (nr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
 
-            consumerLine.vertex(matrix, (float) (pHh.getX() + dx), (float) (pHh.getY() + dy), (float) (pHh.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (nr.getX() + dx), (float) (np.getY() + dy), (float) (nr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (nr.getX() + dx), (float) (mp.getY() + dy), (float) (nr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (nr.getX() + dx), (float) (np.getY() + dy), (float) (nr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
+            consumerLine.addVertex(matrix, (float) (pHh.getX() + dx), (float) (pHh.getY() + dy), (float) (pHh.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (nr.getX() + dx), (float) (np.getY() + dy), (float) (nr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (nr.getX() + dx), (float) (mp.getY() + dy), (float) (nr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (nr.getX() + dx), (float) (np.getY() + dy), (float) (nr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
 
-            consumerLine.vertex(matrix, (float) (mr.getX() + dx), (float) (mp.getY() + dy), (float) (mr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (nr.getX() + dx), (float) (mp.getY() + dy), (float) (nr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (mr.getX() + dx), (float) (np.getY() + dy), (float) (mr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (nr.getX() + dx), (float) (np.getY() + dy), (float) (nr.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
+            consumerLine.addVertex(matrix, (float) (mr.getX() + dx), (float) (mp.getY() + dy), (float) (mr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (nr.getX() + dx), (float) (mp.getY() + dy), (float) (nr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (mr.getX() + dx), (float) (np.getY() + dy), (float) (mr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (nr.getX() + dx), (float) (np.getY() + dy), (float) (nr.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
         }
         // aggroRange
         if (npc.ais.directLOS == EnumSeeTarget.BLIND) {
@@ -1297,19 +1277,19 @@ public class ClientEventHandler {
             r = 0.8f;
             g = 0.0f;
             b = 0.8f;
-            consumerLine.vertex(matrix, (float) (target.getX() + dx), (float) (target.getY() + target.getEyeHeight() + dy), (float) (target.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            consumerLine.vertex(matrix, (float) (npc.getX() + dx), (float) (npc.getY() + npc.getEyeHeight() + dy), (float) (npc.getZ() + dz))
-                    .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                    .normal(0, 0, 1)
-                    .endVertex();
+            consumerLine.addVertex(matrix, (float) (target.getX() + dx), (float) (target.getY() + target.getEyeHeight() + dy), (float) (target.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
+            consumerLine.addVertex(matrix, (float) (npc.getX() + dx), (float) (npc.getY() + npc.getEyeHeight() + dy), (float) (npc.getZ() + dz))
+                    .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                    .setNormal(0, 0, 1)
+                    ;
             matrixStack.popPose();
         }
         // Now way
         if (npc.navigating != null) {
-            List<Node> nodes = ((IPathMixin) npc.navigating).getNodes();
+            List<Node> nodes = ((IPathMixin) (Object) npc.navigating).getNodes();
             if (nodes != null) {
                 matrixStack.pushPose();
                 matrixStack.translate(dx, dy, dz);
@@ -1335,14 +1315,14 @@ public class ClientEventHandler {
                         Vec3 vec = new Vec3((double) node.x + 0.5d,
                                 (double) node.y + (double) npc.getEyeHeight() / 2.0d,
                                 (double) node.z + 0.5d);
-                        consumerLine.vertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
-                                .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                                .normal(0, 0, 1)
-                                .endVertex();
-                        consumerLine.vertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy), (float) (vec.z + dz))
-                                .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                                .normal(0, 0, 1)
-                                .endVertex();
+                        consumerLine.addVertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
+                                .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                                .setNormal(0, 0, 1)
+                                ;
+                        consumerLine.addVertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy), (float) (vec.z + dz))
+                                .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                                .setNormal(0, 0, 1)
+                                ;
                         pre = vec;
                     }
                     i++;
@@ -1362,14 +1342,14 @@ public class ClientEventHandler {
                 if (vec == null) { pre = null; }
                 else {
                     if (pre != null) {
-                        consumerLine.vertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
-                                .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                                .normal(0, 0, 1)
-                                .endVertex();
-                        consumerLine.vertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy), (float) (vec.z + dz))
-                                .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                                .normal(0, 0, 1)
-                                .endVertex();
+                        consumerLine.addVertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
+                                .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                                .setNormal(0, 0, 1)
+                                ;
+                        consumerLine.addVertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy), (float) (vec.z + dz))
+                                .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                                .setNormal(0, 0, 1)
+                                ;
                     }
                     pre = vec;
                 }
@@ -1377,14 +1357,14 @@ public class ClientEventHandler {
             pre = movingPath.get(0);
             Vec3 vec = movingPath.get(movingPath.size() - 1);
             if (type && pre != null && vec != null) {
-                consumerLine.vertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
-                        .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                        .normal(0, 0, 1)
-                        .endVertex();
-                consumerLine.vertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy), (float) (vec.z + dz))
-                        .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                        .normal(0, 0, 1)
-                        .endVertex();
+                consumerLine.addVertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
+                        .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                        .setNormal(0, 0, 1)
+                        ;
+                consumerLine.addVertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy), (float) (vec.z + dz))
+                        .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                        .setNormal(0, 0, 1)
+                        ;
             }
             matrixStack.popPose();
         }
@@ -1401,14 +1381,14 @@ public class ClientEventHandler {
             if (state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) { yo = 1.0d; }
             Vec3 vec = new Vec3(pos[0] + 0.5d, pos[1] + 0.5d + yo, pos[2] + 0.5d);
             if (pre != null) {
-                consumerLine.vertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
-                        .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                        .normal(0, 0, 1)
-                        .endVertex();
-                consumerLine.vertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy), (float) (vec.z + dz))
-                        .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                        .normal(0, 0, 1)
-                        .endVertex();
+                consumerLine.addVertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
+                        .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                        .setNormal(0, 0, 1)
+                        ;
+                consumerLine.addVertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy), (float) (vec.z + dz))
+                        .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                        .setNormal(0, 0, 1)
+                        ;
                 IRayTraceRotate d = Util.instance.getAngles3D(vec.x, vec.y, vec.z, pre.x, pre.y, pre.z);
                 // to next arrow
                 for (int h = 0; h < 4; h++) {
@@ -1416,14 +1396,14 @@ public class ClientEventHandler {
                             d.getYaw() + (h == 0 ? ag : h == 1 ? -1.0d * ag : 0.0d),
                             -d.getPitch() + (h == 2 ? ag : h == 3 ? -1.0d * ag : 0.0d),
                             0.5d);
-                    consumerLine.vertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy), (float) (vec.z + dz))
-                            .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                            .normal(0, 0, 1)
-                            .endVertex();
-                    consumerLine.vertex(matrix, (float) (p.getX() + dx), (float) (p.getY() + dy), (float) (p.getZ() + dz))
-                            .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                            .normal(0, 0, 1)
-                            .endVertex();
+                    consumerLine.addVertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy), (float) (vec.z + dz))
+                            .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                            .setNormal(0, 0, 1)
+                            ;
+                    consumerLine.addVertex(matrix, (float) (p.getX() + dx), (float) (p.getY() + dy), (float) (p.getZ() + dz))
+                            .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                            .setNormal(0, 0, 1)
+                            ;
                 }
                 // back arrow
                 if (!type) {
@@ -1433,14 +1413,14 @@ public class ClientEventHandler {
                                 d.getYaw() + (h == 0 ? ag : h == 1 ? -1.0d * ag : 0.0d),
                                 -d.getPitch() + (h == 2 ? ag : h == 3 ? -1.0d * ag : 0.0d),
                                 0.35d);
-                        consumerLine.vertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
-                                .color(0.75f, 0.0f, 0.0f, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                                .normal(0, 0, 1)
-                                .endVertex();
-                        consumerLine.vertex(matrix, (float) (p.getX() + dx), (float) (p.getY() + dy), (float) (p.getZ() + dz))
-                                .color(0.75f, 0.0f, 0.0f, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                                .normal(0, 0, 1)
-                                .endVertex();
+                        consumerLine.addVertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
+                                .setColor(0.75f, 0.0f, 0.0f, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                                .setNormal(0, 0, 1)
+                                ;
+                        consumerLine.addVertex(matrix, (float) (p.getX() + dx), (float) (p.getY() + dy), (float) (p.getZ() + dz))
+                                .setColor(0.75f, 0.0f, 0.0f, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                                .setNormal(0, 0, 1)
+                                ;
                     }
                 }
             }
@@ -1449,14 +1429,14 @@ public class ClientEventHandler {
             if (type && i == list.size() - 1 && list.size() > 1) {
                 pos = list.get(0);
                 vec = new Vec3(pos[0] + 0.5d, pos[1] + 0.5d + yo, pos[2] + 0.5d);
-                consumerLine.vertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
-                        .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                        .normal(0, 0, 1)
-                        .endVertex();
-                consumerLine.vertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy - yo), (float) (vec.z + dz))
-                        .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                        .normal(0, 0, 1)
-                        .endVertex();
+                consumerLine.addVertex(matrix, (float) (pre.x + dx), (float) (pre.y + dy), (float) (pre.z + dz))
+                        .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                        .setNormal(0, 0, 1)
+                        ;
+                consumerLine.addVertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy - yo), (float) (vec.z + dz))
+                        .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                        .setNormal(0, 0, 1)
+                        ;
                 IRayTraceRotate d = Util.instance.getAngles3D(vec.x, vec.y - yo, vec.z, pre.x, pre.y, pre.z);
                 // end arrow
                 for (int h = 0; h < 4; h++) {
@@ -1464,21 +1444,21 @@ public class ClientEventHandler {
                             360.0d - d.getYaw() + (h == 0 ? ag : h == 1 ? -1.0d * ag : 0.0d),
                             0.0 - d.getPitch() + (h == 2 ? ag : h == 3 ? -1.0d * ag : 0.0d),
                             0.5d);
-                    consumerLine.vertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy - yo), (float) (vec.z + dz))
-                            .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                            .normal(0, 0, 1)
-                            .endVertex();
-                    consumerLine.vertex(matrix, (float) (p.getX() + dx), (float) (p.getY() + dy), (float) (p.getZ() + dz))
-                            .color(r, g, b, 1.0f).uv(0, 0).uv2(LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-                            .normal(0, 0, 1)
-                            .endVertex();
+                    consumerLine.addVertex(matrix, (float) (vec.x + dx), (float) (vec.y + dy - yo), (float) (vec.z + dz))
+                            .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                            .setNormal(0, 0, 1)
+                            ;
+                    consumerLine.addVertex(matrix, (float) (p.getX() + dx), (float) (p.getY() + dy), (float) (p.getZ() + dz))
+                            .setColor(r, g, b, 1.0f).setUv(0, 0).setUv2(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
+                            .setNormal(0, 0, 1)
+                            ;
                 }
             }
         }
         matrixStack.popPose();
         // Block Poses
         int guiSelect = -1;
-        if (mc.screen instanceof GuiNpcPather gui && gui.scroll != null) { guiSelect = gui.scroll.getSelectedIndex(); }
+        if (mc.gui.screen() instanceof GuiNpcPather gui && gui.scroll != null) { guiSelect = gui.scroll.getSelectedIndex(); }
         for (int i = 0; i < list.size(); i++) {
             if (i == 0) {
                 r = 0.8f;
@@ -1493,16 +1473,16 @@ public class ClientEventHandler {
             matrixStack.pushPose();
             matrixStack.translate(pos[0] + dx + 0.5d, pos[1] + dy + 0.5d + yo, pos[2] + dz + 0.5d);
             double s = i == 0 ? 0.125d : 0.075d;
-            LevelRenderer.renderLineBox(matrixStack, consumerLine, new AABB(-s, -s, -s, s, s, s), r, g, b, 1.0f);
+            noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, consumerLine, new AABB(-s, -s, -s, s, s, s), r, g, b, 1.0f);
             if (guiSelect == i) {
                 s *= 1.75d;
-                LevelRenderer.renderLineBox(matrixStack, consumerLine, new AABB(-s, -s, -s, s, s, s), 0.0f, 1.0f, 1.0f, 0.8f);
+                noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, consumerLine, new AABB(-s, -s, -s, s, s, s), 0.0f, 1.0f, 1.0f, 0.8f);
             }
             matrixStack.popPose();
         }
     }
 
-    private void renderRegion(PoseStack matrixStack, MultiBufferSource.BufferSource bufferSource, Camera camera, float partialTicks, Zone3D reg, int editID) {
+    private void renderRegion(PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource bufferSource, Camera camera, float partialTicks, Zone3D reg, int editID) {
         mc = Minecraft.getInstance();
         if (reg.size() == 0 || mc.player == null) { return; }
         double distMin = Double.MAX_VALUE;
@@ -1539,7 +1519,7 @@ public class ClientEventHandler {
                 case EAST: x += 0.55f; break;
                 default: y -= 0.55f; break;
             }
-            renderVertex(matrixStack, bufferSource.getBuffer(RenderType.lines()), camera, x, y, z, 1.0f, 1.0f, 0.0f);
+            renderVertex(matrixStack, bufferSource.getBuffer(RenderTypes.lines()), camera, x, y, z, 1.0f, 1.0f, 0.0f);
             // Bound
             Point pb = new Point((int) Math.floor(x), (int) Math.floor(z));
             Point[] pns = reg.getClosestPoints(pb, mc.player.getX(), mc.player.getZ());
@@ -1551,33 +1531,33 @@ public class ClientEventHandler {
             float blue = 255.0f - (float) (reg.color & 255) / 255.0f;
 
             matrixStack.pushPose();
-            LevelRenderer.renderLineBox(matrixStack, bufferSource.getBuffer(RenderType.lines()),
+            noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, bufferSource.getBuffer(RenderTypes.lines()),
                     new AABB(nearestPoint.x + 0.35d, nt[0], nearestPoint.y + 0.35d,
                             nearestPoint.x + 0.65d, nt[1], nearestPoint.y + 0.65d)
-                            .move(-camera.getPosition().x, -camera.getPosition().y, -camera.getPosition().z),
+                            .move(-camera.position().x, -camera.position().y, -camera.position().z),
                     red, green, blue, 1.0f);
             matrixStack.popPose();
 
             Matrix4f matrix4f = matrixStack.last().pose();
             Matrix3f matrix3f = matrixStack.last().normal();
-            VertexConsumer vertices = bufferSource.getBuffer(RenderType.lines());
-            float playerX = (float) mc.player.getX() + (float) (mc.player.getDeltaMovement().x * partialTicks) - (float) camera.getPosition().x - (float) mc.player.getDeltaMovement().x;
-            float playerY = (float) mc.player.getY() + mc.player.getEyeHeight() * 0.9f + (float) (mc.player.getDeltaMovement().y * partialTicks) - (float) camera.getPosition().y - (float) mc.player.getDeltaMovement().y;
-            float playerZ = (float) mc.player.getZ() + (float) (mc.player.getDeltaMovement().z * partialTicks) - (float) camera.getPosition().z - (float) mc.player.getDeltaMovement().z;
-            vertices.vertex(matrix4f, playerX, playerY, playerZ)
-                    .color(red, green, blue, 1.0f)
-                    .normal(matrix3f, 0.0F, 1.0F, 0.0F)
-                    .endVertex();
-            vertices.vertex(matrix4f, (float) nearestPoint.x + 0.5f - (float) camera.getPosition().x,
-                            (float) (nt[0] + (nt[1] - nt[0]) / 2.0d - camera.getPosition().y),
-                            (float) nearestPoint.y + 0.5f - (float) camera.getPosition().z)
-                    .color(red, green, blue, 1.0f)
-                    .normal(matrix3f, 0.0F, 1.0F, 0.0F)
-                    .endVertex();
+            VertexConsumer vertices = bufferSource.getBuffer(RenderTypes.lines());
+            float playerX = (float) mc.player.getX() + (float) (mc.player.getDeltaMovement().x * partialTicks) - (float) camera.position().x - (float) mc.player.getDeltaMovement().x;
+            float playerY = (float) mc.player.getY() + mc.player.getEyeHeight() * 0.9f + (float) (mc.player.getDeltaMovement().y * partialTicks) - (float) camera.position().y - (float) mc.player.getDeltaMovement().y;
+            float playerZ = (float) mc.player.getZ() + (float) (mc.player.getDeltaMovement().z * partialTicks) - (float) camera.position().z - (float) mc.player.getDeltaMovement().z;
+            vertices.addVertex(matrix4f, playerX, playerY, playerZ)
+                    .setColor(red, green, blue, 1.0f)
+                    .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 1.0F, 0.0F))
+                    ;
+            vertices.addVertex(matrix4f, (float) nearestPoint.x + 0.5f - (float) camera.position().x,
+                            (float) (nt[0] + (nt[1] - nt[0]) / 2.0d - camera.position().y),
+                            (float) nearestPoint.y + 0.5f - (float) camera.position().z)
+                    .setColor(red, green, blue, 1.0f)
+                    .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 1.0F, 0.0F))
+                    ;
         } // nearest vertex
     }
 
-    private void renderRegion(PoseStack matrixStack, MultiBufferSource.BufferSource bufferSource, Camera camera, Zone3D reg, int editID) {
+    private void renderRegion(PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource bufferSource, Camera camera, Zone3D reg, int editID) {
         if (reg == null || reg.size() == 0) { return; }
         long time = mc.level != null ? mc.level.getGameTime() : 0L;
         float red = (float) (reg.color >> 16 & 255) / 255.0f;
@@ -1589,17 +1569,16 @@ public class ClientEventHandler {
         int zm = reg.getMinZ();
         int zs = reg.getMaxZ() - zm;
         float size = (float) (Math.max(xs, zs)) / 4.0f;
-        RenderSystem.disableCull(); // Enable double-sided rendering
+        // 26.3: GUI pipelines set this state: RenderSystem.disableCull(); // Enable double-sided rendering
         // Walls
         if (reg.size() > 1) {
             matrixStack.pushPose();
-            matrixStack.translate(-camera.getPosition().x, -camera.getPosition().y, -camera.getPosition().z);
-            RenderSystem.setShaderColor(red, green, blue, 1.0f);
-            RenderSystem.setShaderTexture(0, BORDER[(int) (time % 16L)]);
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+            matrixStack.translate(-camera.position().x, -camera.position().y, -camera.position().z);
+            noppes.npcs.client.util.GuiDraw.setColor(red, green, blue, 1.0f);
+            noppes.npcs.client.util.GuiDraw.bindTexture( BORDER[(int) (time % 16L)]);
+            // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
             Matrix4f matrix4f = matrixStack.last().pose();
-            BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+            VertexConsumer buffer = bufferSource.getBuffer(RenderTypes.entityTranslucent(BORDER[(int) (time % 16L)]));
             float startU = 0.0f;
             float distH = reg.getHeight() + 1.0f;
             for (int pos : reg.points.keySet()) {
@@ -1609,27 +1588,26 @@ public class ClientEventHandler {
                 // seamless texture connection between walls
                 float distW = (float) p0.distance(p1);
                 if (isEnd) { distW = Math.round(distW + startU); }
-                buffer.vertex(matrix4f, p0.x + 0.5f, reg.y[0], p0.y + 0.5f).uv(startU, 0.0f).endVertex();
-                buffer.vertex(matrix4f, p1.x + 0.5f, reg.y[0], p1.y + 0.5f).uv(startU + distW, 0.0f).endVertex();
-                buffer.vertex(matrix4f, p1.x + 0.5f, reg.y[1] + 1.0f, p1.y + 0.5f).uv(startU + distW, distH).endVertex();
-                buffer.vertex(matrix4f, p0.x + 0.5f, reg.y[1] + 1.0f, p0.y + 0.5f).uv(startU, distH).endVertex();
+                buffer.addVertex(matrix4f, p0.x + 0.5f, reg.y[0], p0.y + 0.5f).setUv(startU, 0.0f);
+                buffer.addVertex(matrix4f, p1.x + 0.5f, reg.y[0], p1.y + 0.5f).setUv(startU + distW, 0.0f);
+                buffer.addVertex(matrix4f, p1.x + 0.5f, reg.y[1] + 1.0f, p1.y + 0.5f).setUv(startU + distW, distH);
+                buffer.addVertex(matrix4f, p0.x + 0.5f, reg.y[1] + 1.0f, p0.y + 0.5f).setUv(startU, distH);
                 startU += distW % 1.0f;
             }
             matrixStack.scale(1.0F, 1.0F, 1.0F);
-            BufferUploader.drawWithShader(buffer.end());
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             matrixStack.popPose();
         }
         // Polygons up and down
         if (reg.size() > 2) {
             matrixStack.pushPose();
-            matrixStack.translate(-camera.getPosition().x, -camera.getPosition().y, -camera.getPosition().z);
-            RenderSystem.setShaderTexture(0, BORDER[(int) (time % 16L)]);
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+            matrixStack.translate(-camera.position().x, -camera.position().y, -camera.position().z);
+            noppes.npcs.client.util.GuiDraw.bindTexture( BORDER[(int) (time % 16L)]);
+            // 26.3: GUI pipelines set this state: RenderSystem.setShader(GameRenderer::getPositionTexShader);
             Matrix4f matrix4f = matrixStack.last().pose();
-            BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-            buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
-            RenderSystem.setShaderColor(red, green, blue, 1.0f);
+            // 26.3 entity buffers take quads: each triangle is written as a quad with its last corner twice
+            VertexConsumer buffer = new noppes.npcs.client.util.TriangleQuads(bufferSource.getBuffer(RenderTypes.entityTranslucent(BORDER[(int) (time % 16L)])));
+            noppes.npcs.client.util.GuiDraw.setColor(red, green, blue, 1.0f);
             List<float[][]> triangleList = reg.getTriangleList();
             float texU0, texV0, texU1, texV1, texU2, texV2;
             for (int i = 0; i < 2; i++) {
@@ -1641,196 +1619,196 @@ public class ClientEventHandler {
                     texV1 = 2.0f * size * (tri[1][1] - zm) / (float) zs;
                     texU2 = 2.0f * size * (tri[2][0] - xm) / (float) xs;
                     texV2 = 2.0f * size * (tri[2][1] - zm) / (float) zs;
-                    buffer.vertex(matrix4f, tri[0][0] + 0.5f, y, tri[0][1] + 0.5f).uv(texU0, texV0).endVertex();
-                    buffer.vertex(matrix4f, tri[1][0] + 0.5f, y, tri[1][1] + 0.5f).uv(texU1, texV1).endVertex();
-                    buffer.vertex(matrix4f, tri[2][0] + 0.5f, y, tri[2][1] + 0.5f).uv(texU2, texV2).endVertex();
+                    buffer.addVertex(matrix4f, tri[0][0] + 0.5f, y, tri[0][1] + 0.5f).setUv(texU0, texV0);
+                    buffer.addVertex(matrix4f, tri[1][0] + 0.5f, y, tri[1][1] + 0.5f).setUv(texU1, texV1);
+                    buffer.addVertex(matrix4f, tri[2][0] + 0.5f, y, tri[2][1] + 0.5f).setUv(texU2, texV2);
                 }
             }
-            BufferUploader.drawWithShader(buffer.end());
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            ((noppes.npcs.client.util.TriangleQuads) buffer).end();
+            noppes.npcs.client.util.GuiDraw.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             matrixStack.popPose();
         }
-        RenderSystem.enableCull(); // Returning to standard rendering mode
+        // 26.3: GUI pipelines set this state: RenderSystem.enableCull(); // Returning to standard rendering mode
         if (reg.getId() == editID) {
             // all vertex
             for (int i = 0; i < reg.points.size(); i++) {
                 Point p0 = reg.points.get(i);
                 // vertex as * down and up
                 if (mc.player != null && mc.player.getMainHandItem().getItem() instanceof ItemBoundary) {
-                    renderVertex(matrixStack, bufferSource.getBuffer(RenderType.lines()), camera, (float) p0.x + 0.5f, reg.y[0], (float) p0.y + 0.5f, red, green, blue);
-                    renderVertex(matrixStack, bufferSource.getBuffer(RenderType.lines()), camera, (float) p0.x + 0.5f, (float) reg.y[1] + 1.0f, (float) p0.y + 0.5f, red, green, blue);
+                    renderVertex(matrixStack, bufferSource.getBuffer(RenderTypes.lines()), camera, (float) p0.x + 0.5f, reg.y[0], (float) p0.y + 0.5f, red, green, blue);
+                    renderVertex(matrixStack, bufferSource.getBuffer(RenderTypes.lines()), camera, (float) p0.x + 0.5f, (float) reg.y[1] + 1.0f, (float) p0.y + 0.5f, red, green, blue);
                 }
             }
             // bound lines
             List<float[]> lines = reg.getContourLines();
             Matrix4f matrix4f = matrixStack.last().pose();
             Matrix3f matrix3f = matrixStack.last().normal();
-            VertexConsumer vertices = bufferSource.getBuffer(RenderType.lines());
+            VertexConsumer vertices = bufferSource.getBuffer(RenderTypes.lines());
             matrixStack.pushPose();
-            float x = 0.5f - (float) camera.getPosition().x;
-            float z = 0.5f - (float) camera.getPosition().z;
-            float minY = reg.y[0] - (float) camera.getPosition().y;
-            float maxY = 1.0f + reg.y[1] - (float) camera.getPosition().y;
+            float x = 0.5f - (float) camera.position().x;
+            float z = 0.5f - (float) camera.position().z;
+            float minY = reg.y[0] - (float) camera.position().y;
+            float maxY = 1.0f + reg.y[1] - (float) camera.position().y;
             // horizontal lines
             for (int i = 0; i < 2; i++) {
                 float y = i == 0 ? minY : maxY;
                 for (float[] cl : lines) {
-                    vertices.vertex(matrix4f, cl[0] + x, y, cl[1] + z)
-                            .color(red, green, blue, 0.5f)
-                            .normal(matrix3f, 1.0F, 1.0F, 1.0F)
-                            .endVertex();
-                    vertices.vertex(matrix4f, cl[2] + x, y, cl[3] + z)
-                            .color(red, green, blue, 0.5f)
-                            .normal(matrix3f, 1.0F, 1.0F, 1.0F)
-                            .endVertex();
-                    vertices.vertex(matrix4f, cl[0] + x, y, cl[1] + z)
-                            .color(red, green, blue, 0.5f)
-                            .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                            .endVertex();
-                    vertices.vertex(matrix4f, cl[2] + x, y, cl[3] + z)
-                            .color(red, green, blue, 0.5f)
-                            .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                            .endVertex();
+                    vertices.addVertex(matrix4f, cl[0] + x, y, cl[1] + z)
+                            .setColor(red, green, blue, 0.5f)
+                            .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 1.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 1.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 1.0F, 1.0F))
+                            ;
+                    vertices.addVertex(matrix4f, cl[2] + x, y, cl[3] + z)
+                            .setColor(red, green, blue, 0.5f)
+                            .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 1.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 1.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 1.0F, 1.0F))
+                            ;
+                    vertices.addVertex(matrix4f, cl[0] + x, y, cl[1] + z)
+                            .setColor(red, green, blue, 0.5f)
+                            .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                            ;
+                    vertices.addVertex(matrix4f, cl[2] + x, y, cl[3] + z)
+                            .setColor(red, green, blue, 0.5f)
+                            .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                            ;
                 }
             }
             // vertical lines
             for (int i = 0; i < reg.points.size(); i++) {
                 Point p0 = reg.points.get(i);
-                vertices.vertex(matrix4f, p0.x + x, minY, p0.y + z)
-                        .color(red, green, blue, 0.5f)
-                        .normal(matrix3f, 0.0F, 1.0F, 0.0F)
-                        .endVertex();
-                vertices.vertex(matrix4f, p0.x + x, maxY, p0.y + z)
-                        .color(red, green, blue, 0.5f)
-                        .normal(matrix3f, 0.0F, 1.0F, 0.0F)
-                        .endVertex();
-                vertices.vertex(matrix4f, p0.x + x, minY, p0.y + z)
-                        .color(red, green, blue, 0.5f)
-                        .normal(matrix3f, 0.0F, -1.0F, 0.0F)
-                        .endVertex();
-                vertices.vertex(matrix4f, p0.x + x, maxY, p0.y + z)
-                        .color(red, green, blue, 0.5f)
-                        .normal(matrix3f, 0.0F, -1.0F, 0.0F)
-                        .endVertex();
+                vertices.addVertex(matrix4f, p0.x + x, minY, p0.y + z)
+                        .setColor(red, green, blue, 0.5f)
+                        .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 1.0F, 0.0F))
+                        ;
+                vertices.addVertex(matrix4f, p0.x + x, maxY, p0.y + z)
+                        .setColor(red, green, blue, 0.5f)
+                        .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 1.0F, 0.0F))
+                        ;
+                vertices.addVertex(matrix4f, p0.x + x, minY, p0.y + z)
+                        .setColor(red, green, blue, 0.5f)
+                        .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, -1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, -1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, -1.0F, 0.0F))
+                        ;
+                vertices.addVertex(matrix4f, p0.x + x, maxY, p0.y + z)
+                        .setColor(red, green, blue, 0.5f)
+                        .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, -1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, -1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, -1.0F, 0.0F))
+                        ;
             }
             matrixStack.popPose();
         }
     }
 
-    private void renderAddSegment(PoseStack matrixStack, MultiBufferSource.BufferSource bufferSource, Camera camera, Point[] points, Point p1, float minY, float maxY) {
+    private void renderAddSegment(PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource bufferSource, Camera camera, Point[] points, Point p1, float minY, float maxY) {
         if (points == null || points.length != 2 || p1 == null) { return; }
         Matrix4f matrix4f = matrixStack.last().pose();
         Matrix3f matrix3f = matrixStack.last().normal();
         Point p0 = points[0];
         Point p2 = points[1];
         if (p0 == null || p2 == null) { return; }
-        minY -= (float) camera.getPosition().y;
-        maxY -= (float) camera.getPosition().y;
-        float x = 0.5f - (float) camera.getPosition().x;
-        float z = 0.5f - (float) camera.getPosition().z;
+        minY -= (float) camera.position().y;
+        maxY -= (float) camera.position().y;
+        float x = 0.5f - (float) camera.position().x;
+        float z = 0.5f - (float) camera.position().z;
         // Walls
         float alpha = 0.3f;
         matrixStack.pushPose();
-        VertexConsumer vertices = bufferSource.getBuffer(RenderType.gui());
+        VertexConsumer vertices = bufferSource.getBuffer(RenderTypes.debugQuads());
 
-        vertices.vertex(matrix4f, p0.x + x, minY, p0.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p0.x + x, maxY, p0.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p1.x + x, maxY, p1.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p1.x + x, minY, p1.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p1.x + x, minY, p1.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p1.x + x, maxY, p1.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p0.x + x, maxY, p0.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p0.x + x, minY, p0.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
+        vertices.addVertex(matrix4f, p0.x + x, minY, p0.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p0.x + x, maxY, p0.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p1.x + x, maxY, p1.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p1.x + x, minY, p1.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p1.x + x, minY, p1.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p1.x + x, maxY, p1.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p0.x + x, maxY, p0.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p0.x + x, minY, p0.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
 
-        vertices.vertex(matrix4f, p1.x + x, minY, p1.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p1.x + x, maxY, p1.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p2.x + x, maxY, p2.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p2.x + x, minY, p2.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p2.x + x, minY, p2.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p2.x + x, maxY, p2.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p1.x + x, maxY, p1.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
-        vertices.vertex(matrix4f, p1.x + x, minY, p1.y + z).color(0.75f, 0.75f, 0.75f, alpha).endVertex();
+        vertices.addVertex(matrix4f, p1.x + x, minY, p1.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p1.x + x, maxY, p1.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p2.x + x, maxY, p2.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p2.x + x, minY, p2.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p2.x + x, minY, p2.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p2.x + x, maxY, p2.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p1.x + x, maxY, p1.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
+        vertices.addVertex(matrix4f, p1.x + x, minY, p1.y + z).setColor(0.75f, 0.75f, 0.75f, alpha);
 
         // Lines
-        vertices = bufferSource.getBuffer(RenderType.lines());
+        vertices = bufferSource.getBuffer(RenderTypes.lines());
         alpha = 0.75f;
 
-        vertices.vertex(matrix4f, p0.x + x, minY, p0.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 1.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p1.x + x, minY, p1.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 1.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p1.x + x, minY, p1.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p2.x + x, minY, p2.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
+        vertices.addVertex(matrix4f, p0.x + x, minY, p0.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 1.0F))
+                ;
+        vertices.addVertex(matrix4f, p1.x + x, minY, p1.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 1.0F))
+                ;
+        vertices.addVertex(matrix4f, p1.x + x, minY, p1.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, p2.x + x, minY, p2.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
         if (maxY - minY > 1) {
             for (float i = 1.0f; i < maxY - minY; i++) {
-                vertices.vertex(matrix4f, p0.x + x, minY + i, p0.y + z)
-                        .color(0.75f, 0.75f, 0.75f, alpha)
-                        .normal(matrix3f, 0.0F, 0.0F, 1.0F)
-                        .endVertex();
-                vertices.vertex(matrix4f, p1.x + x, minY + i, p1.y + z)
-                        .color(0.75f, 0.75f, 0.75f, alpha)
-                        .normal(matrix3f, 0.0F, 0.0F, 1.0F)
-                        .endVertex();
-                vertices.vertex(matrix4f, p1.x + x, minY + i, p1.y + z)
-                        .color(0.75f, 0.75f, 0.75f, alpha)
-                        .normal(matrix3f, 0.0F, 0.0F, 1.0F)
-                        .endVertex();
-                vertices.vertex(matrix4f, p2.x + x, minY + i, p2.y + z)
-                        .color(0.75f, 0.75f, 0.75f, alpha)
-                        .normal(matrix3f, 0.0F, 0.0F, 1.0F)
-                        .endVertex();
+                vertices.addVertex(matrix4f, p0.x + x, minY + i, p0.y + z)
+                        .setColor(0.75f, 0.75f, 0.75f, alpha)
+                        .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 0.0F, 1.0F))
+                        ;
+                vertices.addVertex(matrix4f, p1.x + x, minY + i, p1.y + z)
+                        .setColor(0.75f, 0.75f, 0.75f, alpha)
+                        .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 0.0F, 1.0F))
+                        ;
+                vertices.addVertex(matrix4f, p1.x + x, minY + i, p1.y + z)
+                        .setColor(0.75f, 0.75f, 0.75f, alpha)
+                        .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 0.0F, 1.0F))
+                        ;
+                vertices.addVertex(matrix4f, p2.x + x, minY + i, p2.y + z)
+                        .setColor(0.75f, 0.75f, 0.75f, alpha)
+                        .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 0.0F, 1.0F))
+                        ;
             }
         }
-        vertices.vertex(matrix4f, p0.x + x, maxY, p0.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p1.x + x, maxY, p1.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p1.x + x, maxY, p1.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p2.x + x, maxY, p2.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p0.x + x, minY, p0.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p0.x + x, maxY, p0.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p1.x + x, minY, p1.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p1.x + x, maxY, p1.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p2.x + x, minY, p2.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, p2.x + x, maxY, p2.y + z)
-                .color(0.75f, 0.75f, 0.75f, alpha)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
+        vertices.addVertex(matrix4f, p0.x + x, maxY, p0.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, p1.x + x, maxY, p1.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, p1.x + x, maxY, p1.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, p2.x + x, maxY, p2.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, p0.x + x, minY, p0.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, p0.x + x, maxY, p0.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, p1.x + x, minY, p1.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, p1.x + x, maxY, p1.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, p2.x + x, minY, p2.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, p2.x + x, maxY, p2.y + z)
+                .setColor(0.75f, 0.75f, 0.75f, alpha)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
         matrixStack.popPose();
     }
 
@@ -1839,84 +1817,84 @@ public class ClientEventHandler {
         Matrix3f matrix3f = matrixStack.last().normal();
         float sizeS = 0.15f;
 
-        x -= (float) camera.getPosition().x;
-        y -= (float) camera.getPosition().y;
-        z -= (float) camera.getPosition().z;
+        x -= (float) camera.position().x;
+        y -= (float) camera.position().y;
+        z -= (float) camera.position().z;
 
         matrixStack.pushPose();
 
-        vertices.vertex(matrix4f, x - sizeS, y - sizeS, z - sizeS)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, 1.0F, 0.0F, 1.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, x + sizeS, y + sizeS, z + sizeS)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, -1.0F, 0.0F, -1.0F)
-                .endVertex();
+        vertices.addVertex(matrix4f, x - sizeS, y - sizeS, z - sizeS)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 1.0F))
+                ;
+        vertices.addVertex(matrix4f, x + sizeS, y + sizeS, z + sizeS)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, -1.0F, 0.0F, -1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, -1.0F, 0.0F, -1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, -1.0F, 0.0F, -1.0F))
+                ;
 
-        vertices.vertex(matrix4f, x - sizeS, y - sizeS, z + sizeS)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, 1.0F, 1.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, x + sizeS, y + sizeS, z - sizeS)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, -1.0F, -1.0F, 0.0F)
-                .endVertex();
+        vertices.addVertex(matrix4f, x - sizeS, y - sizeS, z + sizeS)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 1.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, x + sizeS, y + sizeS, z - sizeS)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, -1.0F, -1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, -1.0F, -1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, -1.0F, -1.0F, 0.0F))
+                ;
 
-        vertices.vertex(matrix4f, x + sizeS, y - sizeS, z + sizeS)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, 1.0F, 1.0F, 1.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, x - sizeS, y + sizeS, z - sizeS)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, -1.0F, -1.0F, -1.0F)
-                .endVertex();
+        vertices.addVertex(matrix4f, x + sizeS, y - sizeS, z + sizeS)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 1.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 1.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 1.0F, 1.0F))
+                ;
+        vertices.addVertex(matrix4f, x - sizeS, y + sizeS, z - sizeS)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, -1.0F, -1.0F, -1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, -1.0F, -1.0F, -1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, -1.0F, -1.0F, -1.0F))
+                ;
 
-        vertices.vertex(matrix4f, x + sizeS, y - sizeS, z - sizeS)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, 1.0F, 1.0F, 1.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, x - sizeS, y + sizeS, z + sizeS)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, -1.0F, -1.0F, -1.0F)
-                .endVertex();
+        vertices.addVertex(matrix4f, x + sizeS, y - sizeS, z - sizeS)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 1.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 1.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 1.0F, 1.0F))
+                ;
+        vertices.addVertex(matrix4f, x - sizeS, y + sizeS, z + sizeS)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, -1.0F, -1.0F, -1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, -1.0F, -1.0F, -1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, -1.0F, -1.0F, -1.0F))
+                ;
 
-        vertices.vertex(matrix4f, x - sizeS, y, z)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, 1.0F, 0.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, x + sizeS, y, z)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, -1.0F, 0.0F, 0.0F)
-                .endVertex();
+        vertices.addVertex(matrix4f, x - sizeS, y, z)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 1.0F, 0.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, x + sizeS, y, z)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, -1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, -1.0F, 0.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, -1.0F, 0.0F, 0.0F))
+                ;
 
-        vertices.vertex(matrix4f, x, y - sizeS, z)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, 0.0F, 1.0F, 0.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, x, y + sizeS, z)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, 0.0F, -1.0F, 0.0F)
-                .endVertex();
+        vertices.addVertex(matrix4f, x, y - sizeS, z)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 1.0F, 0.0F))
+                ;
+        vertices.addVertex(matrix4f, x, y + sizeS, z)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, -1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, -1.0F, 0.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, -1.0F, 0.0F))
+                ;
 
-        vertices.vertex(matrix4f, x, y, z - sizeS)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, 0.0F, 0.0F, 1.0F)
-                .endVertex();
-        vertices.vertex(matrix4f, x, y, z + sizeS)
-                .color(red, green, blue, 1.0f)
-                .normal(matrix3f, 0.0F, 0.0F, -1.0F)
-                .endVertex();
+        vertices.addVertex(matrix4f, x, y, z - sizeS)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 0.0F, 1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 0.0F, 1.0F))
+                ;
+        vertices.addVertex(matrix4f, x, y, z + sizeS)
+                .setColor(red, green, blue, 1.0f)
+                .setNormal(noppes.npcs.client.util.NopBufferSource.normalX(matrix3f, 0.0F, 0.0F, -1.0F), noppes.npcs.client.util.NopBufferSource.normalY(matrix3f, 0.0F, 0.0F, -1.0F), noppes.npcs.client.util.NopBufferSource.normalZ(matrix3f, 0.0F, 0.0F, -1.0F))
+                ;
 
         matrixStack.popPose();
     }
 
-    private void renderZone(PoseStack matrixStack, MultiBufferSource.BufferSource bufferSource, Camera camera, BuilderData builder, @Nonnull BlockPos pos) {
+    private void renderZone(PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource bufferSource, Camera camera, BuilderData builder, @Nonnull BlockPos pos) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) { return; }
-        double dx = camera.getPosition().x;
-        double dy = camera.getPosition().y;
-        double dz = camera.getPosition().z;
+        double dx = camera.position().x;
+        double dy = camera.position().y;
+        double dz = camera.position().z;
         if (builder.getType() < 3) {
             int[] s = new int[] { 0, 0, 0 };
             int[] e = new int[] { 1, 1, 1 };
@@ -1935,17 +1913,17 @@ public class ClientEventHandler {
                 g = 0.0f;
                 b = 1.0f;
             }
-            RenderSystem.enableBlend();
+            // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
             matrixStack.pushPose();
             matrixStack.translate(pos.getX() + s[0] - dx, pos.getY() + s[1] - dy, pos.getZ() + s[2] - dz);
-            LevelRenderer.renderLineBox(matrixStack, bufferSource.getBuffer(RenderType.lines()),
+            noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, bufferSource.getBuffer(RenderTypes.lines()),
                     new AABB(0, 0, 0, e[0], e[1], e[2]),
                     r, g, b, 1.0f);
             matrixStack.popPose();
 
             matrixStack.pushPose();
             matrixStack.translate(pos.getX() - dx + 0.5d, pos.getY() - dy, pos.getZ() - dz + 0.5d);
-            LevelRenderer.renderLineBox(matrixStack, bufferSource.getBuffer(RenderType.lines()),
+            noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, bufferSource.getBuffer(RenderTypes.lines()),
                     new AABB(-0.5d, 0.0d, -0.5d, 0.5d, 1.0d, 0.5d),
                     1.0f, 1.0f, 1.0f, 1.0f);
             matrixStack.popPose();
@@ -1984,7 +1962,7 @@ public class ClientEventHandler {
                             break;
                         }// SOUTH
                     }
-                    renderSchem(matrixStack, bufferSource, mc.getPartialTick(), builder.schema, rot,
+                    renderSchem(matrixStack, bufferSource, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false), builder.schema, rot,
                             pos.getX() - dx + 1.0f + trPos.getX(), pos.getY() - dy + 0.003f + trPos.getY(), pos.getZ() - dz + 1.0f + trPos.getZ());
                 }
             }
@@ -1998,7 +1976,7 @@ public class ClientEventHandler {
                 else if (builder.schMap.containsKey(0)) { r = 0.0f; b = 0.0f; }
                 matrixStack.pushPose();
                 matrixStack.translate(pos.getX() - dx, pos.getY() - dy, pos.getZ() - dz);
-                LevelRenderer.renderLineBox(matrixStack, bufferSource.getBuffer(RenderType.lines()),
+                noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, bufferSource.getBuffer(RenderTypes.lines()),
                         new AABB(-0.05d, -0.05d, -0.05d, 1.05d, 1.05d, 1.05d), r, g, b, 1.0f);
                 matrixStack.popPose();
             }
@@ -2006,7 +1984,7 @@ public class ClientEventHandler {
             pos = builder.schMap.get(0);
             matrixStack.pushPose();
             matrixStack.translate(pos.getX() - dx, pos.getY() - dy, pos.getZ() - dz);
-            LevelRenderer.renderLineBox(matrixStack, bufferSource.getBuffer(RenderType.lines()),
+            noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, bufferSource.getBuffer(RenderTypes.lines()),
                     new AABB(0, 0, 0, 1, 1, 1),
                     1.0f, 1.0f, 1.0f, 1.0f);
             matrixStack.popPose();
@@ -2014,7 +1992,7 @@ public class ClientEventHandler {
                 pos = builder.schMap.get(1);
                 matrixStack.pushPose();
                 matrixStack.translate(pos.getX() - dx, pos.getY() - dy, pos.getZ() - dz);
-                LevelRenderer.renderLineBox(matrixStack, bufferSource.getBuffer(RenderType.lines()),
+                noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, bufferSource.getBuffer(RenderTypes.lines()),
                         new AABB(0, 0, 0, 1, 1, 1),
                         0.0f, 1.0f, 0.0f, 1.0f);
                 matrixStack.popPose();
@@ -2023,17 +2001,17 @@ public class ClientEventHandler {
                 pos = builder.schMap.get(2);
                 matrixStack.pushPose();
                 matrixStack.translate(pos.getX() - dx, pos.getY() - dy, pos.getZ() - dz);
-                LevelRenderer.renderLineBox(matrixStack, bufferSource.getBuffer(RenderType.lines()),
+                noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, bufferSource.getBuffer(RenderTypes.lines()),
                         new AABB(0, 0, 0, 1, 1, 1),
                         0.0f, 0.0f, 1.0f, 1.0f);
                 matrixStack.popPose();
             }
             if (builder.schMap.containsKey(1) && builder.schMap.containsKey(2)) {
-                AABB aabb = new AABB(builder.schMap.get(1), builder.schMap.get(2));
+                AABB aabb = AABB.encapsulatingFullBlocks(builder.schMap.get(1), builder.schMap.get(2));
                 pos = new BlockPos((int) Math.floor(aabb.minX), (int) Math.floor(aabb.minY), (int) Math.floor(aabb.minZ));
                 matrixStack.pushPose();
                 matrixStack.translate(pos.getX() - dx, pos.getY() - dy, pos.getZ() - dz);
-                LevelRenderer.renderLineBox(matrixStack, bufferSource.getBuffer(RenderType.lines()),
+                noppes.npcs.client.util.RenderUtil.renderLineBox(matrixStack, bufferSource.getBuffer(RenderTypes.lines()),
                         new AABB(0, 0, 0,
                                 aabb.maxX - aabb.minX + 1, aabb.maxY - aabb.minY + 1, aabb.maxZ - aabb.minZ + 1),
                         1.0f, 0.0f, 0.0f, 1.0f);
@@ -2069,7 +2047,7 @@ public class ClientEventHandler {
                     MiniMapData mmd = new MiniMapData();
                     mmd.name = (String) wc.getDeclaredMethod("getName").invoke(waypoint); // String
                     mmd.type = wc.getDeclaredMethod("getType").invoke(waypoint).toString(); // Normal, Death
-                    mmd.icon = (String) wc.getDeclaredMethod("getIcon").invoke(waypoint); // ResourceLocation
+                    mmd.icon = (String) wc.getDeclaredMethod("getIcon").invoke(waypoint); // Identifier
                     mmd.pos = new BlockPosWrapper(null, (BlockPos) wc.getDeclaredMethod("getBlockPos").invoke(waypoint)); // BlockPos
                     mmd.color = new Color((int) wc.getDeclaredMethod("getR").invoke(waypoint),
                             (int) wc.getDeclaredMethod("getG").invoke(waypoint),
@@ -2078,7 +2056,7 @@ public class ClientEventHandler {
                     Collection<String> dimensions = (Collection<String>) wc.getDeclaredMethod("getDimensions")
                             .invoke(waypoint);
                     mmd.dimIDs = new ArrayList<>();
-                    for (String dim : dimensions) { mmd.dimIDs.add(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(dim))); }
+                    for (String dim : dimensions) { mmd.dimIDs.add(ResourceKey.create(Registries.DIMENSION, Identifier.parse(dim))); }
                     mmd.id = points.size();
                     points.add(mmd);
                     MiniMapData mmp = mm.get(mmd);
@@ -2202,7 +2180,7 @@ public class ClientEventHandler {
         }
     }
 
-    private void renderBalance(GuiGraphics graphics, Font font, int mouseX, int mouseY, int x, int y) {
+    private void renderBalance(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY, int x, int y) {
         if ((CustomNpcs.ShowMoney || CustomNpcs.ShowDonat) && graphics != null && font != null && x !=0 && y != 0) {
             if (mc == null) { mc = Minecraft.getInstance(); }
             PlayerData data = PlayerData.get(mc.player);
@@ -2210,18 +2188,18 @@ public class ClientEventHandler {
             long donat = data.game.getDonat();
             int yM = y - (CustomNpcs.ShowMoney && CustomNpcs.ShowDonat ? 5 : 0);
             int yD = !CustomNpcs.ShowMoney ? y : yM + 12;
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             // coins
             matrixStack.pushPose();
             matrixStack.translate(x, yM, 1.0f);
             float s = 16.0f / 256.0f;
             matrixStack.scale(s, s, s);
             if (CustomNpcs.ShowMoney) {
-                graphics.blit(GuiBasic.MONEY, 0, 0, 0, 0, 256, 256);
+                noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.MONEY, 0, 0, 0, 0, 256, 256);
                 if (CustomNpcs.ShowDonat) { matrixStack.translate(0.0f, 192.0f, 0.0f); }
             }
             if (CustomNpcs.ShowDonat) {
-                graphics.blit(GuiBasic.DONAT, 0, 0, 0, 0, 256, 256);
+                noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.DONAT, 0, 0, 0, 0, 256, 256);
             }
             matrixStack.popPose();
             // text
@@ -2230,12 +2208,12 @@ public class ClientEventHandler {
             String text;
             if (CustomNpcs.ShowMoney) {
                 text = Util.instance.getTextReducedNumber(money, true, true, false) + CustomNpcs.displayCurrencies;
-                graphics.drawString(font, text, 0, 0, CustomNpcs.LableColor.getRGB(), false);
+                graphics.text(font, text, 0, 0, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.LableColor.getRGB()), false);
                 if (CustomNpcs.ShowDonat) { matrixStack.translate(0.0f, 12.0f, 0.0f); }
             }
             if (CustomNpcs.ShowDonat) {
                 text = Util.instance.getTextReducedNumber(donat, true, true, false) + CustomNpcs.displayDonation;
-                graphics.drawString(font, text, 0, 0, CustomNpcs.LableColor.getRGB(), false);
+                graphics.text(font, text, 0, 0, noppes.npcs.client.util.GuiDraw.argb(CustomNpcs.LableColor.getRGB()), false);
             }
             matrixStack.popPose();
             // hover
@@ -2250,7 +2228,7 @@ public class ClientEventHandler {
                     hoverText.add(Component.literal("" + donat));
                 } // donat
                 if (!hoverText.isEmpty()) {
-                    RenderSystem.disableDepthTest();
+                    // 26.3: GUI pipelines set this state: RenderSystem.disableDepthTest();
                     GuiTooltipUtils.renderTooltip(graphics, font, hoverText, Optional.empty(), mouseX, mouseY);
                 }
             }
@@ -2258,9 +2236,9 @@ public class ClientEventHandler {
     }
 
     /** HUD: Mail Overlay */
-    public static void renderMailOverlay(ForgeGui ignoredGui, GuiGraphics graphics, float ignoredPartialTick, int ignoredScreenWidth, int ignoredScreenHeight) {
+    public static void renderMailOverlay(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker ignoredDelta) {
         if ((hasNewMail || startMail > 0L) && CustomNpcs.MailWindow != -1) {
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             CustomNpcs.MailWindow = 1;
             int[] offsets = new int[2];
             float sr = -45.0f, su = 12.0f, sv = -32.0f; // sr = 45.0f, su = 12.0f, sv = 32.0f;
@@ -2275,7 +2253,7 @@ public class ClientEventHandler {
                     showNewMail = time + 500L;
                 }
                 time -= showNewMail;
-                matrixStack.mulPose(Axis.ZP.rotationDegrees(sr * (float) time / 500.0f));
+                matrixStack.rotate(Axis.ZP.rotationDegrees(sr * (float) time / 500.0f));
                 matrixStack.translate(su * (float) time / 500.0f, sv * (float) time / 500.0f, 0);
                 if (time >= 0L) {
                     startMail = 0L;
@@ -2288,7 +2266,7 @@ public class ClientEventHandler {
                 }
                 time += 500L;
                 time *= -1L;
-                matrixStack.mulPose(Axis.ZP.rotationDegrees(sr * (float) time / 500.0f));
+                matrixStack.rotate(Axis.ZP.rotationDegrees(sr * (float) time / 500.0f));
                 matrixStack.translate(su * (float) time / 500.0f, sv * (float) time / 500.0f, 0);
                 if (time < -480L) {
                     startMail = 0L;
@@ -2297,34 +2275,34 @@ public class ClientEventHandler {
             else if (time % 31500 < 1750) {
                 time = time % 1750;
                 if (time < 500) {
-                    matrixStack.mulPose(Axis.ZP.rotationDegrees(30.0f * (float) time / 500.0f));
+                    matrixStack.rotate(Axis.ZP.rotationDegrees(30.0f * (float) time / 500.0f));
                     matrixStack.translate(-1.0f * (float) time / 500.0f, -5.0f * (float) time / 500.0f, 0);
                 } else if (time < 1250) {
-                    matrixStack.mulPose(Axis.ZP.rotationDegrees(30.0f - 420.0f * (float) (time -= 500L) / 750.0f));
+                    matrixStack.rotate(Axis.ZP.rotationDegrees(30.0f - 420.0f * (float) (time -= 500L) / 750.0f));
                     matrixStack.translate(-1.0f + (float) time / 750.0f, -5.0f + 5.0f * (float) time / 750.0f,
                             0);
                 } else {
-                    matrixStack.mulPose(Axis.ZP.rotationDegrees(-30.0f + 30.0f * (float) (time - 1250L) / 500.0f));
+                    matrixStack.rotate(Axis.ZP.rotationDegrees(-30.0f + 30.0f * (float) (time - 1250L) / 500.0f));
                 }
             } // living
             time = System.currentTimeMillis() % 3000;
-            if (time < 1500) { RenderSystem.setShaderColor(0.85f, 0.85f, 0.85f, 0.5f + 0.45f * (float) time / 1500.f); }
-            else { RenderSystem.setShaderColor(0.85f, 0.85f, 0.85f, 0.5f + 0.45f * (3000.0f - (float) time) / 1500.f); }
+            if (time < 1500) { noppes.npcs.client.util.GuiDraw.setColor(0.85f, 0.85f, 0.85f, 0.5f + 0.45f * (float) time / 1500.f); }
+            else { noppes.npcs.client.util.GuiDraw.setColor(0.85f, 0.85f, 0.85f, 0.5f + 0.45f * (3000.0f - (float) time) / 1500.f); }
             matrixStack.scale(0.5f, 0.5f, 0.5f);
-            RenderSystem.enableBlend();
-            graphics.blit(GuiMailbox.icons, -16, -16, 0, 0, 32, 32);
+            // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiMailbox.icons, -16, -16, 0, 0, 32, 32);
             matrixStack.popPose();
         }
     }
 
     /** HUD: Quest Compass Overlay */
-    public static void renderCompassOverlay(ForgeGui ignoredGui, GuiGraphics graphics, float ignoredPartialTick, int ignoredScreenWidth, int ignoredScreenHeight) {
+    public static void renderCompassOverlay(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker ignoredDelta) {
         mc = Minecraft.getInstance();
-        if (mc.level != null && mc.player != null && (mc.screen == null || mc.screen instanceof ChatScreen || mc.screen instanceof GuiLog)) {
+        if (mc.level != null && mc.player != null && (mc.gui.screen() == null || mc.gui.screen() instanceof ChatScreen || mc.gui.screen() instanceof GuiLog)) {
             PlayerData playerData = PlayerData.get(mc.player);
             PlayerCompassData compassData = playerData.compass;
             if (CustomNpcs.TypeShowQuestCompass != 4 && compassData.getShowOfPlayer()) {
-                PoseStack matrixStack = graphics.pose();
+                com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
                 boolean isShow = true;
                 if (!mc.player.isCreative() && (CustomNpcs.TypeShowQuestCompass == 2 || CustomNpcs.TypeShowQuestCompass == 3)) {
                     isShow = false;
@@ -2350,7 +2328,7 @@ public class ClientEventHandler {
                         title = Util.instance.getOldFormattedText(Component.translatable(compassData.title));
                         taskColor = compassData.color;
                         taskType = compassData.getTaskType();
-                        if (!mc.level.dimension().location().toString().equals(compassData.getDimensionID())) { taskType = 7; }
+                        if (!mc.level.dimension().identifier().toString().equals(compassData.getDimensionID())) { taskType = 7; }
                         range = compassData.getRange();
                         if (compassData.getNPCName().isEmpty()) {
                             n = Component.translatable("entity." + compassData.getNPCName() + ".name").getString();
@@ -2399,7 +2377,7 @@ public class ClientEventHandler {
                                         n = select.getOrientationEntityName();
                                     }
                                 }
-                                if (!mc.level.dimension().location().equals(select.dimension)) { taskType = 7; }
+                                if (!mc.level.dimension().identifier().equals(select.dimension)) { taskType = 7; }
                                 if (taskType != EnumQuestTask.KILL.ordinal() && taskType != EnumQuestTask.AREAKILL.ordinal()) { range = 1; }
                                 if (select.rangeCompass > 0) {
                                     range = select.rangeCompass;
@@ -2516,9 +2494,9 @@ public class ClientEventHandler {
                         if (qt < 40) { qt++; }
                         matrixStack.translate(uvPos[0], uvPos[1], 0.0d);
                         // Named
-                        RenderSystem.enableBlend();
-                        RenderSystem.defaultBlendFunc();
-                        RenderSystem.disableDepthTest();
+                        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+                        // 26.3: GUI pipelines set this state: RenderSystem.defaultBlendFunc();
+                        // 26.3: GUI pipelines set this state: RenderSystem.disableDepthTest();
                         if (compassData.showQuestName || compassData.showTaskProgress) {
                             matrixStack.pushPose();
                             float yOffset = compassData.isFlat ? 14.0f : 30.0f;
@@ -2571,7 +2549,7 @@ public class ClientEventHandler {
                             }
                             matrixStack.popPose();
                         }
-                        RenderSystem.enableDepthTest();
+                        // 26.3: GUI pipelines set this state: RenderSystem.enableDepthTest();
                         // Model
                         matrixStack.pushPose();
                         matrixStack.translate(0.0f, compassData.isFlat ? 6.5f : -16.0f * compassData.scale + 29.0f, 0.0f);
@@ -2586,17 +2564,17 @@ public class ClientEventHandler {
                             } // right
                             matrixStack.translate(l, 0.0f, 0.0f);
                             // background
-                            RenderSystem.enableBlend();
-                            RenderSystem.defaultBlendFunc();
+                            // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+                            // 26.3: GUI pipelines set this state: RenderSystem.defaultBlendFunc();
                             matrixStack.pushPose();
                             matrixStack.translate(-101.5f, -7.0f, 0.0f);
                             matrixStack.scale(0.5f, 0.5f, 0.5f);
-                            graphics.blit(GuiBasic.INFO, 0, 0, 0, 74, 204, 28);
+                            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, 0, 0, 0, 74, 204, 28);
                             matrixStack.translate(204.0f, 0.0f, 0.0f);
-                            graphics.blit(GuiBasic.INFO, 0, 0, 0, 102, 204, 28);
+                            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, 0, 0, 0, 102, 204, 28);
                             matrixStack.popPose();
 
-                            graphics.enableScissor(uvPos[0] - (int) (99.0f * compassData.scale + l),
+                            noppes.npcs.client.util.GuiDraw.scissor(graphics, uvPos[0] - (int) (99.0f * compassData.scale + l),
                                     uvPos[1] + (int) (-6.0f * compassData.scale + 7.0f),
                                     uvPos[0] + (int) (100.0f * compassData.scale + l),
                                     uvPos[1] + (int) (5.0f * compassData.scale + 6.5f));
@@ -2606,13 +2584,13 @@ public class ClientEventHandler {
                                 matrixStack.pushPose();
                                 matrixStack.translate(yaw * - 2.222222f, -6.0f, 0.0f);
                                 //divisions
-                                RenderSystem.enableBlend();
-                                RenderSystem.defaultBlendFunc();
+                                // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+                                // 26.3: GUI pipelines set this state: RenderSystem.defaultBlendFunc();
                                 matrixStack.pushPose();
                                 matrixStack.translate(-0.5f, 1.0f, 0.0f);
                                 matrixStack.scale(0.5f, 0.5f, 0.5f);
                                 for (int i = 0; i < 12; i++) {
-                                    graphics.blit(GuiBasic.INFO, i * 200, 0, 29, 0, 4, 20);
+                                    noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, i * 200, 0, 29, 0, 4, 20);
                                 }
                                 matrixStack.popPose();
                                 // sides
@@ -2630,11 +2608,11 @@ public class ClientEventHandler {
                                 IRayTraceRotate angles = Util.instance.getAngles3D(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(), mc.player.getZ(), point[0], point[1], point[2]);
                                 if (range == 1 || angles.getDistance() > range) {
                                     matrixStack.pushPose();
-                                    RenderSystem.enableBlend();
-                                    RenderSystem.defaultBlendFunc();
-                                    RenderSystem.setShaderColor(FastColor.ARGB32.red(taskColor) / 255.0f,
-                                            FastColor.ARGB32.green(taskColor) / 255.0f,
-                                            FastColor.ARGB32.blue(taskColor) / 255.0f,
+                                    // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+                                    // 26.3: GUI pipelines set this state: RenderSystem.defaultBlendFunc();
+                                    noppes.npcs.client.util.GuiDraw.setColor(ARGB.red(taskColor) / 255.0f,
+                                            ARGB.green(taskColor) / 255.0f,
+                                            ARGB.blue(taskColor) / 255.0f,
                                             ValueUtil.correctFloat(-0.0175f * (float) (angles.getDistance() - range) + 1.175f, 0.3f, 1.0f));
                                     float rot = (yaw - (float) angles.getYaw()) % 360;
                                     if (rot > 180) { rot -= 360.0f; }
@@ -2642,24 +2620,24 @@ public class ClientEventHandler {
                                     if (rot > 44.0f) {
                                         matrixStack.translate(-99.0f, -3.5f, 0.0f);
                                         matrixStack.scale(0.5f, 0.5f, 0.5f);
-                                        graphics.blit(GuiBasic.INFO, 0, 0, 15, 34, 10, 14);
+                                        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, 0, 0, 15, 34, 10, 14);
                                     }
                                     else if (rot < -42.9f) {
                                         matrixStack.translate(95.0f, -3.5f, 0.0f);
                                         matrixStack.scale(0.5f, 0.5f, 0.5f);
-                                        graphics.blit(GuiBasic.INFO, 0, 0, 15, 20, 10, 14);
+                                        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, 0, 0, 15, 20, 10, 14);
                                     }
                                     else {
                                         matrixStack.translate(rot * - 2.222222f, -2.0f, 0.0f);
                                         matrixStack.scale(0.5f, 0.5f, 0.5f);
                                         if (mc.player.getY() < point[1] - range) {
-                                            graphics.blit(GuiBasic.INFO, -2, -6, 15, 0, 14, 10);
+                                            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, -2, -6, 15, 0, 14, 10);
                                         } // up
                                         else if (mc.player.getY() > point[1] + range) {
-                                            graphics.blit(GuiBasic.INFO, -2, 4, 15, 10, 14, 10);
+                                            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, -2, 4, 15, 10, 14, 10);
                                         } // dow
                                         else {
-                                            graphics.blit(GuiBasic.INFO, 0, 0, 15, 48, 10, 10);
+                                            noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, 0, 0, 15, 48, 10, 10);
                                         }
                                     }
                                 } // direction
@@ -2668,11 +2646,11 @@ public class ClientEventHandler {
                                     float a = 48.0f / (speed - (speed / 148.0f * 100.0f));
                                     float t = (System.currentTimeMillis() % (speed * 2L)) - speed;
                                     matrixStack.pushPose();
-                                    RenderSystem.enableBlend();
-                                    RenderSystem.defaultBlendFunc();
-                                    RenderSystem.setShaderColor(FastColor.ARGB32.red(taskColor) / 255.0f,
-                                            FastColor.ARGB32.green(taskColor) / 255.0f,
-                                            FastColor.ARGB32.blue(taskColor) / 255.0f,
+                                    // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+                                    // 26.3: GUI pipelines set this state: RenderSystem.defaultBlendFunc();
+                                    noppes.npcs.client.util.GuiDraw.setColor(ARGB.red(taskColor) / 255.0f,
+                                            ARGB.green(taskColor) / 255.0f,
+                                            ARGB.blue(taskColor) / 255.0f,
                                             0.5f);
                                     int w;
                                     if (t < 0) {
@@ -2681,13 +2659,13 @@ public class ClientEventHandler {
                                         matrixStack.pushPose();
                                         matrixStack.translate(-a * t - 147.5f, 1.5f, 0.0f);
                                         matrixStack.scale(1.0f, 0.5f, 1.0f);
-                                        graphics.blit(GuiBasic.INFO, 0, 0, 81, 8, w, 8);
+                                        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, 0, 0, 81, 8, w, 8);
                                         matrixStack.popPose();
                                         // right
                                         matrixStack.pushPose();
                                         matrixStack.translate(a * t + 147.5f, 1.5f, 0.0f);
                                         matrixStack.scale(1.0f, 0.5f, 1.0f);
-                                        graphics.blit(GuiBasic.INFO, -w, 0, 81 - w, 8, w, 8);
+                                        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, -w, 0, 81 - w, 8, w, 8);
                                         matrixStack.popPose();
                                     } // down
                                     else {
@@ -2696,39 +2674,39 @@ public class ClientEventHandler {
                                         matrixStack.pushPose();
                                         matrixStack.translate(a * t - 147.5f, -5.5f, 0.0f);
                                         matrixStack.scale(1.0f, 0.5f, 1.0f);
-                                        graphics.blit(GuiBasic.INFO, 0, 0, 33, 0, w, 8);
+                                        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, 0, 0, 33, 0, w, 8);
                                         matrixStack.popPose();
                                         // right
                                         matrixStack.pushPose();
                                         matrixStack.translate(-a * t + 99.5f, -5.5f, 0.0f);
                                         matrixStack.scale(1.0f, 0.5f, 1.0f);
-                                        graphics.blit(GuiBasic.INFO, 48 - w, 0, 129 - w, 0, w, 8);
+                                        noppes.npcs.client.util.GuiDraw.blit(graphics, GuiBasic.INFO, 48 - w, 0, 129 - w, 0, w, 8);
                                         matrixStack.popPose();
                                     } // up
                                 } // found
-                                RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+                                noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
                                 matrixStack.popPose();
                             }
                             matrixStack.popPose();
                             graphics.disableScissor();
                         }
                         else {
-                            Lighting.setupForFlatItems();
-                            matrixStack.mulPose(Axis.XP.rotationDegrees(-45.0f + compassData.incline));
-                            if (compassData.rot != 0.0f) { matrixStack.mulPose(Axis.YP.rotationDegrees(compassData.rot)); }
+                            // 26.3: GUI scenes set their own lighting
+                            matrixStack.rotate(Axis.XP.rotationDegrees(-45.0f + compassData.incline));
+                            if (compassData.rot != 0.0f) { matrixStack.rotate(Axis.YP.rotationDegrees(compassData.rot)); }
                             // Body
                             matrixStack.pushPose();
                             if (COMPASS_BODY == null) { COMPASS_BODY = ModelBuffer.getParameterizedModel(RESOURCE_COMPASS,
                                     Collections.singletonList("body"), GuiBasic.TEXTURES_COMPASS,  false, 0); }
-                            ModelBuffer.render(COMPASS_BODY, matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                            noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(COMPASS_BODY, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                             matrixStack.popPose();
                             // Dial
                             if (compassData.isShowDial()) {
                                 matrixStack.pushPose();
-                                matrixStack.mulPose(Axis.YP.rotationDegrees(mc.player.getYRot()));
+                                matrixStack.rotate(Axis.YP.rotationDegrees(mc.player.getYRot()));
                                 if (COMPASS_DIAL == null) { COMPASS_DIAL = ModelBuffer.getParameterizedModel(RESOURCE_COMPASS,
                                         Collections.singletonList("dial"), GuiBasic.TEXTURES_COMPASS,  false, 0); }
-                                ModelBuffer.render(COMPASS_DIAL, matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                                noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(COMPASS_DIAL, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                                 matrixStack.popPose();
                             }
                             if (point != null) {
@@ -2736,10 +2714,10 @@ public class ClientEventHandler {
                                 if (range == 1 || angles.getDistance() > range) {
                                     // Arrow_0
                                     matrixStack.pushPose();
-                                    matrixStack.mulPose(Axis.YP.rotationDegrees(yaw - (float) angles.getYaw()));
+                                    matrixStack.rotate(Axis.YP.rotationDegrees(yaw - (float) angles.getYaw()));
                                     if (COMPASS_ARROW_0 == null) { COMPASS_ARROW_0 = ModelBuffer.getParameterizedModel(RESOURCE_COMPASS,
                                             Collections.singletonList("arrow_0"), GuiBasic.TEXTURES_COMPASS,  false, 0); }
-                                    ModelBuffer.render(COMPASS_ARROW_0, matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                                    noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(COMPASS_ARROW_0, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                                     matrixStack.popPose();
                                     // Arrow_1 upper
                                     double yP;
@@ -2761,24 +2739,24 @@ public class ClientEventHandler {
                                     }
                                     if (COMPASS_ARROW_1 == null) { COMPASS_ARROW_1 = ModelBuffer.getParameterizedModel(RESOURCE_COMPASS,
                                             Collections.singletonList("arrow_1"), GuiBasic.TEXTURES_COMPASS,  false, 0); }
-                                    ModelBuffer.render(COMPASS_ARROW_1, matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                                    noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(COMPASS_ARROW_1, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                                     matrixStack.popPose();
                                     // Arrow_2
                                     matrixStack.pushPose();
                                     if (yP > 0.25d) {
                                         if (COMPASS_ARROW_21 == null) { COMPASS_ARROW_21 = ModelBuffer.getParameterizedModel(RESOURCE_COMPASS,
                                                 Collections.singletonList("arrow_21"), GuiBasic.TEXTURES_COMPASS,  false, 0); }
-                                        ModelBuffer.render(COMPASS_ARROW_21, matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                                        noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(COMPASS_ARROW_21, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                                     }
                                     else if (yP < -0.25d) {
                                         if (COMPASS_ARROW_22 == null) { COMPASS_ARROW_22 = ModelBuffer.getParameterizedModel(RESOURCE_COMPASS,
                                                 Collections.singletonList("arrow_22"), GuiBasic.TEXTURES_COMPASS,  false, 0); }
-                                        ModelBuffer.render(COMPASS_ARROW_22, matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                                        noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(COMPASS_ARROW_22, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                                     }
                                     else {
                                         if (COMPASS_ARROW_20 == null) { COMPASS_ARROW_20 = ModelBuffer.getParameterizedModel(RESOURCE_COMPASS,
                                                 Collections.singletonList("arrow_20"), GuiBasic.TEXTURES_COMPASS,  false, 0); }
-                                        ModelBuffer.render(COMPASS_ARROW_20, matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                                        noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(COMPASS_ARROW_20, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                                     }
                                     matrixStack.popPose();
                                 } // direction
@@ -2790,20 +2768,21 @@ public class ClientEventHandler {
                                     matrixStack.scale(f0, f0, f0);
                                     if (COMPASS_ARROW_3 == null) { COMPASS_ARROW_3 = ModelBuffer.getParameterizedModel(RESOURCE_COMPASS,
                                             Collections.singletonList("arrow_3"), GuiBasic.TEXTURES_COMPASS,  false, 0); }
-                                    ModelBuffer.render(COMPASS_ARROW_3, matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                                    noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(COMPASS_ARROW_3, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                                     matrixStack.popPose();
                                 } // found
                             }
                             if (taskType >= 0 && taskType <= EnumQuestTask.values().length) {
                                 matrixStack.pushPose();
                                 if (!COMPASS_FASE.containsKey(taskType)) {
-                                    Map<String, ResourceLocation> m = new HashMap<>();
-                                    m.put("#material", new ResourceLocation(CustomNpcs.MODID, "util/compass"));
-                                    m.put("#task", new ResourceLocation(CustomNpcs.MODID, "util/task_" + taskType));
+                                    Map<String, Identifier> m = new HashMap<>();
+                                    m.put("#material", Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "util/compass"));
+                                    m.put("#task", Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "util/task_" + taskType));
                                     COMPASS_FASE.put(taskType, ModelBuffer.getParameterizedModel(RESOURCE_COMPASS,
                                             Collections.singletonList("fase"), m,  false, 0));
                                 }
-                                ModelBuffer.render(COMPASS_FASE.get(taskType), matrixStack, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                                ParameterizedModel faseModel = COMPASS_FASE.get(taskType);
+                                noppes.npcs.client.util.GuiPip.draw(graphics, (pipPose, pipBuffers) -> ModelBuffer.render(faseModel, pipPose, pipBuffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
                                 matrixStack.popPose();
                             }
                         }
@@ -2816,13 +2795,13 @@ public class ClientEventHandler {
     }
 
     /** HUD: NBT Book Info Overlay */
-    public static void renderNbtBookOverlay(ForgeGui ignoredGui, GuiGraphics graphics, float ignoredPartialTick, int ignoredScreenWidth, int ignoredScreenHeight) {
+    public static void renderNbtBookOverlay(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker ignoredDelta) {
         mc = Minecraft.getInstance();
         if (mc.level != null && mc.player != null &&
-                (mc.screen == null || mc.screen instanceof ChatScreen || mc.screen instanceof GuiLog) &&
+                (mc.gui.screen() == null || mc.gui.screen() instanceof ChatScreen || mc.gui.screen() instanceof GuiLog) &&
                 (mc.player.getMainHandItem().getItem() instanceof ItemNbtBook || mc.player.getOffhandItem().getItem() instanceof ItemNbtBook)) {
             PlayerData playerData = PlayerData.get(mc.player);
-            PoseStack matrixStack = graphics.pose();
+            com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
             double distance = playerData.game.renderDistance;
             Vec3 vec3d = mc.player.getEyePosition(1.0f);
             Vec3 vec3d1 = mc.player.getLookAngle();
@@ -2841,7 +2820,7 @@ public class ClientEventHandler {
                 MutableComponent rayPos = Component.empty();
                 if (entity != null) {
                     dist = Math.round(mc.player.distanceTo(entity) * 10.0d) / 10.0d;
-                    ResourceLocation res = EntityType.getKey(entity.getType());
+                    Identifier res = EntityType.getKey(entity.getType());
                     rayName = Component.empty()
                             .append(Component.literal(" [" + res + "] ").withStyle(ChatFormatting.GRAY))
                             .append(Component.literal(entity.getName().getString()).withStyle(ChatFormatting.RESET));
@@ -2877,7 +2856,7 @@ public class ClientEventHandler {
                             }
                         }
                         rayName = Component.empty()
-                                .append(Component.literal(" [" + ForgeRegistries.BLOCKS.getKey(state.getBlock()) + "] ").withStyle(ChatFormatting.GRAY))
+                                .append(Component.literal(" [" + BuiltInRegistries.BLOCK.getKey(state.getBlock()) + "] ").withStyle(ChatFormatting.GRAY))
                                 .append(state.getBlock().getName().withStyle(ChatFormatting.RESET));
                         String stateText = state.toString();
                         if (stateText.contains("[")) {
@@ -2924,7 +2903,7 @@ public class ClientEventHandler {
                         (playerData.overlay.getWindowSize().getWidth() - (double) mc.font.width(rayName)) / 2.0d,
                         playerData.overlay.getWindowSize().getHeight() - 45.0d - 3.0d * lH,
                         0.0d);
-                graphics.drawString(mc.font, rayName, 0, 0, 0xFFFFFF);
+                graphics.text(mc.font, rayName, 0, 0, noppes.npcs.client.util.GuiDraw.argb(0xFFFFFF));
                 matrixStack.popPose();
 
                 matrixStack.pushPose();
@@ -2932,7 +2911,7 @@ public class ClientEventHandler {
                         (playerData.overlay.getWindowSize().getWidth() - (double) mc.font.width(rayTitle)) / 2.0d,
                         playerData.overlay.getWindowSize().getHeight() - 45.0d - 2.0d * lH,
                         0.0d);
-                graphics.drawString(mc.font, rayTitle, 0, 0, 0xFFFFFF);
+                graphics.text(mc.font, rayTitle, 0, 0, noppes.npcs.client.util.GuiDraw.argb(0xFFFFFF));
                 matrixStack.popPose();
 
                 matrixStack.pushPose();
@@ -2940,19 +2919,19 @@ public class ClientEventHandler {
                         (playerData.overlay.getWindowSize().getWidth() - (double) mc.font.width(rayPos)) / 2.0d,
                         playerData.overlay.getWindowSize().getHeight() - 45.0d - lH,
                         0.0d);
-                graphics.drawString(mc.font, rayPos, 0, 0, 0xFFFFFF);
+                graphics.text(mc.font, rayPos, 0, 0, noppes.npcs.client.util.GuiDraw.argb(0xFFFFFF));
                 matrixStack.popPose();
 
             }
             else if (!mc.player.getOffhandItem().isEmpty()) {
                 st = mc.player.getOffhandItem();
                 rayName = Component.empty()
-                        .append(Component.literal(" [" + ForgeRegistries.ITEMS.getKey(st.getItem()) + "] ").withStyle(ChatFormatting.GRAY))
+                        .append(Component.literal(" [" + BuiltInRegistries.ITEM.getKey(st.getItem()) + "] ").withStyle(ChatFormatting.GRAY))
                         .append(st.getItem().getName(st));
 
                 rayTitle = Component.empty()
                         .append(Component.literal(st.getItem().getClass().getSimpleName()).withStyle(ChatFormatting.RESET));
-                if (st.hasTag()) {
+                if (noppes.npcs.util.Compat.hasTag(st)) {
                     rayTitle.append(Component.literal("; ").withStyle(ChatFormatting.GRAY))
                             .append(Component.literal("hasTags").withStyle(ChatFormatting.DARK_AQUA));
                 }
@@ -2962,7 +2941,7 @@ public class ClientEventHandler {
                         (playerData.overlay.getWindowSize().getWidth() - (double) mc.font.width(rayName)) / 2.0d,
                         playerData.overlay.getWindowSize().getHeight() - 45.0d - 3.0d * lH,
                         0.0d);
-                graphics.drawString(mc.font, rayName, 0, 0, 0xFFFFFF);
+                graphics.text(mc.font, rayName, 0, 0, noppes.npcs.client.util.GuiDraw.argb(0xFFFFFF));
                 matrixStack.popPose();
 
                 matrixStack.pushPose();
@@ -2970,72 +2949,12 @@ public class ClientEventHandler {
                         (playerData.overlay.getWindowSize().getWidth() - (double) mc.font.width(rayTitle)) / 2.0d,
                         playerData.overlay.getWindowSize().getHeight() - 45.0d - 2.0d * lH,
                         0.0d);
-                graphics.drawString(mc.font, rayTitle, 0, 0, 0xFFFFFF);
+                graphics.text(mc.font, rayTitle, 0, 0, noppes.npcs.client.util.GuiDraw.argb(0xFFFFFF));
                 matrixStack.popPose();
             }
         }
     }
 
-    private static final class FakeBlockAndTintGetter implements BlockAndTintGetter {
 
-        private final BlockState centerState;
-        private final FluidState centerFluid;
-        private final BlockPos centerPos;
-        private final Holder<Biome> biome;
-        private final LevelLightEngine lightEngine;
-
-        FakeBlockAndTintGetter(BlockState centerStateIn, BlockPos centerPosIn, @Nonnull Level realLevel) {
-            centerState = centerStateIn;
-            centerFluid = centerState.getFluidState();
-            centerPos = centerPosIn.immutable();
-            biome = realLevel.getBiome(centerPos);
-            lightEngine = new LevelLightEngine(new LightChunkGetter() {
-                @Override
-                public @Nullable LightChunk getChunkForLighting(int i, int i1) { return null; }
-                @Override
-                public @Nonnull BlockGetter getLevel() { return realLevel; }
-            }, false, false);
-        }
-
-        @Override
-        public @Nullable BlockEntity getBlockEntity(@Nonnull BlockPos pos) { return null; }
-
-        @Override
-        public @Nonnull BlockState getBlockState(@Nonnull BlockPos pos) { return pos.equals(centerPos) ? centerState : Blocks.AIR.defaultBlockState(); }
-
-        @Override
-        public @Nonnull FluidState getFluidState(@Nonnull BlockPos pos) { return pos.equals(centerPos) ? centerFluid : Fluids.EMPTY.defaultFluidState(); }
-
-        @Override
-        public float getShade(@Nonnull Direction direction, boolean shade) { return 1.0F; }
-
-        @Override
-        public @Nonnull LevelLightEngine getLightEngine() { return lightEngine; }
-
-        @Override
-        public int getBlockTint(@Nonnull BlockPos pos, @Nonnull ColorResolver colorResolver) {
-            if (biome != null) { return colorResolver.getColor(biome.value(), pos.getX(), pos.getZ()); }
-            if (colorResolver == BiomeColors.WATER_COLOR_RESOLVER) return 0x3F76E4;
-            if (colorResolver == BiomeColors.GRASS_COLOR_RESOLVER) return 0x8CBD57;
-            if (colorResolver == BiomeColors.FOLIAGE_COLOR_RESOLVER) return 0x59A315;
-            return 0xFFFFFF;
-        }
-
-        @Override
-        public int getHeight() { return mc.level != null ? mc.level.getHeight() : 384; }
-
-        @Override
-        public int getMinBuildHeight() { return mc.level != null ? mc.level.getMinBuildHeight() : -64; }
-
-        @Override
-        public int getMaxBuildHeight() { return getMinBuildHeight() + getHeight(); }
-
-        @Override
-        public int getLightEmission(@Nonnull BlockPos pos) { return centerState.getLightEmission(this, pos); }
-
-        @Override
-        public int getMaxLightLevel() { return mc.level != null ? mc.level.getMaxLightLevel() : 15; }
-
-    }
 
 }

@@ -24,7 +24,7 @@ public class InventoryTabVanilla extends AbstractTab {
       if (minecraft.player != null) {
          minecraft.player.connection.send(new ServerboundContainerClosePacket(minecraft.player.containerMenu.containerId));
          InventoryScreen inventory = new InventoryScreen(minecraft.player);
-         minecraft.setScreen(inventory);
+         minecraft.gui.setScreen(inventory);
       }
    }
 

@@ -2,11 +2,8 @@ package noppes.npcs.shared.client.gui.util;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -22,7 +19,7 @@ import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.RandomSource;
 import noppes.npcs.shared.common.util.LRUHashMap;
@@ -57,7 +54,7 @@ public class TrueTypeFont {
         tabWidth = getOrCreateGlyph('a').width * 3.0f;
     }
 
-    public TrueTypeFont(ResourceLocation resource, float fontSize, float scaleIn) {
+    public TrueTypeFont(Identifier resource, float fontSize, float scaleIn) {
         Resource resourceTTF = Minecraft.getInstance().getResourceManager().getResource(resource).orElse(null);
         if (resourceTTF != null) {
             try {
@@ -78,6 +75,15 @@ public class TrueTypeFont {
 
     public void setSpecial(char c) { specialChar = c; }
 
+    /** The GUI being drawn into (26.3 glyphs are GUI quads). */
+    private net.minecraft.client.gui.GuiGraphicsExtractor graphics;
+
+    public int draw(net.minecraft.client.gui.GuiGraphicsExtractor graphicsIn, String text, float x, float y, int color) {
+        graphics = graphicsIn;
+        try { return draw(noppes.npcs.client.util.GuiPose.of(graphicsIn), text, x, y, color); }
+        finally { graphics = null; }
+    }
+
     public int draw(PoseStack posestack, String text, float x, float y, int color) {
         TrueTypeFont.GlyphCache cache = getOrCreateCache(text);
         int a = color >> 24 & 255;
@@ -86,9 +92,9 @@ public class TrueTypeFont {
         int b = color & 255;
         if (a == 0) { a = 255; }
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f);
+        // 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
+        // 26.3: GUI pipelines set this state: RenderSystem.defaultBlendFunc();
+        noppes.npcs.client.util.GuiDraw.setColor(r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f);
 
         posestack.pushPose();
         posestack.translate(x, y, 0.0F);
@@ -133,7 +139,7 @@ public class TrueTypeFont {
                     Glyph renderGlyph = obfuscated ? getObfuscatedGlyph(gl.originalChar, gl) : gl;
                     // ITALIC: Move the top of the character to the right
                     float italicOffset = italic ? glHeight * -0.3f : 0f;
-                    RenderSystem.setShaderTexture(0, renderGlyph.texture);
+                    currentTexture = renderGlyph.texture;
                     posestack.pushPose();
                     // Apply italic transformation to ONE character
                     if (italic) {
@@ -178,46 +184,28 @@ public class TrueTypeFont {
             }
         }
         posestack.popPose();
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        noppes.npcs.client.util.GuiDraw.setColor(1.0f, 1.0f, 1.0f, 1.0f);
         return (int) (x + currentX * scale) + 1;
     }
 
+    private Identifier currentTexture;
+
+    /** A glyph: its part of the font texture, drawn in the glyph's color (the GUI tint applies on top). */
     public void fillGradient(Matrix4f m, float x, float y, float textureX, float textureY, float width, float height, int r, int g, int b) {
-        float f = 0.00390625F;
-        float zLevel = 0.0f;
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        builder.vertex(m, x, y + height, zLevel)
-                .uv(textureX * f, (textureY + height) * f)
-                .color(r, g, b, 255).endVertex();
-        builder.vertex(m, x + width, y + height, zLevel)
-                .uv((textureX + width) * f, (textureY + height) * f)
-                .color(r, g, b, 255).endVertex();
-        builder.vertex(m, x + width, y, zLevel)
-                .uv((textureX + width) * f, textureY * f)
-                .color(r, g, b, 255).endVertex();
-        builder.vertex(m, x, y, zLevel)
-                .uv(textureX * f, textureY * f)
-                .color(r, g, b, 255).endVertex();
-        BufferUploader.drawWithShader(builder.end());
+        if (graphics == null || currentTexture == null) { return; }
+        // texture coordinates come in already multiplied by textureScale(); 1.20 used 1/256 for the 512 atlas
+        float f = 1.0F / ((float) TEXTURE_SIZE * textureScale());
+        int c = net.minecraft.util.ARGB.color(255, r, g, b);
+        noppes.npcs.client.util.GuiDraw.quad(graphics, currentTexture,
+                new float[] { x, y, x, y + height, x + width, y + height, x + width, y },
+                new float[] { textureX * f, textureY * f, textureX * f, (textureY + height) * f, (textureX + width) * f, (textureY + height) * f, (textureX + width) * f, textureY * f },
+                new int[] { c, c, c, c });
     }
 
     private void fillColor(PoseStack posestack, float x, float y, float w, float h, int r, int g, int b) {
-        Matrix4f m = posestack.last().pose();
-        float zLevel = 0.0f;
-
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-
-        BufferBuilder builder = Tesselator.getInstance().getBuilder();
-        builder.begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-
-        builder.vertex(m, x, y + h, zLevel).color(r, g, b, 255).endVertex();
-        builder.vertex(m, x + w, y + h, zLevel).color(r, g, b, 255).endVertex();
-        builder.vertex(m, x + w, y, zLevel).color(r, g, b, 255).endVertex();
-        builder.vertex(m, x, y, zLevel).color(r, g, b, 255).endVertex();
-
-        BufferUploader.drawWithShader(builder.end());
+        if (graphics == null) { return; }
+        int c = net.minecraft.util.ARGB.color(255, r, g, b);
+        noppes.npcs.client.util.GuiDraw.colorQuad(graphics, x, y, x + w, y + h, c, c, c, c);
     }
 
     private Glyph getObfuscatedGlyph(char originalChar, Glyph original) {
@@ -244,7 +232,8 @@ public class TrueTypeFont {
                         if (index < 16) {
                             g.type = GlyphType.COLOR;
                             ChatFormatting cf = ChatFormatting.getByCode(next);
-                            if (cf != null && cf.getColor() != null) { g.color = cf.getColor(); }
+                            net.minecraft.network.chat.TextColor tc = cf == null ? null : net.minecraft.network.chat.TextColor.fromLegacyFormat(cf);
+                            if (tc != null) { g.color = tc.getValue(); }
                         }
                         else if (index == 16) {
                             g.type = GlyphType.RANDOM;
@@ -313,23 +302,10 @@ public class TrueTypeFont {
             cache.g.setFont(font);
             cache.g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             cache.g.drawString("" + c, g.x, g.y + metrics.getAscent());
-            g.texture = cache.textureId;
+            g.texture = cache.id;
             /**/
             // load texture
-            int[] pixels = new int[TEXTURE_SIZE * TEXTURE_SIZE];
-            cache.bufferedImage.getRGB(0, 0, TEXTURE_SIZE, TEXTURE_SIZE, pixels, 0, TEXTURE_SIZE);
-            IntBuffer intbuffer = BufferUtils.createIntBuffer(pixels.length).put(pixels).flip();
-            RenderSystem.bindTextureForSetup(cache.textureId);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, TEXTURE_SIZE, TEXTURE_SIZE, 0, 32993, 33639, intbuffer);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);  // LINEAR — better anti-aliasing
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);  // and for minification also LINEAR
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, 33071);  // GL_CLAMP_TO_EDGE
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, 33071);  // GL_CLAMP_TO_EDGE
-            /**/
+            cache.upload();
             glyphCache.put(c, g);
         }
         return g;
@@ -380,7 +356,7 @@ public class TrueTypeFont {
     private float textureScale() { return 0.5F; }
 
     public void dispose() {
-        for (TextureCache cache : textures) { RenderSystem.deleteTexture(cache.textureId); }
+        for (TextureCache cache : textures) { cache.close(); }
         textCache.clear();
     }
 
@@ -435,7 +411,7 @@ public class TrueTypeFont {
         int y;
         int height;
         int width;
-        int texture;
+        Identifier texture;
         char originalChar;
 
         Glyph(char originalCharIn) {
@@ -453,7 +429,27 @@ public class TrueTypeFont {
     static class TextureCache {
         int x;
         int y;
-        int textureId = GL11.glGenTextures();
+        private static int next;
+        /** 26.3: a dynamic texture registered with the texture manager. */
+        final Identifier id = Identifier.fromNamespaceAndPath(noppes.npcs.CustomNpcs.MODID, "ttf/" + (next++));
+        private net.minecraft.client.renderer.texture.DynamicTexture texture;
+
+        void upload() {
+            if (texture == null) {
+                texture = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "Custom NPCs font", TEXTURE_SIZE, TEXTURE_SIZE, true);
+                net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id, texture);
+            }
+            com.mojang.blaze3d.platform.NativeImage image = texture.getPixels();
+            if (image == null) { return; }
+            for (int py = 0; py < TEXTURE_SIZE; py++) {
+                for (int px = 0; px < TEXTURE_SIZE; px++) { image.setPixel(px, py, bufferedImage.getRGB(px, py)); }
+            }
+            texture.upload();
+        }
+
+        void close() {
+            if (texture != null) { net.minecraft.client.Minecraft.getInstance().getTextureManager().release(id); texture = null; }
+        }
         BufferedImage bufferedImage = new BufferedImage(TEXTURE_SIZE, TEXTURE_SIZE, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g;
         boolean full;

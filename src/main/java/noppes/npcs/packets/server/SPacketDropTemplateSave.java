@@ -1,9 +1,11 @@
 package noppes.npcs.packets.server;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.CustomNpcsPermissions;
 import noppes.npcs.controllers.DropController;
@@ -46,7 +48,7 @@ public class SPacketDropTemplateSave extends PacketServerBasic {
     @Override
     protected void handle() {
         CustomNpcs.debugData.start("Packets");
-        if (compound.contains("Name", 8) && compound.contains("Groups", 10)) {
+        if (NBTTags.has(compound, "Name", 8) && NBTTags.has(compound, "Groups", 10)) {
             DropController dData = DropController.getInstance();
             dData.templates.put(name, new DropsTemplate(compound));
             dData.save();

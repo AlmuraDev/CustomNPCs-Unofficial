@@ -1,11 +1,12 @@
 package noppes.npcs.controllers.data;
 
+import noppes.npcs.NBTTags;
+
 import com.mojang.authlib.minecraft.MinecraftProfileTexture.Type;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.IPlayerSkin;
 import noppes.npcs.command.arguments.URLArgument;
@@ -20,8 +21,8 @@ public class SkinData implements IPlayerSkin {
 
     private Type type;
     private String url = null;
-    private ResourceLocation location = null;
-    private ResourceLocation defaultSkin = null;
+    private Identifier location = null;
+    private Identifier defaultSkin = null;
 
     private int gender = 0;
     private int body = 0;
@@ -34,7 +35,7 @@ public class SkinData implements IPlayerSkin {
     private int jacket = 0;
     public int shoes = 0;
     private final List<Integer> peculiarities = new ArrayList<>();
-    private ResourceLocation cacheResLoc = null;
+    private Identifier cacheResLoc = null;
 
     public SkinData copy() {
         SkinData skinData = new SkinData();
@@ -42,11 +43,11 @@ public class SkinData implements IPlayerSkin {
         return skinData;
     }
 
-    public ResourceLocation getDefault() { return defaultSkin ; }
+    public Identifier getDefault() { return defaultSkin ; }
 
     public void setIsDefault() { defaultSkin = location; }
 
-    public static SkinData create(Type typeIn, ResourceLocation locationIn) {
+    public static SkinData create(Type typeIn, Identifier locationIn) {
         SkinData sd = new SkinData();
         sd.type = typeIn;
         sd.location = locationIn;
@@ -57,36 +58,36 @@ public class SkinData implements IPlayerSkin {
         url = null;
         location = null;
         cacheResLoc = null;
-        type = switch (nbtSkin.getString("Type").toLowerCase()) {
+        type = switch (nbtSkin.getStringOr("Type", "").toLowerCase()) {
             case "cape" -> Type.CAPE;
             case "elytra" -> Type.ELYTRA;
             default -> Type.SKIN;
         };
-        CompoundTag composite = nbtSkin.getCompound("Composite");
-        gender = composite.getInt("gender");
-        body = composite.getInt("body");
-        bodyColor = composite.getInt("bodyColor");
-        hair = composite.getInt("hair");
-        hairColor = composite.getInt("hairColor");
-        face = composite.getInt("face");
-        eyesColor = composite.getInt("eyesColor");
-        legs = composite.getInt("leg");
-        jacket = composite.getInt("jacket");
-        shoes = composite.getInt("shoes");
+        CompoundTag composite = nbtSkin.getCompoundOrEmpty("Composite");
+        gender = composite.getIntOr("gender", 0);
+        body = composite.getIntOr("body", 0);
+        bodyColor = composite.getIntOr("bodyColor", 0);
+        hair = composite.getIntOr("hair", 0);
+        hairColor = composite.getIntOr("hairColor", 0);
+        face = composite.getIntOr("face", 0);
+        eyesColor = composite.getIntOr("eyesColor", 0);
+        legs = composite.getIntOr("leg", 0);
+        jacket = composite.getIntOr("jacket", 0);
+        shoes = composite.getIntOr("shoes", 0);
         peculiarities.clear();
-        peculiarities.addAll(Arrays.stream(composite.getIntArray("peculiarities")).boxed().toList());
-        if (nbtSkin.contains("CacheResLoc", 8)) { cacheResLoc = new ResourceLocation(nbtSkin.getString("CacheResLoc")); }
-        if (nbtSkin.contains("Location", 8)) {
+        peculiarities.addAll(Arrays.stream(composite.getIntArray("peculiarities").orElse(new int[0])).boxed().toList());
+        if (NBTTags.has(nbtSkin, "CacheResLoc", 8)) { cacheResLoc = Identifier.parse(nbtSkin.getStringOr("CacheResLoc", "")); }
+        if (NBTTags.has(nbtSkin, "Location", 8)) {
             url = null;
-            location = new ResourceLocation(nbtSkin.getString("Location"));
+            location = Identifier.parse(nbtSkin.getStringOr("Location", ""));
             cacheResLoc = null;
         }
-        if (nbtSkin.contains("URL", 8)) {
-            url = nbtSkin.getString("URL");
+        if (NBTTags.has(nbtSkin, "URL", 8)) {
+            url = nbtSkin.getStringOr("URL", "");
             location = null;
             cacheResLoc = null;
         }
-        if (nbtSkin.contains("Default", 8)) { defaultSkin = new ResourceLocation(nbtSkin.getString("Default")); }
+        if (NBTTags.has(nbtSkin, "Default", 8)) { defaultSkin = Identifier.parse(nbtSkin.getStringOr("Default", "")); }
     }
 
     public CompoundTag save() {
@@ -110,7 +111,7 @@ public class SkinData implements IPlayerSkin {
         composite.putInt("leg", legs);
         composite.putInt("jacket", jacket);
         composite.putInt("shoes", shoes);
-        composite.putIntArray("peculiarities", peculiarities);
+        composite.putIntArray("peculiarities", peculiarities.stream().mapToInt(Integer::intValue).toArray());
         if (cacheResLoc != null) { composite.putString("CacheResLoc", cacheResLoc.toString()); }
         compound.put("Composite", composite);
 
@@ -146,7 +147,7 @@ public class SkinData implements IPlayerSkin {
 
     public void setLocation(String newLocation) {
         url = null;
-        location = new ResourceLocation(newLocation);
+        location = Identifier.parse(newLocation);
         cacheResLoc = null;
         PlayerSkinController.getInstance().update(this);
     }
@@ -307,7 +308,7 @@ public class SkinData implements IPlayerSkin {
         path.append(".png");
         url = null;
         location = null;
-        cacheResLoc = new ResourceLocation(CustomNpcs.MODID, path.toString());
+        cacheResLoc = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, path.toString());
     }
 
     public boolean isValid() {
@@ -315,17 +316,16 @@ public class SkinData implements IPlayerSkin {
     }
 
     @Override
-    public ResourceLocation getLocation() {
+    public Identifier getLocation() {
         if (isLocation()) { return location; }
-        if (isUrl()) { return new ResourceLocation(SharedReferences.modid(), "textures/entity/custom/url/" + (url + true).hashCode() + ".png"); }
+        if (isUrl()) { return Identifier.fromNamespaceAndPath(SharedReferences.modid(), "textures/entity/custom/url/" + (url + true).hashCode() + ".png"); }
         return cacheResLoc != null ? cacheResLoc : defaultSkin;
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public ResourceLocation getPartResLocByNumber(ResourceManager textureManager, String name, int partNum) {
-        ResourceLocation loc = new ResourceLocation(CustomNpcs.MODID, "textures/entity/custom/" + getGender() + "/" + name + "/" + partNum + ".png");
+    public Identifier getPartResLocByNumber(ResourceManager textureManager, String name, int partNum) {
+        Identifier loc = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/entity/custom/" + getGender() + "/" + name + "/" + partNum + ".png");
         if (textureManager.getResource(loc).isEmpty()) {
-            loc = new ResourceLocation(CustomNpcs.MODID, "textures/entity/custom/" + getGender() + "/" + name + "/0.png");
+            loc = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/entity/custom/" + getGender() + "/" + name + "/0.png");
         }
         return textureManager.getResource(loc).isPresent() ? loc : null;
     }
@@ -361,7 +361,7 @@ public class SkinData implements IPlayerSkin {
             }
         }
         if (!newData.contains(":")) { return; }
-        location = new ResourceLocation(newData);
+        location = Identifier.parse(newData);
     }
 
     public String toString() {

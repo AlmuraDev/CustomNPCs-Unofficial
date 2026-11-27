@@ -16,7 +16,7 @@ public interface INpcAttribute {
 
     AttributeInstance getMCAttribute();
 
-    Attribute getMCBaseAttribute();
+    net.minecraft.core.Holder<Attribute> getMCBaseAttribute();
 
     double getMinValue();
 

@@ -1,7 +1,7 @@
 package noppes.npcs.client.gui.util;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.api.gui.INpcMenuGui;
 import noppes.npcs.client.NoppesUtil;
@@ -15,7 +15,7 @@ import javax.annotation.Nonnull;
 // Menu GUI
 public abstract class GuiNPCInterface2 extends GuiNPCInterface implements INpcMenuGui {
 
-   protected final ResourceLocation background = getResource("menubg.png");
+   protected final Identifier background = getResource("menubg.png");
    protected final @Nonnull GuiNpcMenu menuTabs;
    public EnumGuiType backGui = EnumGuiType.MainMenuDisplay;
 
@@ -40,15 +40,15 @@ public abstract class GuiNPCInterface2 extends GuiNPCInterface implements INpcMe
    }
 
    @Override
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+   public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
       if (drawDefaultBackground) { renderBackground(graphics); }
       if (this instanceof GuiNpcGlobalMainMenu && npc == null) {
-         graphics.blit(background, guiLeft + 70, guiTop, 0, 0, 142, 220);
-         graphics.blit(background, guiLeft + imageWidth - 208, guiTop, 113, 0, 143, 220);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, guiLeft + 70, guiTop, 0, 0, 142, 220);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, guiLeft + imageWidth - 208, guiTop, 113, 0, 143, 220);
       }
       else {
-         graphics.blit(background, guiLeft, guiTop, 0, 0, 200, 220);
-         graphics.blit(background, guiLeft + imageWidth - 230, guiTop, 26, 0, 230, 220);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, guiLeft, guiTop, 0, 0, 200, 220);
+         noppes.npcs.client.util.GuiDraw.blit(graphics, background, guiLeft + imageWidth - 230, guiTop, 26, 0, 230, 220);
       }
       int x = mouseX;
       int y = mouseY;

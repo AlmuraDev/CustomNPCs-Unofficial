@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.server.permission.nodes.PermissionNode;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import noppes.npcs.CustomBlocks;
 import noppes.npcs.CustomItems;
 import noppes.npcs.CustomNpcs;
@@ -52,7 +52,7 @@ public class SPacketSchematicsTileSave extends PacketServerBasic {
       CustomNpcs.debugData.start("Packets");
       if (player.level().getBlockEntity(pos) instanceof TileBuilder tile) {
          tile.loadPartNBT(data);
-         player.level().getChunkAt(tile.getBlockPos()).setUnsaved(true);
+         player.level().getChunkAt(tile.getBlockPos()).markUnsaved();
       }
       CustomNpcs.debugData.end("Packets");
    }

@@ -345,16 +345,16 @@ public class AuctionController implements IAuctionHandler {
             for (File file : list) {
                 if (file.getName().endsWith(".dat")) {
                     try {
-                        CompoundTag compound = NbtIo.readCompressed(file);
+                        CompoundTag compound = noppes.npcs.util.Compat.readCompressed(file);
                         if (file.getName().equals("statistics.dat")) {
-                            ListTag nbtList = compound.getList("Statistics", 10);
+                            ListTag nbtList = compound.getListOrEmpty("Statistics");
                             for (int i = 0; i < nbtList.size(); i++) {
-                                CompoundTag stat = nbtList.getCompound(i);
-                                statistics.put(ItemStack.of(stat.getCompound("Key")),
-                                        new Double[] { stat.getDouble("Count"), stat.getDouble("Cost") });
+                                CompoundTag stat = nbtList.getCompoundOrEmpty(i);
+                                statistics.put(noppes.npcs.util.Compat.loadStack(stat.getCompoundOrEmpty("Key")),
+                                        new Double[] { stat.getDoubleOr("Count", 0.0D), stat.getDoubleOr("Cost", 0.0D) });
                             }
                         } else {
-                            AuctionHouse auction = new AuctionHouse(compound.getInt("ID"));
+                            AuctionHouse auction = new AuctionHouse(compound.getIntOr("ID", 0));
                             auction.load(compound, true);
                             auctionHouses.put(auction.getId(), auction);
                         }
@@ -382,12 +382,12 @@ public class AuctionController implements IAuctionHandler {
             ListTag list = new ListTag();
             for (Map.Entry<ItemStack, Double[]> entry : statistics.entrySet()) {
                 CompoundTag stat = new CompoundTag();
-                stat.put("Key", entry.getKey().save(new CompoundTag()));
+                stat.put("Key", noppes.npcs.util.Compat.saveStack(entry.getKey()));
                 stat.putDouble("Count", entry.getValue()[0]);
                 stat.putDouble("Cost", entry.getValue()[1]);
             }
             nbt.put("Statistics", list);
-            NbtIo.writeCompressed(nbt, new File(saveDir, "statistics.dat"));
+            noppes.npcs.util.Compat.writeCompressed(nbt, new File(saveDir, "statistics.dat"));
         } catch (Exception e) {
             LogWriter.error("Error saving auction statistics", e);
         }
@@ -398,7 +398,7 @@ public class AuctionController implements IAuctionHandler {
         try {
             File saveDir = CustomNpcs.getLevelSaveDirectory("auctions");
             AuctionHouse auction = auctionHouses.get(auctionId);
-            NbtIo.writeCompressed(auction.save(), new File(saveDir, auction.getId() + ".dat"));
+            noppes.npcs.util.Compat.writeCompressed(auction.save(), new File(saveDir, auction.getId() + ".dat"));
         } catch (Exception e) {
             LogWriter.error("Error saving auction house ID: " + auctionId, e);
         }

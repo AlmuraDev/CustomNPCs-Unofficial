@@ -6,9 +6,8 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.fml.loading.FMLPaths;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLPaths;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.shared.common.util.LogWriter;
 import noppes.npcs.util.Util;
@@ -19,7 +18,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
-@OnlyIn(Dist.CLIENT)
 public class CustomNpcsLangPack {
 
     private static String currentLanguage = "en_us";
@@ -33,18 +31,15 @@ public class CustomNpcsLangPack {
         try { reload(); } catch (Exception e) { LogWriter.error(e); }
     }
 
-    @SuppressWarnings("ConstantConditions")
-    private static void registerReloadListener() {
-        ((ReloadableResourceManager) Minecraft.getInstance().getResourceManager())
-                .registerReloadListener((stage, resourceManager, preparationsProfiler, reloadProfiler, backgroundExecutor, gameExecutor) -> stage.wait(null)
-                                .thenRunAsync(() -> {
-                    try {
-                        reload();
-                        check();
-                    } catch (Exception e) { LogWriter.error(e); }
-                }, gameExecutor));
-        init = true;
-    }
+    /** Rebuilds the pack on every resource reload; 26.3 takes client reload listeners in AddClientReloadListenersEvent. */
+    public static final net.minecraft.server.packs.resources.ResourceManagerReloadListener RELOAD_LISTENER = resourceManager -> {
+        try {
+            reload();
+            check();
+        } catch (Exception e) { LogWriter.error(e); }
+    };
+
+    private static void registerReloadListener() { init = true; }
 
     @SuppressWarnings("ConstantConditions")
     private static void reload() throws IOException {
@@ -61,8 +56,7 @@ public class CustomNpcsLangPack {
                 }
             } catch (Exception ignored) {}
         }
-        Path langDir = FMLPaths.GAMEDIR.get()
-                .resolve("assets/" + CustomNpcs.MODID + "/lang");
+        Path langDir = CustomNpcs.Dir.toPath().resolve("assets/" + CustomNpcs.MODID + "/lang");
         if (Files.exists(langDir) || Files.createDirectories(langDir) != null) {
             Path enLang = langDir.resolve("en_us.json");
             if (Files.exists(enLang)) {
@@ -77,8 +71,7 @@ public class CustomNpcsLangPack {
     }
 
     public static void save() {
-        Path langDir = FMLPaths.GAMEDIR.get()
-                .resolve("assets/" + CustomNpcs.MODID + "/lang");
+        Path langDir = CustomNpcs.Dir.toPath().resolve("assets/" + CustomNpcs.MODID + "/lang");
         try {
             if (Files.exists(langDir) || Files.createDirectories(langDir) != null) {
                 saveLocaleData(true, langDir.resolve("en_us.json"));

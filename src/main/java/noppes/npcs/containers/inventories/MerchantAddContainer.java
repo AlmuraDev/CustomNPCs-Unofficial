@@ -63,10 +63,18 @@ public class MerchantAddContainer implements Container {
 
     public void updateItems() {
         if (activeOffer != null) {
-            ((IMerchantOfferMixin) activeOffer).setBaseCostA(itemStacks.get(0));
-            ((IMerchantOfferMixin) activeOffer).setCostB(itemStacks.get(1));
+            // 26.3 offers take item costs (item, count, exact components)
+            ((IMerchantOfferMixin) activeOffer).setBaseCostA(cost(itemStacks.get(0)));
+            ((IMerchantOfferMixin) activeOffer).setCostB(itemStacks.get(1).isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(cost(itemStacks.get(1))));
             ((IMerchantOfferMixin) activeOffer).setResult(itemStacks.get(2));
         }
+    }
+
+    private static net.minecraft.world.item.trading.ItemCost cost(net.minecraft.world.item.ItemStack stack) {
+        // the stack's own (patched) components must match, as 1.20 offers compared NBT
+        return new net.minecraft.world.item.trading.ItemCost(stack.typeHolder(), stack.getCount(),
+                net.minecraft.core.component.DataComponentExactPredicate.allOf(
+                        net.minecraft.core.component.PatchedDataComponentMap.fromPatch(net.minecraft.core.component.DataComponentMap.EMPTY, stack.getComponentsPatch())));
     }
 
     public void setSelectionHint(int shopItem) {

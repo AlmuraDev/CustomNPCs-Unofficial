@@ -8,10 +8,10 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.Target;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.entity.EntityNPCInterface;
-import noppes.npcs.mixin.world.level.pathfinder.IPathMixin;
 import noppes.npcs.shared.common.PacketBasic;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -30,24 +30,12 @@ public class PacketNpcNavigation extends PacketBasic {
         buf.writeInt(msg.entityId);
         buf.writeBoolean(msg.path != null);
         if (msg.path != null) {
-            IPathMixin pt = (IPathMixin) msg.path;
-            buf.writeBoolean(pt.getReached());
-            buf.writeInt(pt.getNextNodeIndex());
-            Set<Target> targetNodes = pt.getTargetNodes();
-            buf.writeInt(targetNodes == null ? 0 : pt.getTargetNodes().size());
-            if (targetNodes != null) { targetNodes.forEach((target) -> target.writeToStream(buf)); }
-            buf.writeInt(pt.getTarget().getX());
-            buf.writeInt(pt.getTarget().getY());
-            buf.writeInt(pt.getTarget().getZ());
-            // Nodes
-            buf.writeInt(pt.getNodes().size());
-            for(Node node : pt.getNodes()) { node.writeToStream(buf); }
-            // OpenSet
-            buf.writeInt(pt.getOpenSet().length);
-            for(Node node : pt.getOpenSet()) { node.writeToStream(buf); }
-            // ClosedSet
-            buf.writeInt(pt.getClosedSet().length);
-            for(Node node : pt.getClosedSet()) { node.writeToStream(buf); }
+            // the route only: 26.3 keeps open/closed sets in debug data that NPC paths don't have
+            buf.writeBoolean(msg.path.canReach());
+            buf.writeInt(msg.path.getNextNodeIndex());
+            buf.writeBlockPos(msg.path.getTarget());
+            buf.writeInt(msg.path.getNodeCount());
+            for (int i = 0; i < msg.path.getNodeCount(); i++) { Node.DEBUG_STREAM_CODEC.encode(buf, msg.path.getNode(i)); }
         }
     }
 
@@ -55,28 +43,14 @@ public class PacketNpcNavigation extends PacketBasic {
         int id = buf.readInt();
         Path path = null;
         if (buf.readBoolean()) {
-            path = new Path(new ArrayList<>(), BlockPos.ZERO, buf.readBoolean());
-            IPathMixin pt = (IPathMixin) path;
-            pt.setNextNodeIndex(buf.readInt());
+            boolean reached = buf.readBoolean();
+            int next = buf.readInt();
+            BlockPos target = buf.readBlockPos();
             int size = buf.readInt();
-            if (size > 0) {
-                Set<Target> targetNodes = new HashSet<>();
-                for(int i = 0; i < size; ++i) { targetNodes.add(Target.createFromStream(buf)); }
-                pt.setTargetNodes(targetNodes);
-            }
-            pt.setTarget(new BlockPos(buf.readInt(), buf.readInt(), buf.readInt()));
-            // Nodes
-            pt.getNodes().clear();
-            size = buf.readInt();
-            for(int i = 0; i < size; ++i) { pt.getNodes().add(Node.createFromStream(buf)); }
-            // OpenSet
-            Node[] openSets = new Node[buf.readInt()];
-            for(int i = 0; i < openSets.length; ++i) { openSets[i] = Node.createFromStream(buf); }
-            pt.setOpenSet(openSets);
-            // ClosedSet
-            Node[] closedSet = new Node[buf.readInt()];
-            for(int i = 0; i < closedSet.length; ++i) { closedSet[i] = Node.createFromStream(buf); }
-            pt.setOpenSet(closedSet);
+            List<Node> nodes = new ArrayList<>();
+            for (int i = 0; i < size; i++) { nodes.add(Node.DEBUG_STREAM_CODEC.decode(buf)); }
+            path = new Path(nodes, target, reached);
+            path.setNextNodeIndex(next);
         }
         return new PacketNpcNavigation(id, path);
     }

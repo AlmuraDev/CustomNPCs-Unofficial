@@ -1,5 +1,7 @@
 package noppes.npcs.api.wrapper.gui;
 
+import noppes.npcs.NBTTags;
+
 import net.minecraft.nbt.CompoundTag;
 import noppes.npcs.api.constants.GuiComponentType;
 import noppes.npcs.api.gui.ITexturedRect;
@@ -116,20 +118,20 @@ public class CustomGuiTexturedRectWrapper
    @Override
    public CustomGuiComponentWrapper fromNBT(CompoundTag compound) {
       super.fromNBT(compound);
-      setScale(compound.getFloat("scale"));
-      setTexture(compound.getString("texture"));
+      setScale(compound.getFloatOr("scale", 0.0F));
+      setTexture(compound.getStringOr("texture", ""));
       int[] arr;
-      if (compound.contains("texPos", 11)) {
-         arr = compound.getIntArray("texPos");
+      if (NBTTags.has(compound, "texPos", 11)) {
+         arr = compound.getIntArray("texPos").orElse(new int[0]);
          setTextureOffset(arr[0], arr[1]);
       }
-      if (compound.contains("texPosMax", 11)) {
-         arr = compound.getIntArray("texPosMax");
+      if (NBTTags.has(compound, "texPosMax", 11)) {
+         arr = compound.getIntArray("texPosMax").orElse(new int[0]);
          setTextureMaxSize(arr[0], arr[1]);
       }
-      hasRepeatingTexture = compound.getBoolean("hasRepeatingTexture");
+      hasRepeatingTexture = compound.getBooleanOr("hasRepeatingTexture", false);
       if (hasRepeatingTexture) {
-         arr = compound.getIntArray("repeatingTexture");
+         arr = compound.getIntArray("repeatingTexture").orElse(new int[0]);
          setRepeatingTexture(arr[0], arr[1], arr[2]);
       }
       return this;

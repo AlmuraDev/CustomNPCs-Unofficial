@@ -15,10 +15,6 @@ public interface IEntityMixin {
 
    @Accessor SynchedEntityData getEntityData();
 
-   @Accessor BlockPos getPortalEntrancePos();
-
-   @Accessor void setPortalEntrancePos(BlockPos newBlockPos);
-
    @Accessor("removalReason") Entity.RemovalReason getRemoval();
 
    @Accessor("removalReason") void setRemoval(Entity.RemovalReason newRemoval);

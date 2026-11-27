@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import noppes.npcs.controllers.CobblemonHelper;
 import noppes.npcs.controllers.PixelmonHelper;
@@ -56,7 +56,7 @@ public class GuiCreationExtra extends GuiCreationScreenInterface implements ICus
    public Map<String, GuiType> getData(LivingEntity entity) {
       Map<String, GuiType> data = new HashMap<>();
       CompoundTag compound = getExtras(entity);
-      Set<String> keys = compound.getAllKeys();
+      Set<String> keys = compound.keySet();
       Iterator<String> var5 = keys.iterator();
       while(true) {
          String name;
@@ -81,14 +81,14 @@ public class GuiCreationExtra extends GuiCreationScreenInterface implements ICus
          if (name.equals("Age")) {
             data.put("Child", new GuiCreationExtra.GuiTypeBoolean("Child", entity.isBaby()));
          } else if (name.equals("Color") && Objects.requireNonNull(base).getId() == 1) {
-            data.put("Color", new GuiCreationExtra.GuiTypeByte("Color", compound.getByte("Color")));
+            data.put("Color", new GuiCreationExtra.GuiTypeByte("Color", compound.getByteOr("Color", (byte) 0)));
          } else if (base != null && base.getId() == 3) {
-            data.put(name, new GuiCreationExtra.GuiTypeInt(name, compound.getInt(name)));
+            data.put(name, new GuiCreationExtra.GuiTypeInt(name, compound.getIntOr(name, 0)));
          } else if (base != null && base.getId() == 1) {
-            byte b = ((ByteTag)base).getAsByte();
+            byte b = ((ByteTag)base).byteValue();
             if (b == 0 || b == 1) {
                if (playerdata.extra.contains(name)) {
-                  b = playerdata.extra.getByte(name);
+                  b = playerdata.extra.getByteOr(name, (byte) 0);
                }
                data.put(name, new GuiCreationExtra.GuiTypeBoolean(name, b == 1));
             }
@@ -118,16 +118,16 @@ public class GuiCreationExtra extends GuiCreationScreenInterface implements ICus
    private void updateTexture() {
       LivingEntity entity = playerdata.getEntity(npc);
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-      EntityRenderer<LivingEntity> render = (EntityRenderer<LivingEntity>) minecraft.getEntityRenderDispatcher().getRenderer(entity);
-      npc.display.setSkinTexture(render.getTextureLocation(entity).toString());
+      EntityRenderer<LivingEntity, ?> render = (EntityRenderer<LivingEntity, ?>) minecraft.getEntityRenderDispatcher().getRenderer(entity);
+      npc.display.setSkinTexture(noppes.npcs.client.EntityUtil.getTextureLocation(entity).toString());
    }
 
    private CompoundTag getExtras(LivingEntity entity) {
       CompoundTag fake = new CompoundTag();
-      (new EntityFakeLiving(entity.level())).addAdditionalSaveData(fake);
+      noppes.npcs.util.Compat.saveEntityWithoutId(new EntityFakeLiving(entity.level()), fake);
       CompoundTag compound = new CompoundTag();
-      try { entity.addAdditionalSaveData(compound); } catch (Throwable ignored) {}
-      Set<String> keys = fake.getAllKeys();
+      try { noppes.npcs.util.Compat.saveEntityWithoutId(entity, compound); } catch (Throwable ignored) {}
+      Set<String> keys = fake.keySet();
       for (String name : keys) { compound.remove(name); }
       return compound;
    }
@@ -269,7 +269,7 @@ public class GuiCreationExtra extends GuiCreationScreenInterface implements ICus
                  .setPos(guiLeft + 120, guiTop + 20)
                  .setSize(120, 200)
                  .setList(CobblemonHelper.getTypes());
-         ResourceLocation rt = CobblemonHelper.getType(entity);
+         Identifier rt = CobblemonHelper.getType(entity);
          if (rt != null) { scrollIn.setSelected(rt.toString()); }
       }
 

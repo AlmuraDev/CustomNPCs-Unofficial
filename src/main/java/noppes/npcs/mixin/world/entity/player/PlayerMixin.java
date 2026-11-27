@@ -35,8 +35,7 @@ public class PlayerMixin implements IPlayerMixin {
         if (npcs$animation != null) { npcs$animation.updateTime(); }
     }
 
-    @Inject(method = "jumpFromGround", at = @At("TAIL"))
-    public void npcs$jumpFromGround(CallbackInfo ci) { npcs$animation.setJump(true); }
+    // jumping: 26.3 players use LivingEntity.jumpFromGround (LivingEntityMixin)
 
     @Inject(method = "aiStep", at = @At("TAIL"))
     public void npcs$aiStep(CallbackInfo ci) {
@@ -50,17 +49,16 @@ public class PlayerMixin implements IPlayerMixin {
                 }
             }
             // Swing
-            if (!npcs$animation.getSwing() && player.swingTime > 0) {
+            if (!npcs$animation.getSwing() && player.isSwinging()) {
                 npcs$animation.setSwing(true);
                 if (!npcs$animation.isAnimated(AnimationKind.ATTACKING, AnimationKind.AIM, AnimationKind.SHOOT)) {
                     AnimationConfig anim = npcs$animation.tryRunAnimation(AnimationKind.SWING);
                     if (anim != null) {
-                        player.swingTime = 0;
-                        player.swinging = false;
+                        noppes.npcs.util.Compat.stopSwing(player);
                     }
                 }
             }
-            else if (npcs$animation.getSwing() && player.swingTime == 0) {
+            else if (npcs$animation.getSwing() && !player.isSwinging()) {
                 npcs$animation.setSwing(false);
             }
             // Walking or Standing

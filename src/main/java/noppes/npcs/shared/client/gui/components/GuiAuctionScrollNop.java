@@ -3,10 +3,10 @@ package noppes.npcs.shared.client.gui.components;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -55,45 +55,45 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
     }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void render(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         // borders
         int color = CustomNpcs.LableColor.getRGB();
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
 
         matrixStack.pushPose();
         int s0 = x + 1;
         int s1 = x + width - 2;
-        graphics.hLine(s0, s1, y, color); // up scroll
-        graphics.hLine(s0, s1, y + lineHeight, color); // up tile
-        graphics.hLine(s0, s1, y + height - 17, color); // down buttons
-        graphics.hLine(s0, s1, y + height, color); // down scroll
+        graphics.horizontalLine(s0, s1, y, color); // up scroll
+        graphics.horizontalLine(s0, s1, y + lineHeight, color); // up tile
+        graphics.horizontalLine(s0, s1, y + height - 17, color); // down buttons
+        graphics.horizontalLine(s0, s1, y + height, color); // down scroll
         s0 = y - 1;
         s1 = y + height + 1;
-        graphics.vLine(x, s0, s1, color); // left scroll
-        graphics.vLine(x + width - 1, s0, s1, color); // left scroll
+        graphics.verticalLine(x, s0, s1, color); // left scroll
+        graphics.verticalLine(x + width - 1, s0, s1, color); // left scroll
         if (listener instanceof IGuiInterface) {
             GuiLabel label = ((IGuiInterface) listener).getLabel(500);
             if (label != null && label.isVisible()) {
                 GuiButtonNop button = ((IGuiInterface) listener).getButton(305);
                 if (button != null) {
-                    graphics.vLine(button.getX() - 2, button.getY() - 4, button.getY() + 13, color);
+                    graphics.verticalLine(button.getX() - 2, button.getY() - 4, button.getY() + 13, color);
                 }
             }
         }
-        graphics.vLine(leftBid - 1, s0, s1, color); // bid
-        graphics.vLine(leftBuyout - 1, s0, s1, color); // buyout
-        graphics.vLine(leftOwner - 1, s0, s1, color); // owner
-        graphics.vLine(leftTime - 1, s0, s1, color); // time
+        graphics.verticalLine(leftBid - 1, s0, s1, color); // bid
+        graphics.verticalLine(leftBuyout - 1, s0, s1, color); // buyout
+        graphics.verticalLine(leftOwner - 1, s0, s1, color); // owner
+        graphics.verticalLine(leftTime - 1, s0, s1, color); // time
         matrixStack.popPose();
         // main
         super.render(graphics, mouseX, mouseY, partialTicks);
     }
 
     @Override
-    protected void drawItems(GuiGraphics graphics) {
+    protected void drawItems(GuiGraphicsExtractor graphics) {
         List<AuctionLine> listIn = data.get(currentPage);
         if (listIn == null) { return; }
-        PoseStack matrixStack = graphics.pose();
+        com.mojang.blaze3d.vertex.PoseStack matrixStack = noppes.npcs.client.util.GuiPose.of(graphics);
         int displayIndex = 0;
         int alpha = 255 << 24;
         int left = x + 15;
@@ -124,16 +124,16 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
                     r = (int) ((float) (r - left) * scaleX) + 1;
                     int h = (int) (lineHeight * 2.0f * scaleY) + 2;
                     graphics.fill(0, 3, r, h, (c & 0xFFFFFF) | 0x60000000);
-                    graphics.vLine(0, 3, h, c);
-                    graphics.vLine(r, 3, h, c);
-                    graphics.hLine(0, r, 3, c);
-                    graphics.hLine(0, r, h, c);
+                    graphics.verticalLine(0, 3, h, c);
+                    graphics.verticalLine(r, 3, h, c);
+                    graphics.horizontalLine(0, r, 3, c);
+                    graphics.horizontalLine(0, r, h, c);
                 }
                 else {
-                    graphics.vLine(0, 0, lineHeight + 1, -1);
-                    graphics.vLine(r - left + 2, 0, lineHeight + 1, -1);
-                    graphics.hLine(1, r - left + 2, 1, -1);
-                    graphics.hLine(1, r - left + 2, lineHeight, -1);
+                    graphics.verticalLine(0, 0, lineHeight + 1, -1);
+                    graphics.verticalLine(r - left + 2, 0, lineHeight + 1, -1);
+                    graphics.horizontalLine(1, r - left + 2, 1, -1);
+                    graphics.horizontalLine(1, r - left + 2, lineHeight, -1);
                 }
                 matrixStack.popPose();
             }
@@ -148,7 +148,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
     }
 
     @Override
-    protected void drawStacks(@Nonnull GuiGraphics graphics) {
+    protected void drawStacks(@Nonnull GuiGraphicsExtractor graphics) {
         List<AuctionLine> listIn = data.get(currentPage);
         if (listIn == null) { return; }
         int displayIndex = 0;
@@ -186,6 +186,10 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
     }
 
     @Override
+
+    public GuiCustomScrollNop setSizes(int widthIn, int heightIn) { return setSize(widthIn, heightIn); }
+
+
     public GuiCustomScrollNop setSize(int widthIn, int heightIn) {
         height = heightIn;
         width = widthIn;
@@ -228,12 +232,12 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
         if (data.isEmpty()) { filterAndSort(EnumAuctionSortType.DATE, true); }
         if (listener instanceof IGuiInterface gui) {
             GuiButtonNop button = gui.getButton(300);
-            ResourceLocation bt = new ResourceLocation(CustomNpcs.MODID, "textures/gui/auctions/buttons_" + auction.getTextureType() + ".png");
+            Identifier bt = Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "textures/gui/auctions/buttons_" + auction.getTextureType() + ".png");
             int yPos = y + height - 15;
             // sort name
             if (button == null) { button = gui.addButton(300, x + 2, yPos, "gui.sort").setHoverTexts("auction.hover.sort"); }
             List<AuctionLine> listIn = data.get(currentPage);
-            button.setSize(buttonWidth, 14)
+            button.setSizes(buttonWidth, 14)
                     .setIsEnabled(listIn != null && !listIn.isEmpty())
                     .setTexture(bt)
                     .setUV(0, 0, 256, 28)
@@ -245,7 +249,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             int lId = 500;
             GuiLabel label = gui.getLabel(lId);
             if (label == null) { label = gui.addLabel(lId, leftBid - w + 18, yPos + 1, (currentPage + 1) + "/" + totalPages); }
-            label.setSize(w - 40, 10)
+            label.setSizes(w - 40, 10)
                     .setColor(CustomNpcs.MainColor.getRGB())
                     .setAlignCenter()
                     .setIsVisible(w > 50 && totalPages > 1);
@@ -268,7 +272,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             // sort cost
             button = gui.getButton(301);
             if (button == null) { button = gui.addButton(301, leftBid + 1, yPos, "gui.sort"); }
-            button.setSize(buttonWidth, 14)
+            button.setSizes(buttonWidth, 14)
                     .setIsEnabled(listIn != null && !listIn.isEmpty())
                     .setTexture(bt)
                     .setUV(0, 0, 256, 28)
@@ -279,7 +283,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             // sort cost
             button = gui.getButton(302);
             if (button == null) { button = gui.addButton(302, leftBuyout + 1, yPos, "gui.sort"); }
-            button.setSize(buttonWidth, 14)
+            button.setSizes(buttonWidth, 14)
                     .setIsEnabled(listIn != null && !listIn.isEmpty())
                     .setTexture(bt)
                     .setUV(0, 0, 256, 28)
@@ -290,7 +294,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             // sort owner
             button = gui.getButton(303);
             if (button == null) { button = gui.addButton(303, leftOwner + 1, yPos, "gui.sort"); }
-            button.setSize(buttonWidth, 14)
+            button.setSizes(buttonWidth, 14)
                     .setIsEnabled(listIn != null && !listIn.isEmpty())
                     .setTexture(bt)
                     .setUV(0, 0, 256, 28)
@@ -301,7 +305,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             // sort time
             button = gui.getButton(304);
             if (button == null) { button = gui.addButton(304, leftTime + 1, yPos, "gui.sort"); }
-            button.setSize((width - center) - 3 * (buttonWidth + 3) - 1, 14)
+            button.setSizes((width - center) - 3 * (buttonWidth + 3) - 1, 14)
                     .setIsEnabled(listIn != null && !listIn.isEmpty())
                     .setTexture(bt)
                     .setUV(0, 0, 256, 28)
@@ -314,7 +318,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             lId++;
             label = gui.getLabel(lId);
             if (label == null) { label = gui.addLabel(lId, x, y + 2, Component.translatable("gui.name").append(":")); }
-            label.setSize(leftBid - leftName + 12, 10)
+            label.setSizes(leftBid - leftName + 12, 10)
                     .setColor(CustomNpcs.MainColor.getRGB())
                     .setAlignCenter();
             label.setX(x);
@@ -323,7 +327,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             lId++;
             label = gui.getLabel(lId);
             if (label == null) { label = gui.addLabel(lId, leftBid, y + 2, Component.translatable("auction.bid").append(":")); }
-            label.setSize(leftBuyout - leftBid, 10)
+            label.setSizes(leftBuyout - leftBid, 10)
                     .setColor(CustomNpcs.MainColor.getRGB())
                     .setAlignCenter();
             label.setX(leftBid);
@@ -332,7 +336,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             lId++;
             label = gui.getLabel(lId);
             if (label == null) { label = gui.addLabel(lId, leftBuyout, y + 2, Component.translatable("auction.buyout").append(":")); }
-            label.setSize(leftOwner - leftBuyout, 10)
+            label.setSizes(leftOwner - leftBuyout, 10)
                     .setColor(CustomNpcs.MainColor.getRGB())
                     .setAlignCenter();
             label.setX(leftBuyout);
@@ -341,7 +345,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             lId++;
             label = gui.getLabel(lId);
             if (label == null) { label = gui.addLabel(lId, leftOwner, y + 2, Component.translatable("bank.owner").append(":")); }
-            label.setSize(leftTime - leftOwner, 10)
+            label.setSizes(leftTime - leftOwner, 10)
                     .setColor(CustomNpcs.MainColor.getRGB())
                     .setAlignCenter();
             label.setX(leftOwner);
@@ -350,7 +354,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             lId++;
             label = gui.getLabel(lId);
             if (label == null) { label = gui.addLabel(lId, leftTime, y + 2, Component.translatable("gui.time").append(":")); }
-            label.setSize(x + width - leftTime, 10)
+            label.setSizes(x + width - leftTime, 10)
                     .setColor(CustomNpcs.MainColor.getRGB())
                     .setAlignCenter();
             label.setX(leftTime);
@@ -449,7 +453,7 @@ public class GuiAuctionScrollNop extends GuiCustomScrollNop {
             name = Component.empty().append(stack.getDisplayName());
             if (stack.getCount() > 1) { name.append(" x" + stack.getCount()).withStyle(ChatFormatting.DARK_GREEN); }
             if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-            description = stack.getTooltipLines(player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
+            description = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(net.minecraft.client.Minecraft.getInstance().level), player, minecraft.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
             String moneyType = lotIn.getCurrencyType() ? CustomNpcs.displayCurrencies : CustomNpcs.displayDonation;
             bid = Component.literal(auction.calculateNextBid(lotIn.getCurrentBidPrice()) + "").append(moneyType);
             buyout = Component.literal(lotIn.getBuyoutPrice() + "").append(moneyType);

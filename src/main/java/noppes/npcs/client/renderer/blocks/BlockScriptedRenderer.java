@@ -6,10 +6,9 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -42,7 +41,7 @@ public class BlockScriptedRenderer<T extends TileScripted> extends BlockRenderer
 	public BlockScriptedRenderer(BlockEntityRendererProvider.Context dispatcher) { super(dispatcher); }
 
 	@Override
-	public void render(@Nullable T tile, float partialTicks, @Nonnull PoseStack matrixStack, @Nonnull MultiBufferSource buffer, int light, int overlay) {
+	public void render(@Nullable T tile, float partialTicks, @Nonnull PoseStack matrixStack, @Nonnull noppes.npcs.client.util.NopBufferSource buffer, int light, int overlay) {
 		if (tile == null) { return; }
 		// Default model
         if(overrideModel()){
@@ -59,16 +58,16 @@ public class BlockScriptedRenderer<T extends TileScripted> extends BlockRenderer
 			String objModel = layer.getOBJModel();
 			if (!itemModel.isEmpty() || !blockModel.isEmpty() || objModel != null) {
 				matrixStack.pushPose();
-				RenderSystem.enableBlend();
+				// 26.3: GUI pipelines set this state: RenderSystem.enableBlend();
 				// offset
 				matrixStack.translate(layer.getOffset(0), layer.getOffset(1), layer.getOffset(2));
 				// rotate
-				if (layer.isRotate(1)) { matrixStack.mulPose(Axis.YP.rotationDegrees(((float) System.currentTimeMillis() / layer.getRotateSpeed()) % 360)); }
-				else { matrixStack.mulPose(Axis.YP.rotationDegrees(layer.getRotation(1))); }
-				if (layer.isRotate(0)) { matrixStack.mulPose(Axis.XP.rotationDegrees(((float) System.currentTimeMillis() / layer.getRotateSpeed()) % 360)); }
-				else { matrixStack.mulPose(Axis.XP.rotationDegrees(layer.getRotation(0))); }
-				if (layer.isRotate(2)) { matrixStack.mulPose(Axis.ZP.rotationDegrees(((float) System.currentTimeMillis() / layer.getRotateSpeed()) % 360)); }
-				else { matrixStack.mulPose(Axis.ZP.rotationDegrees(layer.getRotation(2))); }
+				if (layer.isRotate(1)) { matrixStack.rotate(Axis.YP.rotationDegrees(((float) System.currentTimeMillis() / layer.getRotateSpeed()) % 360)); }
+				else { matrixStack.rotate(Axis.YP.rotationDegrees(layer.getRotation(1))); }
+				if (layer.isRotate(0)) { matrixStack.rotate(Axis.XP.rotationDegrees(((float) System.currentTimeMillis() / layer.getRotateSpeed()) % 360)); }
+				else { matrixStack.rotate(Axis.XP.rotationDegrees(layer.getRotation(0))); }
+				if (layer.isRotate(2)) { matrixStack.rotate(Axis.ZP.rotationDegrees(((float) System.currentTimeMillis() / layer.getRotateSpeed()) % 360)); }
+				else { matrixStack.rotate(Axis.ZP.rotationDegrees(layer.getRotation(2))); }
 				// scale
 				matrixStack.scale(layer.getScale(0), layer.getScale(1), layer.getScale(2));
 				// model
@@ -83,7 +82,7 @@ public class BlockScriptedRenderer<T extends TileScripted> extends BlockRenderer
 					String key = objModel + layer.getOBJVisibleMeshes() + layer.getOBJMaterialsReplase();
 					if (cache.size() > 500) { cache.clear(); }
 					if (!cache.containsKey(key)) {
-						cache.put(key, ModelBuffer.getParameterizedModel(new ResourceLocation(key),
+						cache.put(key, ModelBuffer.getParameterizedModel(Identifier.parse(key),
 								layer.getOBJVisibleMeshes(),
 								layer.getOBJMaterialsReplase(),
 								false, 0));
@@ -100,16 +99,16 @@ public class BlockScriptedRenderer<T extends TileScripted> extends BlockRenderer
 		}
 	}
 	
-	private void drawText(PoseStack matrixStack, TextPlane textPlane, MultiBufferSource buffer, int light, int overlay) {
+	private void drawText(PoseStack matrixStack, TextPlane textPlane, noppes.npcs.client.util.NopBufferSource buffer, int light, int overlay) {
 		if(textPlane.textBlock == null || textPlane.textHasChanged){
 			textPlane.textBlock = new TextBlockClient(textPlane.text, 336, true, Minecraft.getInstance().player);
 			textPlane.textHasChanged = false;
 		}
 		matrixStack.pushPose();
 		matrixStack.translate(0.5f, 0.5f, 0.5f);
-		matrixStack.mulPose(Axis.YP.rotationDegrees(textPlane.rotationY));
-		matrixStack.mulPose(Axis.XP.rotationDegrees(textPlane.rotationX));
-		matrixStack.mulPose(Axis.ZP.rotationDegrees(textPlane.rotationZ));
+		matrixStack.rotate(Axis.YP.rotationDegrees(textPlane.rotationY));
+		matrixStack.rotate(Axis.XP.rotationDegrees(textPlane.rotationX));
+		matrixStack.rotate(Axis.ZP.rotationDegrees(textPlane.rotationZ));
 		matrixStack.scale(textPlane.scale, textPlane.scale, 1);
 		matrixStack.translate(textPlane.offsetX, textPlane.offsetY, textPlane.offsetZ);
         float f1 = 0.6666667F;
@@ -121,18 +120,17 @@ public class BlockScriptedRenderer<T extends TileScripted> extends BlockRenderer
         if (textPlane.textBlock.lines.size() < 14) { lineOffset = (14f - textPlane.textBlock.lines.size()) / 2; }
     	for(int i = 0; i < textPlane.textBlock.lines.size(); i++){
 			Component text = textPlane.textBlock.lines.get(i);
-    		font.drawInBatch(text, (float) font.width(text) / -2.0f, (int)((lineOffset + i) * (font.lineHeight - 0.3f)),
-					0, false, matrixStack.last().pose(), buffer, Font.DisplayMode.NORMAL, light, overlay);
+    		noppes.npcs.client.util.WorldDraw.text(font, text, (float) font.width(text) / -2.0f, (int)((lineOffset + i) * (font.lineHeight - 0.3f)),
+					0xFF000000, false, matrixStack, Font.DisplayMode.NORMAL, 0, light);
     	}
 		matrixStack.popPose();
 	}
 	
-	private void renderItem(ItemStack item, PoseStack matrixStack, MultiBufferSource buffer, int light, int overlay) {
-		Minecraft.getInstance().getItemRenderer().renderStatic(item, ItemDisplayContext.NONE,
-				light, overlay, matrixStack, buffer, null, 0);
+	private void renderItem(ItemStack item, PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource buffer, int light, int overlay) {
+		noppes.npcs.client.util.WorldDraw.item(item, ItemDisplayContext.NONE, light, overlay, matrixStack, null, 0);
 	}
 
-	private void renderBlock(@Nonnull T tile, BlockState state, PoseStack matrixStack, MultiBufferSource buffer, int light, int overlay, float partialTicks) {
+	private void renderBlock(@Nonnull T tile, BlockState state, PoseStack matrixStack, noppes.npcs.client.util.NopBufferSource buffer, int light, int overlay, float partialTicks) {
 		Level level = tile.getLevel();
 		if (level != null) {
 			matrixStack.pushPose();
