@@ -1726,6 +1726,7 @@
   "job.none": "No Job",
   "job.puppet": "Puppet",
   "job.spawner": "Spawner",
+  "key.category.customnpcs.main": "Custom NPCs",
   "key.custom.category": "Your keys",
   "key.custom.name": "Your default key",
   "key.quest.log": "Quest Log",

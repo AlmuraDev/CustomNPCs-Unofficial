@@ -16,16 +16,21 @@ import noppes.npcs.controllers.data.KeyConfig;
 )
 public class CustomKeyBinds {
 
+   /** "Custom NPCs" in Controls (key.category.customnpcs.main). */
+   public static final KeyMapping.Category CATEGORY = new KeyMapping.Category(net.minecraft.resources.Identifier.fromNamespaceAndPath(CustomNpcs.MODID, "main"));
+
    @SubscribeEvent
    @SuppressWarnings("all")
    public static void registerKeys(RegisterKeyMappingsEvent event) {
       CustomNpcs.debugData.start("Mod");
-      ClientProxy.QuestLog = new KeyMapping("Quest Log", com.mojang.blaze3d.platform.InputConstants.KEY_L, KeyMapping.Category.GAMEPLAY);
+      // 26.3: the mod's own category in Controls, and lang keys as names (1.20 put raw names under Gameplay)
+      event.registerCategory(CATEGORY);
+      ClientProxy.QuestLog = new KeyMapping("key.quest.log", com.mojang.blaze3d.platform.InputConstants.KEY_L, CATEGORY);
       if (CustomNpcs.SceneButtonsEnabled) {
-         ClientProxy.Scene1 = new KeyMapping("Scene1 start/pause", com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD1, KeyMapping.Category.GAMEPLAY);
-         ClientProxy.Scene2 = new KeyMapping("Scene2 start/pause", com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD2, KeyMapping.Category.GAMEPLAY);
-         ClientProxy.Scene3 = new KeyMapping("Scene3 start/pause", com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD3, KeyMapping.Category.GAMEPLAY);
-         ClientProxy.SceneReset = new KeyMapping("Scene reset", com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD0, KeyMapping.Category.GAMEPLAY);
+         ClientProxy.Scene1 = new KeyMapping("key.scene.s.e.0", com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD1, CATEGORY);
+         ClientProxy.Scene2 = new KeyMapping("key.scene.s.e.1", com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD2, CATEGORY);
+         ClientProxy.Scene3 = new KeyMapping("key.scene.s.e.2", com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD3, CATEGORY);
+         ClientProxy.SceneReset = new KeyMapping("key.scene.reset", com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD0, CATEGORY);
          event.register(ClientProxy.Scene1);
          event.register(ClientProxy.Scene2);
          event.register(ClientProxy.Scene3);
