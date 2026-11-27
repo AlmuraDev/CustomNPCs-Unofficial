@@ -149,6 +149,7 @@ public class PacketSyncUpdate extends PacketBasic {
          } // set custom emotion
          case 16: {
             CustomNpcs.TypeShowQuestCompass = id;
+            CustomNpcs.Config.updateConfig(); // keep an operator's server-wide choice after a restart
             break;
          } // TypeShowQuestCompass
       }

@@ -307,6 +307,7 @@ public class GuiLog
          case 1: compassData.showTaskProgress = ((GuiCheckBoxNop) button).selected(); break;
          case 2: {
             CustomNpcs.TypeShowQuestCompass = ValueUtil.correctInt(button.getValue(), 0, 4);
+            CustomNpcs.Config.updateConfig(); // 1.20 only changed it in memory: the next start turned the compass back on
             button.setHoverTexts("quest.screen.hover.compass.global", "quest.screen.hover.compass.type." + CustomNpcs.TypeShowQuestCompass);
             CompoundTag compound = new CompoundTag();
             compound.putInt("value", CustomNpcs.TypeShowQuestCompass);

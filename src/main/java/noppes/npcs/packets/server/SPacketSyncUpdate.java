@@ -50,7 +50,11 @@ public class SPacketSyncUpdate extends PacketServerBasic {
         CustomNpcs.debugData.start("Packets");
         switch (type) {
             case 0: {
-                CustomNpcs.TypeShowQuestCompass = data.getIntOr("value", 0);
+                // a server-wide setting: only operators change it for everyone (others change only their own client),
+                // and it is saved (1.20 kept it in memory, so every restart turned the compass back on)
+                if (!noppes.npcs.util.Compat.hasPermission(player, 2)) { break; }
+                CustomNpcs.TypeShowQuestCompass = Math.max(0, Math.min(4, data.getIntOr("value", 0)));
+                CustomNpcs.Config.updateConfig();
                 Packets.sendAll(new PacketSyncUpdate(CustomNpcs.TypeShowQuestCompass, 16, new CompoundTag()));
                 break;
             } // TypeShowQuestCompass
