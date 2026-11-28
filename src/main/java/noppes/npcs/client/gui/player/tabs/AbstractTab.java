@@ -1,6 +1,5 @@
 package noppes.npcs.client.gui.player.tabs;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -12,7 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import noppes.npcs.CustomNpcs;
 
 import javax.annotation.Nonnull;
-import java.awt.*;
 
 public abstract class AbstractTab extends AbstractButton {
 
@@ -72,7 +70,8 @@ public abstract class AbstractTab extends AbstractButton {
          noppes.npcs.client.util.GuiPose.of(graphics).popPose();
          Component message = getMessage();
          if (isHovered && !message.getString().isEmpty()) {
-            drawHoveringText(graphics, message, mouseX, mouseY);
+            // 26.3 layers GUI elements by drawing order, not z: a deferred tooltip draws after everything, above the other tabs
+            graphics.setTooltipForNextFrame(minecraft.font, message, mouseX, mouseY);
          }
       }
    }
@@ -86,31 +85,6 @@ public abstract class AbstractTab extends AbstractButton {
    @Override
    public void onPress(net.minecraft.client.input.InputWithModifiers input) { }
 
-   protected void drawHoveringText(@Nonnull GuiGraphicsExtractor graphics, @Nonnull Component message, int x, int y) {
-      y -= 12;
-      // 26.3: GUI pipelines set this state: RenderSystem.disableDepthTest();
-      int k = minecraft.font.width(message);
-      int i1 = 8;
-
-      noppes.npcs.client.util.GuiPose.of(graphics).pushPose();
-      noppes.npcs.client.util.GuiPose.of(graphics).translate(0.0F, 0.0F, 300.0F);
-      int color = new Color(0xF0100010).getRGB();
-      graphics.fillGradient(x - 3, y - 4, x + k + 3, y - 3, color, color);
-      graphics.fillGradient(x - 3, y + i1 + 3, x + k + 3, y + i1 + 4, color, color);
-      graphics.fillGradient(x - 3, y - 3, x + k + 3, y + i1 + 3, color, color);
-      graphics.fillGradient(x - 4, y - 3, x - 3, y + i1 + 3, color, color);
-      graphics.fillGradient(x + k + 3, y - 3, x + k + 4, y + i1 + 3, color, color);
-      color = new Color(0x505000FF).getRGB();
-      int nextColor = (color & new Color(0xFEFEFE).getRGB()) >> 1 | (color & new Color(0xFF000000).getRGB());
-      graphics.fillGradient(x - 3, y - 3 + 1, x - 3 + 1, y + i1 + 3 - 1, color, nextColor);
-      graphics.fillGradient(x + k + 2, y - 3 + 1, x + k + 3, y + i1 + 3 - 1, color, nextColor);
-      graphics.fillGradient(x - 3, y - 3, x + k + 3, y - 3 + 1, color, color);
-      graphics.fillGradient(x - 3, y + i1 + 2, x + k + 3, y + i1 + 3, nextColor, nextColor);
-
-      graphics.text(minecraft.font, message, x, y, noppes.npcs.client.util.GuiDraw.argb(-1));
-      noppes.npcs.client.util.GuiPose.of(graphics).popPose();
-      // 26.3: GUI pipelines set this state: RenderSystem.enableDepthTest();
-   }
 
    public abstract void onTabClicked();
 
