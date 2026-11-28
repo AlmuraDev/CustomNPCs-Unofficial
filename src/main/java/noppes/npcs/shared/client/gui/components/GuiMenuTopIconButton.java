@@ -1,16 +1,9 @@
 package noppes.npcs.shared.client.gui.components;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -36,7 +29,8 @@ public class GuiMenuTopIconButton extends GuiMenuTopButton {
          drawButton(graphics, mouseX, mouseY, partialTicks);
          if (isHovered) {
             if (listener != null && !hoverText.isEmpty()) { listener.setHoverText(hoverText); }
-            else { drawHoveringText(graphics, Collections.singletonList(getMessage()), mouseX, mouseY, Minecraft.getInstance().font); }
+            // 26.3 layers GUI elements by drawing order, not z: a deferred tooltip draws after everything, above the other tabs
+            else { graphics.setTooltipForNextFrame(Minecraft.getInstance().font, getMessage(), mouseX, mouseY); }
          }
       }
    }
@@ -59,48 +53,5 @@ public class GuiMenuTopIconButton extends GuiMenuTopButton {
       }
    }
 
-   protected void drawHoveringText(GuiGraphicsExtractor graphics, List<Component> list, int x, int y, Font font) {
-      if (!list.isEmpty()) {
-         // 26.3: GUI pipelines set this state: RenderSystem.disableDepthTest();
-         int k = 0;
-         Iterator<Component> var7 = list.iterator();
-
-         int i1;
-         while(var7.hasNext()) {
-            Component o = var7.next();
-            i1 = font.width(o);
-            if (i1 > k) { k = i1; }
-         }
-
-          int k2 = y;
-         i1 = 8;
-         if (list.size() > 1) { i1 += 2 + (list.size() - 1) * 10; }
-
-         noppes.npcs.client.util.GuiPose.of(graphics).pushPose();
-         noppes.npcs.client.util.GuiPose.of(graphics).translate(0.0F, 0.0F, 300.0F);
-         int j1 = -267386864;
-         graphics.fillGradient(x - 3, y - 4, x + k + 3, y - 3, j1, j1);
-         graphics.fillGradient(x - 3, y + i1 + 3, x + k + 3, y + i1 + 4, j1, j1);
-         graphics.fillGradient(x - 3, y - 3, x + k + 3, y + i1 + 3, j1, j1);
-         graphics.fillGradient(x - 4, y - 3, x - 3, y + i1 + 3, j1, j1);
-         graphics.fillGradient(x + k + 3, y - 3, x + k + 4, y + i1 + 3, j1, j1);
-         int k1 = 1347420415;
-         int l1 = (k1 & 16711422) >> 1 | k1 & -16777216;
-         graphics.fillGradient(x - 3, y - 3 + 1, x - 3 + 1, y + i1 + 3 - 1, k1, l1);
-         graphics.fillGradient(x + k + 2, y - 3 + 1, x + k + 3, y + i1 + 3 - 1, k1, l1);
-         graphics.fillGradient(x - 3, y - 3, x + k + 3, y - 3 + 1, k1, k1);
-         graphics.fillGradient(x - 3, y + i1 + 2, x + k + 3, y + i1 + 3, l1, l1);
-
-         for(int i2 = 0; i2 < list.size(); ++i2) {
-            Component s1 = list.get(i2);
-            graphics.text(font, s1, x, k2, noppes.npcs.client.util.GuiDraw.argb(-1));
-            if (i2 == 0) { k2 += 2; }
-            k2 += 10;
-         }
-
-         noppes.npcs.client.util.GuiPose.of(graphics).popPose();
-         // 26.3: GUI pipelines set this state: RenderSystem.enableDepthTest();
-      }
-   }
 
 }
