@@ -146,7 +146,6 @@ public class Quest implements ICompatibilty, IQuest, Predicate<EntityNPCInterfac
             ds.amount = new int[] { ds.item.getCount(), ds.item.getCount() };
             ds.pos = j++;
             rewardItems.put(ds.pos, ds);
-            LogWriter.info("TEST: pos "+ds.pos);
          }
       } // OLD
       else {
