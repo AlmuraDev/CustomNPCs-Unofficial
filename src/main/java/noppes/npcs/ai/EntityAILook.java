@@ -71,15 +71,17 @@ public class EntityAILook extends Goal {
       if (forced && forcedEntity != null) { lookat = forcedEntity; }
       else if (npc.isInteracting()) {
          Iterator<LivingEntity> ita = npc.interactingEntities.iterator();
-         double closestDistance = 12.0D;
+         // 1.12 kept partners within 12 blocks; 1.20 compared the squared distance to 12 (~3.5 blocks), so a player who
+         // clicked from 26.3's 3-block reach was often dropped at once and the NPC looked away
+         double closestDistance = 12.0D * 12.0D;
          while(ita.hasNext()) {
             LivingEntity entity = ita.next();
             double distance = entity.distanceToSqr(npc);
             if (distance < closestDistance) {
-               closestDistance = entity.distanceToSqr(npc);
+               closestDistance = distance;
                lookat = entity;
             }
-            else if (distance > 12.0D) { ita.remove(); }
+            else if (distance > 12.0D * 12.0D) { ita.remove(); }
          }
       }
       else if (npc.ais.getStandingType() == 2 || npc.ais.getStandingType() == 4) {
