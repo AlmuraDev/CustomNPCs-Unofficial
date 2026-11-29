@@ -44,6 +44,12 @@ public class PacketDialog extends PacketBasic {
       Entity entity = level.getEntity(entityId);
       if (entity instanceof EntityNPCInterface npc) {
          Dialog dialog = DialogController.instance.dialogs.get(dialogId);
+         if (dialog == null) {
+            // the client has not received this dialog (dialogs are synced at login): skip it rather than crash
+            noppes.npcs.shared.common.util.LogWriter.warn("Dialog " + dialogId + " for " + npc.getName().getString() + " is not on the client");
+            CustomNpcs.debugData.end("Packets");
+            return;
+         }
          openDialog(dialog, npc, player);
       }
       CustomNpcs.debugData.end("Packets");

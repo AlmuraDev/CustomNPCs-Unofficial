@@ -331,11 +331,14 @@ public class CustomNpcs {
       PixelmonHelper.load();
 
       ScriptController controller = new ScriptController();
+      // ScriptPlayerEventHandler also does the non-script player work (login sync of dialogs, quests and factions,
+      // interactions, quest tracking); 26.3 ships without a script engine, so it must not depend on scripting
       if (EnableScripting && !controller.languages.isEmpty()) {
          NeoForge.EVENT_BUS.register(controller);
          NeoForge.EVENT_BUS.register((new ScriptPlayerEventHandler()).registerForgeEvents());
-         NeoForge.EVENT_BUS.register(new ScriptItemEventHandler());
       }
+      else { NeoForge.EVENT_BUS.register(new ScriptPlayerEventHandler()); }
+      NeoForge.EVENT_BUS.register(new ScriptItemEventHandler());
 
       ((RangedAttribute) Attributes.MAX_HEALTH.value()).maxValue = Double.MAX_VALUE;
       RecipeController.getInstance();

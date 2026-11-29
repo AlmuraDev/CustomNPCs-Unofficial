@@ -505,13 +505,22 @@ public abstract class EntityNPCInterface
             if (display.getBossbar() == 2) { bossInfo.setVisible(getTarget() != null); }
             entityData.set(Walking, !getNavigation().isDone());
             entityData.set(Interacting, isInteracting());
+            // 26.3 clients turn the body toward yRot, which only movement updates; a standing NPC that turned its
+            // body to look at someone kept its old yRot and was drawn facing away with its head twisted
+            if (getNavigation().isDone() && !isPassenger() && ais.getStandingType() != 1 && ais.getStandingType() != 4) { setYRot(yBodyRot); }
             combatHandler.update();
             onCollide();
 
             // New from Unofficial (BetaZavr)
-            if (updateLook) { Packets.sendAll(new PacketNpcLookPos(level().dimension(), getId(), lookAt == null ? -1 : lookAt.getId())); }
+            // resent every half second while looking at someone: 26.3 clients were seen missing both the one-off
+            // change message and vanilla's rotation updates while the NPC was interacting, and then never turned
+            if (updateLook || lookAt != null && tickCount % 10 == 0) {
+               updateLook = false;
+               Packets.sendNearby(this, new PacketNpcLookPos(level().dimension(), getId(), lookAt == null ? -1 : lookAt.getId()));
+            }
          }
          else {
+            turnToLookTarget();
             // New from Unofficial (BetaZavr)
             EntityDataAccessor<Byte> hand_states = ILivingEntityMixin.getHandStates();
             ItemStack stack = getMainHandItem();
@@ -604,6 +613,25 @@ public abstract class EntityNPCInterface
          return InteractionResult.PASS;
       }
       else { return InteractionResult.FAIL; }
+   }
+
+   /**
+    * Client side: turn toward the entity the server says this NPC looks at (PacketNpcLookPos). 26.3 clients were seen
+    * keeping a standing NPC's old head and body angles for many seconds while the server had already turned it, so the
+    * NPC seemed to face the player only now and then. Standing types 1 and 4 keep a fixed direction, 3 turns the head only.
+    */
+   private void turnToLookTarget() {
+      if (lookAt == null || !lookAt.isAlive() || lookAt.level() != level() || isKilled() || isPassenger() || isAttacking() || entityData.get(Walking)) { return; }
+      int standing = ais.getStandingType();
+      if (standing == 1 || standing == 4) { return; }
+      double dx = lookAt.getX() - getX(), dz = lookAt.getZ() - getZ();
+      if (dx * dx + dz * dz < 1.0E-4D || dx * dx + dz * dz > 16.0D * 16.0D) { return; }
+      float wanted = (float) (Mth.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
+      yHeadRot = Mth.approachDegrees(yHeadRot, wanted, 20.0F);
+      if (standing != 3) {
+         yBodyRot = Mth.approachDegrees(yBodyRot, wanted, 20.0F);
+         setYRot(yBodyRot);
+      }
    }
 
    public void addInteract(LivingEntity entity) {

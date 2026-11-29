@@ -2,6 +2,7 @@ package noppes.npcs.ai;
 
 import java.util.EnumSet;
 import java.util.Iterator;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -33,13 +34,15 @@ public class EntityAILook extends Goal {
    @Override
    public boolean canUse() {
       if (forced) { return true; }
-      if (!npc.isAttacking() && npc.getNavigation().isDone() && !npc.isSleeping() && npc.isAlive() && (!CustomNpcs.ShowCustomAnimation ||
-              !npc.animation.isAnimated(AnimationKind.ATTACKING, AnimationKind.INIT, AnimationKind.INTERACT, AnimationKind.DIES))) {
+      if (!npc.isAttacking() && npc.getNavigation().isDone() && !npc.isSleeping() && npc.isAlive() && !blockedByAnimation()) {
          if (!npc.isInteracting() && npc.ais.getStandingType() <= 0 && idle <= 0) { return npc.getRandom().nextFloat() < 0.004F; }
          return true;
       }
       return false;
    }
+
+   @Override
+   public boolean requiresUpdateEveryTick() { return true; }
 
    @Override
    public void start() {
@@ -95,6 +98,7 @@ public class EntityAILook extends Goal {
          if (lookat instanceof LivingEntity) { posY = lookat.getY() + lookat.getEyeHeight(); }
          else { posY = (lookat.getBoundingBox().minY + lookat.getBoundingBox().maxY) / 2.0D; }
          setLookPosition(lookat.getX(), posY, lookat.getZ(), npc.getMaxHeadXRot());
+         turnBodyTo(lookat);
          return;
       }
       // looks in a random direction
@@ -147,9 +151,32 @@ public class EntityAILook extends Goal {
       npc.setYRot(degrees);
    }
 
+   /**
+    * 26.3's body control only lets a standing mob's body follow its head after the head has held still for a while, and
+    * the head stops 75 degrees from the body, so a player behind the NPC waited seconds for it to turn round. Turn the
+    * body toward whoever it looks at, as the 1.12 NPCs did. Head-only (3) and fixed (1, 4) standing types keep their body.
+    */
+   private void turnBodyTo(Entity lookat) {
+      int standing = npc.ais.getStandingType();
+      if (standing == 1 || standing == 3 || standing == 4 || npc.isPassenger() || !npc.getNavigation().isDone()) { return; }
+      double dx = lookat.getX() - npc.getX(), dz = lookat.getZ() - npc.getZ();
+      if (dx * dx + dz * dz < 1.0E-4D) { return; }
+      float wanted = (float) (Mth.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
+      float body = Mth.approachDegrees(npc.yBodyRot, wanted, fastRotation ? 45.0F : 20.0F);
+      npc.setYBodyRot(body);
+      npc.setYRot(body);
+   }
+
+   /** The interact animation plays on every click; it must not stop the NPC turning to whoever clicked it. */
+   public boolean blockedByAnimation() {
+      if (!CustomNpcs.ShowCustomAnimation) { return false; }
+      if (npc.isInteracting()) { return npc.animation.isAnimated(AnimationKind.ATTACKING, AnimationKind.INIT, AnimationKind.DIES); }
+      return npc.animation.isAnimated(AnimationKind.ATTACKING, AnimationKind.INIT, AnimationKind.INTERACT, AnimationKind.DIES);
+   }
+
    // New from Unofficial (BetaZavr)
    private void setLookPosition(double x, double y, double z, int verticalFaceSpeed) {
-      if (!CustomNpcs.ShowCustomAnimation || !npc.animation.isAnimated(AnimationKind.ATTACKING, AnimationKind.INIT, AnimationKind.INTERACT, AnimationKind.DIES)) {
+      if (!blockedByAnimation()) {
          npc.getLookControl().setLookAt(x, y, z, 10.0f, verticalFaceSpeed);
       }
    }

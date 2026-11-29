@@ -99,7 +99,14 @@ public class NoppesUtilServer {
          return;
       }
       playerdata.dialogId = dialog.id;
-      if (!(npc instanceof EntityDialogNpc) && dia.id >= 0) { Packets.sendDelayed((ServerPlayer) player, new PacketDialog(npc.getId(), dialog.id), 100); }
+      // a dialog with nothing to show that only runs a command (Almura's store and exchange NPCs: "almura store open @dp
+      // ...") opens no dialog screen; the screen arrived after the command's own screen and covered it. Options that do
+      // nothing (disabled, or a command option without a command, like the exchange NPCs' "Talk") do not count.
+      boolean commandOnly = !dialog.command.isEmpty() && dialog.text.trim().isEmpty() && dialog.texture.isEmpty()
+              && dialog.options.values().stream().allMatch(o -> o == null || o.optionType == noppes.npcs.api.constants.OptionType.DISABLED
+                      || o.optionType == noppes.npcs.api.constants.OptionType.COMMAND_BLOCK && (o.command == null || o.command.trim().isEmpty()));
+      if (commandOnly) { playerdata.dialogId = -1; }
+      else if (!(npc instanceof EntityDialogNpc) && dia.id >= 0) { Packets.sendDelayed((ServerPlayer) player, new PacketDialog(npc.getId(), dialog.id), 100); }
       else {
          dialog.hideNPC = true;
          Packets.send((ServerPlayer) player, new PacketDialogDummy(npc.getName().getString(), dialog.save(new CompoundTag())));

@@ -184,13 +184,15 @@ public class GuiDialogInteract
       }
 
       isGrabbed = false;
-      grabMouse(dialog.showWheel);
+      // the constructor runs init() before appendDialog() sets the first dialog
+      boolean showWheel = dialog != null && dialog.showWheel;
+      grabMouse(showWheel);
       guiLeft = guiSettings.guiLeft;
       guiTop = 0;
       fontHeight = getFontHeight(null);
       width = windowWidth;
       height = windowHeight;
-      int optionHeight = dialog.showWheel ? 60 : guiSettings.optionHeight;
+      int optionHeight = showWheel ? 60 : guiSettings.optionHeight;
       dialogHeight = height - optionHeight;
       if (!lines.isEmpty()) {
          int max = guiSettings.dialogWidth - 2 - ClientProxy.Font.width((dialogNpc != null ? dialogNpc.getName().getString() : npc.getName().getString()) + ": ");
@@ -511,12 +513,12 @@ public class GuiDialogInteract
    @Override
    public boolean keyPressed(int key, int key_1, int key_2) {
       if (minecraft == null) { minecraft = Minecraft.getInstance(); }
-      if (showOptions) {
+      if (showOptions && !options.isEmpty()) {
          if (key == minecraft.options.keyUp.getKey().getValue() || key == InputConstants.getKey("key.keyboard.up").getValue()) {
             do {
                --selected;
                --selectedStart;
-            } while (selected > 0 && !options.get(selected).isEnable);
+            } while (selected > 0 && (!options.containsKey(selected) || !options.get(selected).isEnable));
             if (selected < 0) { selected = 0; }
             checkSelected();
          }
@@ -524,8 +526,8 @@ public class GuiDialogInteract
             do {
                ++selected;
                ++selectedStart;
-            } while (selected < options.size() && !options.get(selected).isEnable);
-            if (!options.get(selected).isEnable) { setFirstOption(); }
+            } while (selected < options.size() && (!options.containsKey(selected) || !options.get(selected).isEnable));
+            if (!options.containsKey(selected) || !options.get(selected).isEnable) { setFirstOption(); }
             checkSelected();
          }
          if (key == InputConstants.KEY_RETURN) {
