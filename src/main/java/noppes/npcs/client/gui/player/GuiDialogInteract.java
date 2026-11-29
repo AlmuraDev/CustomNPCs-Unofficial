@@ -118,7 +118,11 @@ public class GuiDialogInteract
 
       PlayerSkinController pData = PlayerSkinController.getInstance();
       guiSettings = DialogController.instance.getGuiSettings();
-      playerSkin = pData.get(player.getUUID()).get(MinecraftProfileTexture.Type.SKIN).getLocation();
+      // no CustomNPCs skin entry for this player (none synced yet, or none saved): their own current skin
+      java.util.Map<MinecraftProfileTexture.Type, noppes.npcs.controllers.data.SkinData> skins = pData.get(player.getUUID());
+      noppes.npcs.controllers.data.SkinData skinData = skins == null ? null : skins.get(MinecraftProfileTexture.Type.SKIN);
+      Identifier customSkin = skinData == null ? null : skinData.getLocation();
+      playerSkin = customSkin != null ? customSkin : player.getSkin().body().texturePath();
 
       if (npc.display.skinType == 0) { npcSkin = Identifier.parse(npc.display.getSkinTexture()); }
       else {

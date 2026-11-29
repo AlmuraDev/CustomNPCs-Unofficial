@@ -159,7 +159,8 @@ public class PlayerSkinController {
 
     public @Nonnull SkinData getData(UUID uuid, Type type) {
         if (!data.containsKey(uuid) || type == null) { return new SkinData(); }
-        return data.get(uuid).get(type);
+        SkinData sd = data.get(uuid).get(type);
+        return sd != null ? sd : new SkinData(); // the player has an entry, but not for this texture type
     }
 
     public @Nonnull SkinData getData(UUID uuid, int type) { return getData(uuid, getType(type)); }
@@ -183,7 +184,7 @@ public class PlayerSkinController {
         try { id = UUID.fromString(uuid); } catch (Exception ignored) { return; }
         SkinData sd = getData(id, slot);
         sd.reset(location);
-        if (data.containsKey(id)) { data.put(id, new EnumMap<>(Type.class)); }
+        if (!data.containsKey(id)) { data.put(id, new EnumMap<>(Type.class)); } // 1.20 had this inverted: wiped the entry or threw
         data.get(id).put(sd.type(), sd);
         save();
         update(sd);
@@ -204,7 +205,7 @@ public class PlayerSkinController {
         sd.setJacketType(jacket);
         sd.setShoesType(shoes);
         sd.setPeculiarities(Arrays.stream(peculiarities).boxed().toList());
-        if (data.containsKey(id)) { data.put(id, new EnumMap<>(Type.class)); }
+        if (!data.containsKey(id)) { data.put(id, new EnumMap<>(Type.class)); } // 1.20 had this inverted: wiped the entry or threw
         data.get(id).put(sd.type(), sd);
         save();
         update(sd);
